@@ -284,6 +284,20 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-trend .vl { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .pb-trend li.now .fill { opacity: .55; }
   .pb-big.is-bad { color: var(--pb-bad-t); } .pb-big.is-ok { color: var(--pb-ok-t); }
+  /* Оплата: реквизиты по нажатию на накладную */
+  .pb-row.is-done .pb-name, .pb-row.is-done .pb-sum { color: var(--color-fg-muted); }
+  .pb-paybox { display: grid; gap: 7px; padding: var(--cds-pad-md); border-radius: var(--cds-radius); background: color-mix(in srgb, var(--pb-yellow) 9%, var(--color-panel)); border: 1px solid color-mix(in srgb, var(--pb-yellow) 38%, var(--color-border-line)); }
+  .pb-pf { display: grid; grid-template-columns: 6.4em minmax(0, 1fr) auto; gap: 2px var(--cds-gap-sm); align-items: center; }
+  .pb-pl { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .pb-pv { font-weight: var(--cds-font-weight-medium); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+  .pb-pf-sum .pb-pv { font-size: var(--cds-font-size-heading); font-weight: 700; }
+  .pb-copy { min-height: 30px; padding: 2px 11px; border: 1px solid var(--color-border-line); border-radius: 999px; background: var(--color-panel); color: var(--color-fg); font: inherit; font-size: var(--cds-font-size-caption); font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .pb-copy.is-done { border-color: transparent; background: color-mix(in srgb, var(--color-ok) 16%, transparent); color: var(--pb-ok-t); }
+  .pb-pnote { margin: 2px 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .pb-paid { justify-self: start; margin-top: 4px; min-height: 38px; padding: 4px 18px; border: 0; border-radius: 999px; background: var(--pb-yellow); color: var(--pb-ink); font: inherit; font-weight: 700; cursor: pointer; }
+  .pb-paid.is-armed { background: var(--pb-red); color: #fff; }
+  .pb-paid:disabled { opacity: .75; cursor: default; }
+  .pb-copy:focus-visible, .pb-paid:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -519,7 +533,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const days = x.due ? Math.round((Date.parse(x.due + 'T00:00:00Z') - t0) / 86400000) : null;
         const group = ask ? 'ask' : days == null ? 'nodue' : days < 0 ? 'overdue' : days <= 7 ? 'soon' : 'later';
         rows.push({ id: x.id, group, supplier: x.supplier, supplier_id: x.supplier_id, number: x.number, date: x.date,
-          amount: Math.round(owed), due: x.due, due_text: x.due_text, days, contents: x.contents });
+          amount: Math.round(owed), exact: Math.round(owed * 100) / 100, due: x.due, due_text: x.due_text, days, contents: x.contents });
       }
       return rows.sort((a, b) => order[a.group] - order[b.group] || (a.due || '9999').localeCompare(b.due || '9999') || b.amount - a.amount);
     },
@@ -790,6 +804,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
             const b2 = el('div', 'pb-body');
             if (hasDigits(x.number)) b2.append(el('div', 'pb-sub', 'Накладная № ' + x.number));
             b2.append(listOf(x.contents));
+            if (x.state === 'долг' && Number(x.debt) > 0 && window.pbPay) b2.append(window.pbPay.box({ id: x.id, supplier_id: x.supplier_id, supplier: x.supplier, number: x.number, date: x.date, amount: Math.round(Number(x.debt)), exact: Math.round(Number(x.debt) * 100) / 100, marked: false }));
             d2.append(s2, b2);
             remember(d2, 'inv:' + x.id);
             list.append(d2);
@@ -950,7 +965,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     fn: (unpaid, paid_marks) => {
       const marked = new Set((paid_marks || []).map((m) => m.invoice));
       return unpaid.filter((x) => x.group === 'overdue' || x.group === 'soon')
-        .map((x) => ({ id: x.id, supplier: x.supplier, number: x.number, date: x.date, amount: x.amount, due: x.due, days: x.days, group: x.group, marked: marked.has(x.id) }));
+        .map((x) => ({ id: x.id, supplier: x.supplier, supplier_id: x.supplier_id, number: x.number, date: x.date, amount: x.amount, exact: x.exact, due: x.due, days: x.days, group: x.group, marked: marked.has(x.id) }));
     },
   });
 
@@ -1086,6 +1101,96 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       }
     }
 
+    // Оплата: по нажатию на накладную — сумма, реквизиты с кнопками «Скопировать» и «Оплатил».
+    const nf2 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const rubX = (v) => (Number.isInteger(v) ? nf.format(v) : nf2.format(v)) + NB + '₴';
+    const dFull = (iso) => { const [y, m, d] = iso.split('-'); return d + '.' + m + '.' + y; };
+    const ibanGroups = (s) => s.replace(/(.{4})/g, '$1 ').trim();
+    const reqFor = (sid) => { const r = dash.data('requisites'); return r.status === 'ok' ? r.data.find((q) => q.supplier_id === sid) || null : null; };
+    const purposeOf = (q, inv, sum) => {
+      const vat = q.vat ? ', у т.ч. ПДВ 20% ' + nf2.format(sum / 6).replace(/[  ]/g, ' ') + ' грн' : '';
+      return (q.purpose || 'Оплата за товар згідно накладної № {number} від {date}')
+        .replace('{number}', /\d/.test(inv.number || '') ? inv.number : 'б/н')
+        .replace('{date}', inv.date ? dFull(inv.date) : '')
+        .replace('{vat}', vat);
+    };
+    async function copyText(btn, text) {
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { ok = false; }
+      if (!ok) {
+        const v = btn.parentElement && btn.parentElement.querySelector('.pb-pv');
+        if (v) { try { const rg = document.createRange(); rg.selectNodeContents(v); const s = window.getSelection(); s.removeAllRanges(); s.addRange(rg); } catch (e) { /* выделить не вышло */ } }
+      }
+      const was = btn.textContent;
+      btn.textContent = ok ? 'Скопировано' : 'Выделено';
+      btn.classList.add('is-done');
+      try { window.Telegram.WebApp.HapticFeedback.notificationOccurred(ok ? 'success' : 'warning'); } catch (e) { /* не в Telegram */ }
+      setTimeout(() => { btn.textContent = was; btn.classList.remove('is-done'); }, 1600);
+    }
+    const payField = (label, value, shown) => {
+      const row = el('div', 'pb-pf');
+      row.append(el('span', 'pb-pl', label), el('span', 'pb-pv', shown || value));
+      const b = el('button', 'pb-copy', 'Скопировать');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Скопировать: ' + label);
+      b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); copyText(b, value); });
+      row.append(b);
+      return row;
+    };
+    const inTelegram = () => { try { return !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData); } catch (e) { return false; } };
+    function paidButton(inv) {
+      const b = el('button', 'pb-paid', 'Оплатил');
+      b.type = 'button';
+      let armed = false, timer = 0;
+      b.addEventListener('click', async (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        if (!armed) {
+          armed = true; b.textContent = 'Точно оплатил? Нажми ещё раз'; b.classList.add('is-armed');
+          timer = setTimeout(() => { armed = false; b.textContent = 'Оплатил'; b.classList.remove('is-armed'); }, 4000);
+          return;
+        }
+        clearTimeout(timer); armed = false; b.classList.remove('is-armed');
+        if (inTelegram()) {
+          const link = 'https://t.me/pivoboom_pomichnyk_bot?start=paid_' + fnv(inv.id);
+          try { window.Telegram.WebApp.openTelegramLink(link); } catch (e) { window.location.href = link; }
+          b.textContent = 'Отправил в бот ✓'; b.disabled = true;
+          return;
+        }
+        b.disabled = true; b.textContent = 'Сохраняю…';
+        const ok = await setPaid({ id: inv.id, supplier: inv.supplier, number: inv.number, amount: inv.amount }, true);
+        b.textContent = ok ? 'Отмечено ✓' : 'Не сохранилось — ещё раз';
+        b.disabled = ok;
+        dash.draw('topay');
+      });
+      return b;
+    }
+    function payBox(inv) {
+      const sum = inv.exact != null ? Number(inv.exact) : Number(inv.amount);
+      const box = el('div', 'pb-paybox');
+      const head = el('div', 'pb-pf pb-pf-sum');
+      head.append(el('span', 'pb-pl', 'К оплате'), el('span', 'pb-pv pb-num', rubX(sum)));
+      const cb = el('button', 'pb-copy', 'Скопировать');
+      cb.type = 'button';
+      cb.setAttribute('aria-label', 'Скопировать сумму');
+      cb.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); copyText(cb, Number.isInteger(sum) ? String(sum) : sum.toFixed(2)); });
+      head.append(cb);
+      box.append(head);
+      const q = reqFor(inv.supplier_id);
+      if (q && q.method === 'bank') {
+        box.append(payField('Получатель', q.recipient), payField('ЄДРПОУ', q.code), payField('IBAN', q.iban, ibanGroups(q.iban)), payField('Назначение', purposeOf(q, inv, sum)));
+        const bk = el('div', 'pb-pf');
+        bk.append(el('span', 'pb-pl', 'Банк'), el('span', 'pb-pv', q.bank));
+        box.append(bk);
+      }
+      const note = q ? q.note : 'Как платить этому поставщику, пока не записано.';
+      if (note) box.append(el('p', 'pb-pnote', note));
+      if (inv.marked) box.append(el('p', 'pb-pnote ok-t', 'Отмечено как оплачено — внесу в учёт.'));
+      else box.append(paidButton(inv));
+      return box;
+    }
+    window.pbPay = { box: payBox };
+
+    const openPay = new Set();
     dash.draw('topay', (box) => {
       const t = dash.data('to_pay');
       if (t.status === 'error') { box.replaceChildren(el('p', 'pb-empty', 'Не загрузилось — обновите страницу.')); return; }
@@ -1093,25 +1198,18 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       box.replaceChildren();
       if (!t.data.length) { box.append(el('p', 'pb-empty', 'На этой неделе платить некому.')); return; }
       t.data.forEach((x, i) => {
-        const row = el('div', 'pb-pay' + (x.marked ? ' is-done' : ''));
+        const det = el('details', 'pb-row' + (x.marked ? ' is-done' : ''));
+        const sm = el('summary');
         const when = x.group === 'overdue' ? 'просрочено на ' + -x.days + NB + dayWord(-x.days)
           : x.days === 0 ? 'срок сегодня' : x.days === 1 ? 'срок завтра' : 'срок ' + dWords(x.due);
-        const meta = el('span', 'pb-meta ' + (x.marked ? 'ok-t' : x.group === 'overdue' ? 'bad-t' : 'warn-t'), x.marked ? 'отмечено: оплатил' : when);
-        const btn = el('button', 'pb-btn' + (x.marked ? ' is-on' : ''), x.marked ? 'Оплачено ✓' : 'Оплатил');
-        btn.type = 'button';
-        btn.disabled = busy.has(x.id);
-        btn.setAttribute('aria-pressed', String(!!x.marked));
-        btn.setAttribute('aria-label', (x.marked ? 'Снять отметку об оплате: ' : 'Отметить оплату: ') + x.supplier + ', ' + rub(x.amount));
-        btn.addEventListener('click', async () => {
-          if (busy.has(x.id)) return;
-          busy.add(x.id);
-          btn.disabled = true;
-          await setPaid(x, !x.marked);
-          busy.delete(x.id);
-          dash.draw('topay');
-        });
-        row.append(el('span', 'pb-name', x.supplier), mark(el('span', 'pb-sum pb-num', rub(x.amount)), 'to_pay', 'amount', i), meta, btn);
-        box.append(row);
+        const meta = el('span', 'pb-meta ' + (x.marked ? 'ok-t' : x.group === 'overdue' ? 'bad-t' : 'warn-t'), x.marked ? 'отмечено: оплатил' : when + ' · реквизиты');
+        sm.append(el('span', 'pb-name', x.supplier), mark(el('span', 'pb-sum pb-num', rub(x.amount)), 'to_pay', 'amount', i), meta, el('i', 'pb-chev'));
+        const body = el('div', 'pb-body');
+        body.append(payBox(x));
+        det.append(sm, body);
+        det.open = openPay.has(x.id);
+        det.addEventListener('toggle', () => { if (det.open) openPay.add(x.id); else openPay.delete(x.id); });
+        box.append(det);
       });
     });
 
@@ -1383,7 +1481,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const d = JSON.parse(new TextDecoder().decode(plain));
       show('lock', false);
       stamp(d.built_at);
-      window.__pult.setData({ days: d.days, invoices: d.invoices, suppliers: d.suppliers, todo: d.todo, expenses: d.expenses, calendar: d.calendar, paid_marks: [] });
+      window.__pult.setData({ days: d.days, invoices: d.invoices, suppliers: d.suppliers, todo: d.todo, expenses: d.expenses, calendar: d.calendar, requisites: d.requisites || [], paid_marks: [] });
     } catch (err) {
       console.error(err);
       show('loaderr', true);
