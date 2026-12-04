@@ -331,6 +331,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-calc li.minus b { color: var(--pb-bad-t); }
   .pb-calc li.total { margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--color-border-line); color: var(--color-fg); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
   .pb-calc li.total b { font-weight: 700; }
+  .pb-calc li.sub { padding-left: 12px; font-size: 11.5px; }
   .pb-seller .pb-pnote { margin-top: var(--cds-gap-sm); }
   #p-pay > .pb-line2 { margin-top: var(--cds-gap-md); }
   .pb-shifts > li { grid-template-columns: 3.4em minmax(0, 1fr) auto; grid-template-areas: "dt lb am" "dt nt am"; }
@@ -1128,7 +1129,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('people_pay', {
     title: 'К выплате продавцам',
-    description: 'По каждому продавцу — смены после последней выплаты («оплачено по»): 700 ₴ за смену + 2,5% выручки смены (касса + переводы на карту) + 100 ₴, если выручка не меньше «Плана дня»; минус авансы, выданные после последней выплаты. Продавцы, авансы и правила — из списка «Люди», который ведёт Claude; смены и выручка — из отчётов кассы.',
+    description: 'По каждому продавцу — смены после последней выплаты («оплачено по»): 700 ₴ за смену (полсмены и другие особые ставки — строки shift_rate в «Людях», например 350 ₴) + 2,5% выручки смены (касса + переводы на карту) + 100 ₴, если выручка не меньше «Плана дня»; минус авансы, выданные после последней выплаты. Продавцы, авансы и правила — из списка «Люди», который ведёт Claude; смены и выручка — из отчётов кассы.',
     inputs: ['days', 'people'],
     fn: (days, people) => {
       const R = people.find((r) => r.kind === 'rule') || { per_shift: 700, pct: 2.5, plan_bonus: 100 };
@@ -1138,15 +1139,19 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const names = new Set([s.name].concat(al.map((x) => String(x).trim()).filter(Boolean)));
         const from = s.paid_until || '';
         const shifts = days.filter((d) => d.revenue != null && names.has(d.seller) && d.date > from).sort((a, b) => a.date.localeCompare(b.date));
-        let revenue = 0, bonusN = 0;
-        for (const d of shifts) { revenue += Number(d.revenue); if (d.plan && Number(d.revenue) >= Number(d.plan)) bonusN += 1; }
-        const base = shifts.length * R.per_shift;
+        const rate = new Map(people.filter((x) => x.kind === 'shift_rate' && x.seller === s.id).map((x) => [x.date, Number(x.base)]));
+        let revenue = 0, bonusN = 0, base = 0, adjN = 0;
+        for (const d of shifts) {
+          revenue += Number(d.revenue);
+          if (d.plan && Number(d.revenue) >= Number(d.plan)) bonusN += 1;
+          if (rate.has(d.date)) { base += rate.get(d.date); adjN += 1; } else base += R.per_shift;
+        }
         const pct = (revenue * R.pct) / 100;
         const ded = people.filter((x) => x.kind === 'deduction' && x.seller === s.id && x.date > from).reduce((a, x) => a + Number(x.amount), 0);
         const gross = base + pct + bonusN * R.plan_bonus;
         return { id: s.id, name: s.name, status: s.status || '', paid_until: s.paid_until || null, shifts_n: shifts.length,
           first: shifts.length ? shifts[0].date : null, last: shifts.length ? shifts[shifts.length - 1].date : null,
-          revenue: r2(revenue), base, pct: r2(pct), bonus_n: bonusN, bonus: bonusN * R.plan_bonus, deductions: r2(ded), gross: r2(gross), to_pay: r2(gross - ded) };
+          revenue: r2(revenue), base, adj_n: adjN, pct: r2(pct), bonus_n: bonusN, bonus: bonusN * R.plan_bonus, deductions: r2(ded), gross: r2(gross), to_pay: r2(gross - ded) };
       });
     },
   });
@@ -1164,11 +1169,19 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     inputs: ['days', 'people'],
     fn: (days, people) => {
       const R = people.find((r) => r.kind === 'rule') || { per_shift: 700, pct: 2.5, plan_bonus: 100 };
+      const idOf = new Map();
+      people.filter((r) => r.kind === 'seller').forEach((s) => {
+        const al = Array.isArray(s.aliases) ? s.aliases : String(s.aliases || '').split('|');
+        [s.name].concat(al).map((x) => String(x).trim()).filter(Boolean).forEach((n) => idOf.set(n, s.id));
+      });
+      const rate = new Map(people.filter((r) => r.kind === 'shift_rate').map((r) => [r.seller + '|' + r.date, r]));
       return days.filter((d) => d.revenue != null).sort((a, b) => a.date.localeCompare(b.date)).slice(-14).reverse().map((d) => {
+        const o = rate.get(idOf.get(d.seller) + '|' + d.date);
+        const base = o ? Number(o.base) : R.per_shift;
         const met = !!(d.plan && Number(d.revenue) >= Number(d.plan));
-        const pay = R.per_shift + (Number(d.revenue) * R.pct) / 100 + (met ? R.plan_bonus : 0);
+        const pay = base + (Number(d.revenue) * R.pct) / 100 + (met ? R.plan_bonus : 0);
         return { date: d.date, seller: d.seller || '', revenue: Math.round(Number(d.revenue)), plan: d.plan == null ? null : Number(d.plan), met, pay: Math.round(pay * 100) / 100,
-          base: R.per_shift, pct_amt: Math.round(((Number(d.revenue) * R.pct) / 100) * 100) / 100, bonus: met ? R.plan_bonus : 0,
+          base, base_note: o ? o.note || '' : '', pct_amt: Math.round(((Number(d.revenue) * R.pct) / 100) * 100) / 100, bonus: met ? R.plan_bonus : 0,
           register: d.register == null ? null : Number(d.register), transfers: d.transfers == null ? null : Number(d.transfers), checks: d.checks == null ? null : Number(d.checks),
           avg_check: d.checks && d.register ? Math.round(Number(d.register) / Number(d.checks)) : null, cash_end: d.cash_end == null ? null : Number(d.cash_end) };
       });
@@ -1706,7 +1719,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     function payText(s, deds) {
       const R = ruleOf();
       const L = [s.name + ', розрахунок зарплати за ' + (s.first === s.last ? dUk(s.first) : dUk(s.first) + ' — ' + dUk(s.last)) + ':'];
-      L.push(s.shifts_n + ' ' + zmin(s.shifts_n) + ' × ' + rubX(R.per_shift) + ' = ' + rubX(s.base));
+      const adj = ppl('shift_rate').filter((x) => x.seller === s.id && x.date >= s.first && x.date <= s.last);
+      if (adj.length) {
+        const full = s.shifts_n - adj.length;
+        L.push(s.shifts_n + ' ' + zmin(s.shifts_n) + ' (' + adj.map((x) => dUk(x.date) + ' — ' + (x.note_uk || 'інша ставка')).join(', ') + '): ' + (full ? full + ' × ' + rubX(R.per_shift) + ' + ' : '') + adj.map((x) => rubX(Number(x.base))).join(' + ') + ' = ' + rubX(s.base));
+      } else L.push(s.shifts_n + ' ' + zmin(s.shifts_n) + ' × ' + rubX(R.per_shift) + ' = ' + rubX(s.base));
       L.push(pctTxt(R) + ' виторгу змін (' + rub(Math.round(s.revenue)) + ') = ' + rubX(s.pct));
       if (s.bonus_n) L.push('Премія за план дня: ' + s.bonus_n + ' × ' + rubX(R.plan_bonus) + ' = ' + rubX(s.bonus));
       deds.forEach((x) => L.push('Аванс ' + dUk(x.date) + ': −' + rubX(Number(x.amount))));
@@ -1729,6 +1746,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const deds = ppl('deduction').filter((x) => x.seller === s.id && x.date > (s.paid_until || ''));
         if (s.shifts_n) {
           line(s.shifts_n + NB + plural(s.shifts_n, 'смена', 'смены', 'смен') + ' · ' + rangeTxt(s.first, s.last), mark(el('b', null, rubX(s.base)), 'people_pay', 'base', i));
+          ppl('shift_rate').filter((x) => x.seller === s.id && x.date >= s.first && x.date <= s.last)
+            .forEach((x) => line('в т.ч. ' + dWords(x.date) + ' — ' + (x.note || 'особая ставка') + ': ' + rubX(Number(x.base)) + ' вместо ' + rubX(R.per_shift), el('b'), 'sub'));
           line(pctTxt(R) + ' выручки смен (' + rub(Math.round(s.revenue)) + ')', mark(el('b', null, rubX(s.pct)), 'people_pay', 'pct', i));
           if (s.bonus_n) line('Премия за «План дня» · ' + s.bonus_n + NB + plural(s.bonus_n, 'раз', 'раза', 'раз'), mark(el('b', null, rubX(s.bonus)), 'people_pay', 'bonus', i));
           deds.forEach((x) => line('Аванс ' + dWords(x.date) + (x.text ? ' · ' + x.text : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
@@ -1772,7 +1791,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         fact('Чеков', x.checks == null ? '—' : String(x.checks));
         fact('Средний чек', x.avg_check == null ? '—' : rub(x.avg_check));
         if (x.cash_end != null) fact('В кассе вечером', rub(Math.round(x.cash_end)));
-        if (x.seller) fact('Заработок за смену', rubX(x.base) + ' + ' + rubX(x.pct_amt) + (x.bonus ? ' + ' + rubX(x.bonus) + ' премия' : '') + ' = ' + rubX(x.pay), 'wide');
+        if (x.seller) fact('Заработок за смену', rubX(x.base) + (x.base_note ? ' (' + x.base_note + ')' : '') + ' + ' + rubX(x.pct_amt) + (x.bonus ? ' + ' + rubX(x.bonus) + ' премия' : '') + ' = ' + rubX(x.pay), 'wide');
         det.append(sm, f);
         const key = 'sh:' + x.date;
         det.open = openPay.has(key);
