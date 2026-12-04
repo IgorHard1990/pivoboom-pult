@@ -1359,6 +1359,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         box.append(payField('Назначение', inv.purpose || purposeOf(q, inv, sum)));
         if (q.bank) { const bk = el('div', 'pb-pf'); bk.append(el('span', 'pb-pl', 'Банк'), el('span', 'pb-pv', q.bank)); box.append(bk); }
       }
+      if (q && q.method === 'card') {
+        box.append(payField('Карта', q.card, ibanGroups(q.card)));
+        const rc = el('div', 'pb-pf'); rc.append(el('span', 'pb-pl', 'Получатель'), el('span', 'pb-pv', q.recipient || '—')); box.append(rc);
+        const pp = el('div', 'pb-pf'); pp.append(el('span', 'pb-pl', 'Назначение'), el('span', 'pb-pv', q.purpose || 'без назначения')); box.append(pp);
+      }
       const note = q ? q.note : 'Как платить, пока не записано.';
       if (note) box.append(el('p', 'pb-pnote', note));
       if (inv.marked) box.append(el('p', 'pb-pnote ok-t', 'Отмечено как оплачено — внесу в учёт.'));
