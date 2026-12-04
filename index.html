@@ -1098,7 +1098,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const R = people.find((r) => r.kind === 'rule') || { per_shift: 700, pct: 2.5, plan_bonus: 100 };
       const r2 = (v) => Math.round(v * 100) / 100;
       return people.filter((r) => r.kind === 'seller').map((s) => {
-        const names = new Set([s.name].concat(s.aliases || []));
+        const al = Array.isArray(s.aliases) ? s.aliases : String(s.aliases || '').split('|');
+        const names = new Set([s.name].concat(al.map((x) => String(x).trim()).filter(Boolean)));
         const from = s.paid_until || '';
         const shifts = days.filter((d) => d.revenue != null && names.has(d.seller) && d.date > from).sort((a, b) => a.date.localeCompare(b.date));
         let revenue = 0, bonusN = 0;
