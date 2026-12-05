@@ -85,8 +85,14 @@ img { max-width: 100%; display: block; }
 .snack { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; }
 .snack .ph { width: 46px; height: 46px; margin: 6px 0 6px 8px; border-radius: 12px; overflow: hidden; background: linear-gradient(160deg, #2a1c10, #120d08); }
 .snack .ph img { width: 100%; height: 100%; object-fit: cover; }
-.snack .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 8px 8px 12px; }
+.snack .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 12px; }
 .snack .row b { font-size: 14px; }
+.snack .info { display: grid; gap: 5px; min-width: 0; flex: 1; }
+.snack select.kind { min-height: 34px; padding: 4px 10px; border-radius: 10px; font: 600 13.5px var(--text); }
+.snack .chosen { font-size: 12px; line-height: 1.3; color: var(--yellow); }
+.snack .row.opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; }
+.snack .row.opt select.kind, .snack .row.opt .chosen { grid-column: 1 / -1; }
+.snack .ph.emo { display: grid; place-items: center; font-size: 26px; background: rgba(255, 246, 220, .07); }
 .snack .step button { width: 32px; height: 32px; font-size: 20px; }
 .snack .step output { min-width: 2.8em; font-size: 12.5px; }
 .note { margin: -4px 2px 0; font-size: 12.5px; color: var(--muted); }
@@ -144,7 +150,7 @@ textarea { min-height: 70px; resize: vertical; }
 
   <div class="sec-h" id="snacks-h" hidden><h2>До пива</h2><small>зважимо в магазині</small></div>
   <div class="snacks" id="snacks"></div>
-  <p class="note" id="snacks-note" hidden>Покладемо до замовлення, оплата за вагою на касі.</p>
+  <p class="note" id="snacks-note" hidden>Оберіть вид і скільки грамів — покладемо до замовлення. Оплата за вагою на касі. Якщо чогось не буде — продавець запропонує заміну.</p>
 
   <div class="sec-h" id="when-h" hidden><h2>Коли заберете</h2></div>
   <section class="card form" id="when" hidden>
@@ -261,11 +267,32 @@ textarea { min-height: 70px; resize: vertical; }
     var sn = M.snacks || [];
     $('snacks-h').hidden = $('snacks-note').hidden = !sn.length;
     var grid = $('snacks'); grid.replaceChildren();
+    // Снеки: категория (кальмар, риба…) + выбор вида; у каждого вида свои граммы — можно взять несколько видов
     sn.forEach(function (s) {
-      ALL[s.id] = s;
       var c = el('div', 'snack');
-      var ph = el('div', 'ph'); var im = el('img'); im.src = s.img; im.alt = s.name; im.loading = 'lazy'; im.onerror = function () { im.remove(); }; ph.append(im);
-      var row = el('div', 'row'); row.append(el('b', null, s.name), stepper(s, null, 'solo'));
+      var ph = el('div', 'ph' + (s.img ? '' : ' emo'));
+      if (s.img) { var im = el('img'); im.src = s.img; im.alt = s.name; im.loading = 'lazy'; im.onerror = function () { im.remove(); }; ph.append(im); }
+      else ph.textContent = s.emoji || '🥨';
+      var row = el('div', 'row'), info = el('div', 'info');
+      info.append(el('b', null, s.name));
+      var opts = s.options || [];
+      if (!opts.length) { ALL[s.id] = s; row.append(info, stepper(s, null, 'solo')); c.append(ph, row); grid.append(c); return; }
+      var ids = opts.map(function (o, k) {
+        var id = s.id + '~' + k;
+        ALL[id] = { id: id, name: s.name + ' · ' + o, kind: o, unit: s.unit, step: s.step, min: s.min, price: null };
+        return id;
+      });
+      var sel = el('select', 'kind'); sel.setAttribute('aria-label', 'Вид: ' + s.name);
+      opts.forEach(function (o, k) { var op = el('option', null, o); op.value = String(k); sel.append(op); });
+      var first = ids.findIndex(function (id) { return qty[id]; }); sel.value = String(first < 0 ? 0 : first);
+      var chosen = el('small', 'chosen');
+      function note() {
+        var picked = ids.filter(function (id) { return qty[id]; }).map(function (id) { return ALL[id].kind + ' ' + amount(qty[id], s.unit); });
+        chosen.textContent = picked.length ? 'Обрано: ' + picked.join(', ') : ''; chosen.hidden = !picked.length;
+      }
+      var st = stepper(ALL[ids[+sel.value]], note, 'solo');
+      sel.addEventListener('change', function () { var nst = stepper(ALL[ids[+sel.value]], note, 'solo'); row.replaceChild(nst, st); st = nst; haptic(); });
+      row.className = 'row opt'; row.append(el('b', null, s.name), st, sel, chosen); note();
       c.append(ph, row); grid.append(c);
     });
   }
