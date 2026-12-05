@@ -1973,8 +1973,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     dash.draw('st-money', (n) => {
       const s = first('cash_sum');
       if (!s) { n.textContent = '—'; return; }
-      const k = (v) => (Math.ceil(v / 100) / 10).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + NB + 'тыс';
-      n.textContent = s.need_own > 0 ? (s.fop_known ? '−' : 'нужно ') + k(s.need_own) : 'хватает';
+      n.textContent = s.need_own > 0 ? '−' + Math.max(1, Math.round(s.need_own / 1000)) + NB + 'тыс' : 'хватает';
     });
     dash.draw('dot-money', (n) => {
       const s = first('cash_sum'), d = dash.data('pay_cal');
