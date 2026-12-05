@@ -2,16 +2,30 @@
  "updated": "2026-12-05",
  "shop": {
   "name": "Пиво Бум",
-  "place": "Калинова Слобода",
-  "address": "вул. Слобідська, 26/7",
+  "place": "ЖК Калинова Слобода",
+  "address": "вул. Слобідська, 26",
   "open": "11:00",
   "close": "22:00"
+ },
+ "featured": {
+  "id": "glint",
+  "name": "Глінтвейн",
+  "kicker": "Хіт зими",
+  "price": 89,
+  "unit": "шт",
+  "step": 1,
+  "min": 1,
+  "img": "img/glint.jpg",
+  "text": "Гарячий, з корицею й апельсином. Наллємо у стакан 0,35 л з кришкою — не охолоне дорогою.",
+  "promo_text": "Скажіть «Сусід» — другий стакан за півціни"
  },
  "items": [
   {
    "id": "mykulyn900",
    "name": "Микулин 900",
-   "note": "світле",
+   "note": "світле · найпопулярніше в нас",
+   "style": "light",
+   "tag": "Хіт",
    "price": 89,
    "unit": "л",
    "step": 0.5,
@@ -20,7 +34,9 @@
   {
    "id": "dusha",
    "name": "Душа Пивовара Преміум",
-   "note": "світле",
+   "note": "світле, легке · 4,2%",
+   "style": "light",
+   "tag": "Новинка",
    "price": 85,
    "unit": "л",
    "step": 0.5,
@@ -29,7 +45,8 @@
   {
    "id": "batiar",
    "name": "Веселий Батяр",
-   "note": "світле",
+   "note": "світле, м'яке",
+   "style": "light",
    "price": 96,
    "unit": "л",
    "step": 0.5,
@@ -38,7 +55,8 @@
   {
    "id": "firmove",
    "name": "Опілля Фірмове",
-   "note": "світле",
+   "note": "світле · тернопільська класика",
+   "style": "light",
    "price": 99,
    "unit": "л",
    "step": 0.5,
@@ -47,7 +65,8 @@
   {
    "id": "medove",
    "name": "Медове",
-   "note": "медове, Уманьпиво",
+   "note": "світле з медом · Уманьпиво",
+   "style": "amber",
    "price": 102,
    "unit": "л",
    "step": 0.5,
@@ -56,17 +75,21 @@
   {
    "id": "waissburg",
    "name": "Waissburg Blanche",
-   "note": "пшеничне",
+   "note": "пшеничне нефільтроване",
+   "style": "wheat",
    "price": 104,
    "unit": "л",
    "step": 0.5,
    "min": 1
   },
   {
-   "id": "birzha",
-   "name": "Львівське Пшеничне",
-   "note": "пшеничне",
-   "price": 108,
+   "id": "kronenbourg",
+   "name": "Kronenbourg 1664 Blanc",
+   "note": "пшеничне з цитрусом",
+   "style": "wheat",
+   "tag": "2-й літр −50%",
+   "promo": "second_half",
+   "price": 135,
    "unit": "л",
    "step": 0.5,
    "min": 1
@@ -74,7 +97,10 @@
   {
    "id": "rizdviane",
    "name": "Львівське Різдвяне",
-   "note": "акція: 3 л за ціною 2",
+   "note": "сезонне, зимове",
+   "style": "amber",
+   "tag": "3 л за ціною 2",
+   "promo": "3for2",
    "price": 110,
    "unit": "л",
    "step": 0.5,
@@ -83,7 +109,8 @@
   {
    "id": "dunkel",
    "name": "Львівське Dunkel",
-   "note": "темне",
+   "note": "темне, карамельне",
+   "style": "dark",
    "price": 108,
    "unit": "л",
    "step": 0.5,
@@ -92,26 +119,9 @@
   {
    "id": "citadel",
    "name": "Цитадель Міський лагер",
-   "note": "лагер",
+   "note": "лагер · крафт",
+   "style": "light",
    "price": 125,
-   "unit": "л",
-   "step": 0.5,
-   "min": 1
-  },
-  {
-   "id": "khmelevus",
-   "name": "Хмелевус",
-   "note": "світле, Чернігівське",
-   "price": 130,
-   "unit": "л",
-   "step": 0.5,
-   "min": 1
-  },
-  {
-   "id": "kronenbourg",
-   "name": "Kronenbourg 1664 Blanc",
-   "note": "пшеничне",
-   "price": 135,
    "unit": "л",
    "step": 0.5,
    "min": 1
@@ -119,20 +129,50 @@
   {
    "id": "cider",
    "name": "Сидр",
-   "note": "яблучний",
+   "note": "фруктовий, на розлив",
+   "style": "cider",
    "price": 68,
    "unit": "л",
    "step": 0.5,
    "min": 1
+  }
+ ],
+ "snacks": [
+  {
+   "id": "squid",
+   "name": "Кальмар",
+   "img": "img/snack-squid.jpg",
+   "unit": "г",
+   "step": 100,
+   "min": 100,
+   "price": null
   },
   {
-   "id": "glint",
-   "name": "Глінтвейн",
-   "note": "гарячий, стакан 0,35 л",
-   "price": 89,
-   "unit": "шт",
-   "step": 1,
-   "min": 1
+   "id": "fish",
+   "name": "Рибка",
+   "img": "img/snack-fish.jpg",
+   "unit": "г",
+   "step": 100,
+   "min": 100,
+   "price": null
+  },
+  {
+   "id": "jerky",
+   "name": "Джерки",
+   "img": "img/snack-jerky.jpg",
+   "unit": "г",
+   "step": 100,
+   "min": 100,
+   "price": null
+  },
+  {
+   "id": "nuts",
+   "name": "Горішки",
+   "img": "img/snack-nuts.jpg",
+   "unit": "г",
+   "step": 100,
+   "min": 100,
+   "price": null
   }
  ]
 }

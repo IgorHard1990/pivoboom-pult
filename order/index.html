@@ -4,107 +4,174 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Налити заздалегідь — Пиво Бум</title>
+<meta name="theme-color" content="#0E0A06">
+<title>Замовити заздалегідь — Пиво Бум</title>
 <link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script>(function () { var t = window.Telegram && window.Telegram.WebApp; document.documentElement.dataset.theme = t && t.initData && t.colorScheme ? t.colorScheme : (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); })();</script>
 <style>
 :root {
-  --bg: #12110f; --panel: #1e1d1a; --line: #33302a; --fg: #efebe4; --muted: #a39d93;
-  --yellow: #F5C214; --amber: #F2AE0E; --red: #ec6a60; --ok: #4cbf7a; --ink: #141414;
+  --night: #0E0A06; --night2: #1A120A; --panel: #1b1510; --panel2: #231b14; --line: rgba(255, 246, 220, .10);
+  --cream: #FFF6DC; --muted: rgba(255, 246, 220, .62); --yellow: #F5C214; --amber: #F2AE0E; --red: #E2463C; --ok: #5cc98a; --ink: #141414;
+  --head: "Oswald", "Arial Narrow", Impact, sans-serif;
+  --text: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   color-scheme: dark;
 }
-:root[data-theme="light"] {
-  --bg: #f2f0eb; --panel: #ffffff; --line: #e6e1d8; --fg: #1b1a17; --muted: #6f6a62; --red: #d4443b; --ok: #2f9a5a;
-  color-scheme: light;
-}
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
-  padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) calc(96px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
-.wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
-.hero { border-radius: 18px; padding: 16px; color: #FFF6DC;
-  background: radial-gradient(90% 160% at 92% -10%, rgba(242, 174, 14, .26), transparent 58%), linear-gradient(160deg, #1A120A, #0E0A06); }
-.hero img { display: block; height: 34px; width: auto; }
-.hero h1 { margin: 12px 0 2px; font-size: 22px; line-height: 1.15; letter-spacing: -.01em; }
-.hero p { margin: 0; font-size: 13px; color: rgba(255, 246, 220, .75); }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-.plaque { display: inline-block; padding: 2px 9px; border-radius: 6px; background: var(--yellow); color: var(--ink); font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
-.muted { color: var(--muted); font-size: 13px; }
-.items { list-style: none; margin: 8px -14px 0; padding: 0; }
-.items li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 10px 14px; }
-.items li + li { border-top: 1px solid var(--line); }
-.items .nm { font-weight: 600; overflow-wrap: anywhere; }
-.items .nt { grid-column: 1; font-size: 12.5px; color: var(--muted); }
-.items .nt b { color: var(--fg); font-weight: 600; }
-.items .promo { color: var(--amber); }
-.step { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: 2px; }
-.step button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font-size: 22px; line-height: 1; cursor: pointer; }
-.step button.plus { background: var(--yellow); border-color: transparent; color: var(--ink); font-weight: 700; }
-.step button:disabled { opacity: .35; cursor: default; }
-.step output { min-width: 3.4em; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+body { margin: 0; background: var(--night); color: var(--cream); font: 14.5px/1.42 var(--text);
+  padding: 0 0 calc(110px + env(safe-area-inset-bottom, 0px)); }
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; }
+img { max-width: 100%; display: block; }
+/* шапка */
+.hero { position: relative; margin: 0 calc(-1 * max(12px, env(safe-area-inset-left, 0px))); min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 18px 20px; overflow: hidden; isolation: isolate;
+  background: radial-gradient(90% 120% at 90% -10%, rgba(242, 174, 14, .35), transparent 60%), linear-gradient(160deg, var(--night2), var(--night)); }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--hero) center / cover no-repeat; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(14, 10, 6, .15) 0%, rgba(14, 10, 6, .35) 45%, rgba(14, 10, 6, .96) 100%); }
+.hero .logo { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: 18px; height: 30px; width: auto; }
+.hero h1 { margin: 0; font: 700 40px/0.98 var(--head); letter-spacing: .005em; text-transform: uppercase; }
+.hero h1 span { color: var(--yellow); }
+.hero p.sub { margin: 8px 0 12px; font-size: 15px; color: rgba(255, 246, 220, .86); max-width: 30em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(255, 246, 220, .10); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-size: 12.5px; font-weight: 600; }
+.chip.y { background: var(--yellow); color: var(--ink); }
+/* общие */
+.sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 6px 2px -4px; }
+.sec-h h2 { margin: 0; font: 600 22px/1.1 var(--head); text-transform: uppercase; letter-spacing: .02em; }
+.sec-h small { color: var(--muted); font-size: 12.5px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.again { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 1px dashed rgba(245, 194, 20, .5); border-radius: 14px; background: rgba(245, 194, 20, .07); color: var(--cream); font: inherit; text-align: left; cursor: pointer; }
+.again b { color: var(--yellow); font-weight: 700; }
+.again span { color: var(--muted); font-size: 13px; }
+/* хит: глинтвейн */
+.feat .pic { position: relative; aspect-ratio: 3 / 2; background: radial-gradient(70% 90% at 50% 40%, rgba(242, 174, 14, .35), transparent 70%), linear-gradient(160deg, #2a160b, #0E0A06); }
+.feat .pic img { width: 100%; height: 100%; object-fit: cover; }
+.feat .kicker { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 8px; background: var(--red); color: #fff; font: 600 13px/1.2 var(--head); letter-spacing: .08em; text-transform: uppercase; }
+.feat .body { padding: 14px; display: grid; gap: 8px; }
+.feat h3 { margin: 0; font: 700 26px/1 var(--head); text-transform: uppercase; }
+.feat p { margin: 0; color: rgba(255, 246, 220, .82); }
+.feat .promo { color: var(--yellow); font-weight: 700; font-size: 13.5px; }
+.buy { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 2px; }
+.price { font: 700 24px/1 var(--head); }
+.price small { font: 600 13px var(--text); color: var(--muted); margin-left: 3px; }
+/* пиво */
+.taps { list-style: none; margin: 0; padding: 4px 0; }
+.taps li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 11px 14px; }
+.taps li + li { border-top: 1px solid var(--line); }
+.taps li.on { background: linear-gradient(90deg, rgba(245, 194, 20, .08), transparent 70%); }
+.glass { grid-row: 1 / span 2; width: 34px; height: 44px; }
+.taps .nm { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+.taps .nt { grid-column: 2; font-size: 12.5px; color: var(--muted); }
+.taps .nt b { color: var(--cream); font-weight: 700; }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; background: rgba(245, 194, 20, .16); color: var(--yellow); font-size: 11px; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
+.tag.hot { background: rgba(226, 70, 60, .18); color: #ff8a80; }
+.tag.new { background: rgba(92, 201, 138, .16); color: var(--ok); }
+.save { grid-column: 2 / span 2; font-size: 12px; color: var(--ok); font-weight: 600; }
+/* степпер */
+.step { grid-column: 3; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 246, 220, .07); }
+.step button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: var(--cream); font: 600 22px/1 var(--text); cursor: pointer; }
+.step button.plus { background: var(--yellow); color: var(--ink); }
+.step button:disabled { opacity: .3; cursor: default; }
+.step output { min-width: 3.2em; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 14px; }
 .step output.zero { color: var(--muted); font-weight: 500; }
-label.f { display: grid; gap: 4px; margin-top: 10px; font-size: 13px; color: var(--muted); }
-select, input, textarea { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: inherit; font-size: 16px; }
-textarea { min-height: 64px; resize: vertical; }
-.sum { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 4px; }
-.sum b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px max(12px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--bg) 92%, transparent); border-top: 1px solid var(--line); }
-.bar button { display: block; width: 100%; max-width: 560px; margin: 0 auto; min-height: 50px; border: 0; border-radius: 14px; background: var(--yellow); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
-.bar button:disabled { opacity: .45; cursor: default; }
-.gate { text-align: center; }
-.gate h2 { margin: 8px 0 6px; font-size: 20px; }
-.gate button { margin-top: 12px; min-height: 48px; width: 100%; border: 0; border-radius: 14px; background: var(--yellow); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
-.warn { font-size: 11.5px; color: var(--muted); text-align: center; margin: 4px 0 0; }
-.err { color: var(--red); font-size: 13px; margin: 8px 0 0; }
+.step.solo { grid-column: auto; grid-row: auto; }
+/* снеки */
+.snacks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.snack { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: grid; }
+.snack .ph { aspect-ratio: 4 / 3; background: linear-gradient(160deg, #2a1c10, #120d08); }
+.snack .ph img { width: 100%; height: 100%; object-fit: cover; }
+.snack .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 8px 8px 12px; }
+.snack .row b { font-size: 14px; }
+.snack .step button { width: 32px; height: 32px; font-size: 20px; }
+.snack .step output { min-width: 2.8em; font-size: 12.5px; }
+.note { margin: -4px 2px 0; font-size: 12.5px; color: var(--muted); }
+/* оформление */
+.form { padding: 14px; display: grid; gap: 10px; }
+label.f { display: grid; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+select, input, textarea { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel2); color: var(--cream); font: 500 16px var(--text); }
+select:focus, input:focus, textarea:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
+textarea { min-height: 70px; resize: vertical; }
+.sum { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: rgba(245, 194, 20, .08); }
+.sum .ln { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; }
+.sum .ln span { color: var(--muted); }
+.sum .tot { font: 700 22px var(--head); }
+.sum .ok { color: var(--ok); }
+.err { color: #ff8a80; font-size: 13px; margin: 0; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: 10px max(12px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(14, 10, 6, 0), rgba(14, 10, 6, .96) 30%); }
+.bar button { display: block; width: 100%; max-width: 560px; margin: 0 auto; min-height: 54px; border: 0; border-radius: 16px; background: var(--yellow); color: var(--ink); font: 700 17px var(--text); cursor: pointer; box-shadow: 0 10px 30px rgba(245, 194, 20, .25); }
+.bar button:disabled { opacity: .45; box-shadow: none; cursor: default; }
+.foot { margin: 6px 0 0; text-align: center; font-size: 11.5px; color: rgba(255, 246, 220, .45); }
+/* 18+ */
+.gate { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; background: rgba(8, 6, 4, .86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.gate .box { width: min(360px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 22px; text-align: center; }
+.gate .b18 { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--yellow); color: var(--ink); font: 700 24px var(--head); }
+.gate h2 { margin: 12px 0 6px; font: 700 24px var(--head); text-transform: uppercase; }
+.gate p { margin: 0 0 16px; color: var(--muted); }
+.gate button { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: var(--yellow); color: var(--ink); font: 700 16px var(--text); cursor: pointer; }
+.noapp { padding: 14px; color: var(--muted); }
 [hidden] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) { .step button { transition: transform .12s ease; } .step button:active { transform: scale(.9); } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="hero">
-    <img src="../logo.png" alt="Пиво Бум" width="138" height="34">
-    <h1>Налити заздалегідь</h1>
-    <p id="shop-line">Калинова Слобода · вул. Слобідська, 26/7 · щодня 11:00–22:00</p>
+  <header class="hero" id="hero">
+    <img class="logo" src="../logo.png" alt="Пиво Бум" width="122" height="30">
+    <h1>Замовте <span>заздалегідь</span></h1>
+    <p class="sub">Оберіть пиво й час — наллємо до вашого приходу, заберете без черги.</p>
+    <div class="chips"><span class="chip y" id="chip-hours">щодня 11:00–22:00</span><span class="chip" id="chip-addr">вул. Слобідська, 26/7</span></div>
   </header>
 
-  <section class="card gate" id="gate" hidden>
-    <span class="plaque">18+</span>
-    <h2>Тільки для повнолітніх</h2>
-    <p class="muted">Пиво продаємо лише тим, кому вже є 18. Продавець може попросити документ.</p>
-    <button type="button" id="gate-ok">Мені є 18 років</button>
+  <section class="card noapp" id="noapp" hidden>Замовлення приймає наш бот у Telegram — відкрийте його з каналу @pivoboom_ks або за QR-кодом у магазині.</section>
+
+  <button type="button" class="again" id="again" hidden><b>↻ Повторити минуле замовлення</b><span id="again-txt"></span></button>
+
+  <section class="card feat" id="feat" hidden>
+    <div class="pic"><img id="feat-img" alt="" loading="eager"><span class="kicker" id="feat-kicker">Хіт зими</span></div>
+    <div class="body">
+      <h3 id="feat-name">Глінтвейн</h3>
+      <p id="feat-text"></p>
+      <p class="promo" id="feat-promo"></p>
+      <div class="buy"><span class="price" id="feat-price"></span><span id="feat-step"></span></div>
+    </div>
   </section>
 
-  <section class="card" id="pick" hidden>
-    <span class="plaque">Що наливаємо</span>
-    <p class="muted" style="margin:8px 0 0">Оберіть сорт і скільки літрів — наллємо до вашого приходу. Ціни — як у касі.</p>
-    <ul class="items" id="items"></ul>
-  </section>
+  <div class="sec-h"><h2>Пиво на розлив</h2><small>ціна за літр</small></div>
+  <section class="card"><ul class="taps" id="taps"></ul></section>
 
-  <section class="card" id="when" hidden>
-    <span class="plaque">Коли заберете</span>
-    <label class="f">Час
-      <select id="slot"></select>
-    </label>
-    <label class="f">Ваше ім'я
-      <input id="name" maxlength="40" autocomplete="given-name" placeholder="Як до вас звертатись">
-    </label>
-    <label class="f">Коментар, якщо треба
-      <textarea id="comment" maxlength="200" placeholder="Наприклад: своя тара, 2 пляшки по 1 л"></textarea>
-    </label>
-    <div class="sum"><span class="muted" id="sum-txt">Разом</span><b id="sum">0 ₴</b></div>
-    <p class="muted" style="margin:6px 0 0">Оплата в магазині — готівкою або карткою.</p>
+  <div class="sec-h" id="snacks-h" hidden><h2>До пива</h2><small>зважимо в магазині</small></div>
+  <div class="snacks" id="snacks"></div>
+  <p class="note" id="snacks-note" hidden>Покладемо до замовлення, оплата за вагою на касі.</p>
+
+  <div class="sec-h" id="when-h" hidden><h2>Коли заберете</h2></div>
+  <section class="card form" id="when" hidden>
+    <label class="f">Час<select id="slot"></select></label>
+    <label class="f">Ваше ім'я<input id="name" maxlength="40" autocomplete="given-name" placeholder="Як до вас звертатись"></label>
+    <label class="f">Коментар, якщо треба<textarea id="comment" maxlength="200" placeholder="Наприклад: своя тара · 2 пляшки по 1 л"></textarea></label>
+    <div class="sum">
+      <div class="ln"><span id="sum-items">Разом</span><b class="tot" id="sum">0 ₴</b></div>
+      <div class="ln ok" id="sum-save" hidden></div>
+      <div class="ln"><span id="sum-note">Оплата в магазині — готівкою або карткою.</span></div>
+    </div>
     <p class="err" id="err" hidden></p>
   </section>
 
-  <section class="card" id="noapp" hidden>
-    <span class="plaque">Відкрийте в Telegram</span>
-    <p class="muted" style="margin:8px 0 0">Замовлення приймає наш бот у Telegram. Відскануйте QR-код у магазині або відкрийте бота з каналу @pivoboom_ks.</p>
-  </section>
-
-  <p class="warn">Надмірне вживання алкоголю шкодить вашому здоров'ю.</p>
+  <p class="foot">Тільки для повнолітніх · Надмірне вживання алкоголю шкодить вашому здоров'ю</p>
 </div>
-<div class="bar" id="bar" hidden><button type="button" id="send">Оберіть пиво</button></div>
+
+<div class="bar" id="bar" hidden><button type="button" id="send" disabled>Оберіть пиво</button></div>
+
+<div class="gate" id="gate" hidden>
+  <div class="box">
+    <span class="b18">18+</span>
+    <h2>Тільки для дорослих</h2>
+    <p>Пиво продаємо лише тим, кому вже є 18. Продавець може попросити документ.</p>
+    <button type="button" id="gate-ok">Мені є 18 років</button>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -113,117 +180,175 @@ textarea { min-height: 64px; resize: vertical; }
   var inTg = !!(tg && tg.initData);
   var $ = function (id) { return document.getElementById(id); };
   var nf = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 });
-  var MENU = null, qty = Object.create(null);
+  var M = null, ALL = {}, qty = Object.create(null);
   var pad = function (n) { return String(n).padStart(2, '0'); };
-  var lit = function (v, unit) { return unit === 'шт' ? v + ' шт' : String(v).replace('.', ',') + ' л'; };
-  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+  var amount = function (q, unit) { return unit === 'шт' ? q + ' шт' : unit === 'г' ? q + ' г' : String(q).replace('.', ',') + ' л'; };
+  if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#0E0A06'); tg.setBackgroundColor('#0E0A06'); } catch (e) {} }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+  function haptic() { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } return null; }
+  // знижка за акцією: «2-й літр −50%» і «3 л за ціною 2»
+  function discount(it, q) {
+    if (it.promo === 'second_half') return Math.floor(q / 2) * it.price * 0.5;
+    if (it.promo === '3for2') return Math.floor(q / 3) * it.price;
+    return 0;
+  }
+  function totals() {
+    var sum = 0, save = 0, liters = 0, n = 0, snacks = 0;
+    Object.keys(qty).forEach(function (id) {
+      var q = qty[id], it = ALL[id]; if (!q || !it) return; n++;
+      if (it.price == null) { snacks++; return; }
+      var d = discount(it, q); sum += q * it.price - d; save += d;
+      if (it.unit === 'л') liters += q;
+    });
+    return { sum: Math.round(sum), save: Math.round(save), liters: liters, n: n, snacks: snacks };
+  }
 
-  function total() {
-    var sum = 0, liters = 0, n = 0;
-    MENU.items.forEach(function (it) { var q = qty[it.id] || 0; if (!q) return; n++; sum += q * it.price; if (it.unit !== 'шт') liters += q; });
-    return { sum: Math.round(sum), liters: liters, n: n };
+  function stepper(it, onChange, cls) {
+    var st = el('div', 'step' + (cls ? ' ' + cls : ''));
+    var minus = el('button', null, '−'); minus.type = 'button'; minus.setAttribute('aria-label', 'Менше: ' + it.name);
+    var out = el('output');
+    var plus = el('button', 'plus', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Більше: ' + it.name);
+    var max = it.unit === 'г' ? 1000 : it.unit === 'шт' ? 10 : 20;
+    function show() { var q = qty[it.id] || 0; out.textContent = q ? amount(q, it.unit) : '0'; out.classList.toggle('zero', !q); minus.disabled = !q; if (onChange) onChange(q); }
+    plus.addEventListener('click', function () { var q = qty[it.id] || 0; qty[it.id] = q ? Math.min(q + it.step, max) : it.min; show(); update(); haptic(); });
+    minus.addEventListener('click', function () { var q = (qty[it.id] || 0) - it.step; qty[it.id] = q < it.min ? 0 : q; show(); update(); haptic(); });
+    st.append(minus, out, plus); st._show = show; show();
+    return st;
+  }
+
+  var GLASS = { light: ['#F6C445', '#E9A91E'], wheat: ['#F4D98B', '#E7BF5A'], amber: ['#E79A2B', '#C2701A'], dark: ['#5A3420', '#2E1A10'], cider: ['#F0C25C', '#D99A2B'] };
+  function glass(style) {
+    var c = GLASS[style] || GLASS.light, id = 'g' + Math.random().toString(36).slice(2, 7);
+    var s = '<svg class="glass" viewBox="0 0 34 44" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs>' +
+      '<path d="M7 9h20l-2.4 31a2.5 2.5 0 0 1-2.5 2.3h-10.2a2.5 2.5 0 0 1-2.5-2.3z" fill="url(#' + id + ')"/>' +
+      '<path d="M6 9.5c0-3.2 2.4-5.5 5.2-5.5 1-2.2 3.2-3.5 5.8-3.5s4.8 1.3 5.8 3.5c2.8 0 5.2 2.3 5.2 5.5 0 1.4-1 2.5-2.4 2.5H8.4C7 12 6 10.9 6 9.5z" fill="#FFF6DC"/>' +
+      '<path d="M11 16v20" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"/></svg>';
+    var t = document.createElement('template'); t.innerHTML = s; return t.content.firstChild;
+  }
+
+  function render() {
+    var f = M.featured;
+    if (f) {
+      ALL[f.id] = f;
+      $('feat').hidden = false;
+      $('feat-kicker').textContent = f.kicker || 'Хіт';
+      $('feat-name').textContent = f.name;
+      $('feat-text').textContent = f.text || '';
+      $('feat-promo').textContent = f.promo_text || ''; $('feat-promo').hidden = !f.promo_text;
+      $('feat-price').replaceChildren(document.createTextNode(nf.format(f.price) + ' ₴'), el('small', null, f.unit === 'шт' ? 'за стакан' : 'за літр'));
+      var img = $('feat-img'); img.src = f.img; img.alt = f.name; img.onerror = function () { img.remove(); };
+      $('feat-step').replaceChildren(stepper(f, null, 'solo'));
+    }
+    var ul = $('taps'); ul.replaceChildren();
+    M.items.forEach(function (it) {
+      ALL[it.id] = it;
+      var li = el('li');
+      var nm = el('span', 'nm', it.name);
+      if (it.tag) nm.append(el('span', 'tag' + (it.tag === 'Хіт' ? ' hot' : it.tag === 'Новинка' ? ' new' : ''), it.tag));
+      var nt = el('span', 'nt'); nt.append(el('b', null, nf.format(it.price) + ' ₴/л')); if (it.note) nt.append(document.createTextNode(' · ' + it.note));
+      var save = el('span', 'save'); save.hidden = true;
+      var st = stepper(it, function (q) {
+        li.classList.toggle('on', q > 0);
+        var d = discount(it, q); save.hidden = !d; save.textContent = d ? 'Акція: −' + nf.format(Math.round(d)) + ' ₴' : '';
+      });
+      li.append(glass(it.style), nm, st, nt, save);
+      ul.append(li);
+    });
+    var sn = M.snacks || [];
+    $('snacks-h').hidden = $('snacks-note').hidden = !sn.length;
+    var grid = $('snacks'); grid.replaceChildren();
+    sn.forEach(function (s) {
+      ALL[s.id] = s;
+      var c = el('div', 'snack');
+      var ph = el('div', 'ph'); var im = el('img'); im.src = s.img; im.alt = s.name; im.loading = 'lazy'; im.onerror = function () { im.remove(); }; ph.append(im);
+      var row = el('div', 'row'); row.append(el('b', null, s.name), stepper(s, null, 'solo'));
+      c.append(ph, row); grid.append(c);
+    });
   }
 
   function minutes(hm) { var p = hm.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
   function slots() {
-    var open = minutes(MENU.shop.open), close = minutes(MENU.shop.close), out = [];
+    var open = minutes(M.shop.open), close = minutes(M.shop.close), out = [];
     var now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
     var first = Math.max(open + 15, Math.ceil((nowM + 20) / 15) * 15);
-    var dayFmt = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
-    var today = dayFmt(now);
-    var tm = new Date(now.getTime() + 86400000), tomorrow = dayFmt(tm);
+    var day = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    var hm = function (m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+    var today = day(now), tomorrow = day(new Date(now.getTime() + 86400000));
     if (first <= close - 15) {
-      out.push({ v: today + 'T' + pad(Math.floor(first / 60)) + ':' + pad(first % 60), t: 'Якнайшвидше — о ' + pad(Math.floor(first / 60)) + ':' + pad(first % 60) });
-      for (var m = first + 15; m <= close - 15; m += 15) out.push({ v: today + 'T' + pad(Math.floor(m / 60)) + ':' + pad(m % 60), t: 'Сьогодні о ' + pad(Math.floor(m / 60)) + ':' + pad(m % 60) });
+      out.push({ v: today + 'T' + hm(first), t: 'Якнайшвидше — о ' + hm(first) });
+      for (var m = first + 15; m <= close - 15; m += 15) out.push({ v: today + 'T' + hm(m), t: 'Сьогодні о ' + hm(m) });
     }
-    for (var k = open + 15; k <= close - 15; k += 15) out.push({ v: tomorrow + 'T' + pad(Math.floor(k / 60)) + ':' + pad(k % 60), t: 'Завтра о ' + pad(Math.floor(k / 60)) + ':' + pad(k % 60) });
+    for (var k = open + 15; k <= close - 15; k += 15) out.push({ v: tomorrow + 'T' + hm(k), t: 'Завтра о ' + hm(k) });
     return out;
   }
 
-  function render() {
-    var ul = $('items');
-    ul.replaceChildren();
-    MENU.items.forEach(function (it) {
-      var li = document.createElement('li');
-      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = it.name;
-      var nt = document.createElement('span'); nt.className = 'nt';
-      var price = document.createElement('b'); price.textContent = nf.format(it.price) + ' ₴/' + (it.unit === 'шт' ? 'шт' : 'л');
-      nt.append(price);
-      if (it.note) { var n2 = document.createElement('span'); n2.textContent = ' · ' + it.note; if (/акці/i.test(it.note)) n2.className = 'promo'; nt.append(n2); }
-      var st = document.createElement('div'); st.className = 'step';
-      var minus = document.createElement('button'); minus.type = 'button'; minus.textContent = '−'; minus.setAttribute('aria-label', 'Менше ' + it.name);
-      var out = document.createElement('output');
-      var plus = document.createElement('button'); plus.type = 'button'; plus.className = 'plus'; plus.textContent = '+'; plus.setAttribute('aria-label', 'Більше ' + it.name);
-      var show = function () { var q = qty[it.id] || 0; out.textContent = q ? lit(q, it.unit) : '0'; out.classList.toggle('zero', !q); minus.disabled = !q; };
-      plus.addEventListener('click', function () { var q = qty[it.id] || 0; qty[it.id] = q ? Math.min(q + it.step, 20) : it.min; show(); update(); haptic(); });
-      minus.addEventListener('click', function () { var q = qty[it.id] || 0; q = q - it.step; qty[it.id] = q < it.min ? 0 : q; show(); update(); haptic(); });
-      st.append(minus, out, plus);
-      show();
-      li.append(nm, st, nt);
-      ul.append(li);
-    });
-  }
-  function haptic() { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} }
-
   function update() {
-    var t = total();
-    $('when').hidden = !t.n;
+    var t = totals();
+    $('when').hidden = $('when-h').hidden = !t.n;
     $('sum').textContent = nf.format(t.sum) + ' ₴';
-    $('sum-txt').textContent = 'Разом' + (t.liters ? ' · ' + lit(t.liters, 'л') : '');
-    var label = t.n ? 'Замовити · ' + nf.format(t.sum) + ' ₴' : 'Оберіть пиво';
+    $('sum-items').textContent = 'Разом' + (t.liters ? ' · ' + amount(t.liters, 'л') : '');
+    $('sum-save').hidden = !t.save; $('sum-save').textContent = t.save ? 'Знижка за акціями: −' + nf.format(t.save) + ' ₴' : '';
+    $('sum-note').textContent = (t.snacks ? 'Снеки — за вагою на касі. ' : '') + 'Оплата в магазині — готівкою або карткою.';
+    var label = t.n ? 'Замовити · ' + nf.format(t.sum) + ' ₴' + (t.snacks ? ' + снеки' : '') : 'Оберіть пиво';
     if (inTg && tg.MainButton) {
-      try {
-        tg.MainButton.setText(label);
-        if (t.n) { tg.MainButton.enable(); tg.MainButton.show(); } else { tg.MainButton.hide(); }
-      } catch (e) {}
-    } else {
-      $('send').textContent = label; $('send').disabled = !t.n;
-    }
+      try { tg.MainButton.setText(label); if (t.n) { tg.MainButton.enable(); tg.MainButton.show(); } else tg.MainButton.hide(); } catch (e) {}
+    } else { $('send').textContent = label; $('send').disabled = !t.n; }
   }
+
+  function payloadItems() { return Object.keys(qty).filter(function (id) { return qty[id] && ALL[id]; }).map(function (id) { return [id, qty[id]]; }); }
 
   function send() {
-    var t = total();
-    if (!t.n) return;
-    var name = $('name').value.trim(), slot = $('slot').value;
-    if (!name) { $('err').textContent = 'Напишіть, будь ласка, ваше ім\'я.'; $('err').hidden = false; $('name').focus(); return; }
+    var t = totals(); if (!t.n) return;
+    var name = $('name').value.trim();
+    if (!name) { $('err').textContent = 'Напишіть, будь ласка, ваше ім\'я.'; $('err').hidden = false; $('name').focus(); try { tg.HapticFeedback.notificationOccurred('error'); } catch (e) {} return; }
     $('err').hidden = true;
-    var payload = { v: 1, items: MENU.items.filter(function (it) { return qty[it.id]; }).map(function (it) { return [it.id, qty[it.id]]; }),
-      when: slot, name: name.slice(0, 40), comment: $('comment').value.trim().slice(0, 200), menu: MENU.updated };
-    store('pb_name', name);
+    var items = payloadItems();
+    var p = { v: 2, items: items, when: $('slot').value, name: name.slice(0, 40), comment: $('comment').value.trim().slice(0, 200), menu: M.updated };
+    store('pb_name', name); store('pb_last', JSON.stringify(items));
     if (inTg) {
-      try { tg.sendData(JSON.stringify(payload)); return; } catch (e) {
-        $('err').textContent = 'Не вдалося надіслати. Відкрийте замовлення кнопкою «Налити заздалегідь» внизу чату з ботом.'; $('err').hidden = false; return;
+      try { tg.sendData(JSON.stringify(p)); return; } catch (e) {
+        $('err').textContent = 'Не вдалося надіслати. Відкрийте замовлення кнопкою «Замовити заздалегідь» унизу чату з ботом.'; $('err').hidden = false; return;
       }
     }
     $('err').textContent = 'Замовлення надсилається тільки з Telegram.'; $('err').hidden = false;
   }
 
+  function offerAgain() {
+    var last = null; try { last = JSON.parse(store('pb_last') || 'null'); } catch (e) {}
+    if (!Array.isArray(last)) return;
+    var ok = last.filter(function (r) { return ALL[r[0]]; });
+    if (!ok.length) return;
+    $('again-txt').textContent = ok.map(function (r) { return ALL[r[0]].name + ' ' + amount(r[1], ALL[r[0]].unit); }).join(', ');
+    $('again').hidden = false;
+    $('again').addEventListener('click', function () {
+      ok.forEach(function (r) { qty[r[0]] = r[1]; });
+      render(); update(); $('again').hidden = true; haptic();
+      $('when').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
   function start() {
-    $('pick').hidden = false;
     render();
-    var sel = $('slot');
-    slots().forEach(function (s) { var o = document.createElement('option'); o.value = s.v; o.textContent = s.t; sel.append(o); });
-    var nm = store('pb_name') || (inTg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.first_name || '' : '');
-    $('name').value = nm;
+    slots().forEach(function (s) { var o = el('option', null, s.t); o.value = s.v; $('slot').append(o); });
+    $('name').value = store('pb_name') || (inTg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.first_name || '' : '');
     if (inTg && tg.MainButton) { try { tg.MainButton.setParams({ color: '#F5C214', text_color: '#141414' }); tg.MainButton.onClick(send); } catch (e) {} }
     else { $('bar').hidden = false; $('send').addEventListener('click', send); }
+    offerAgain();
     update();
   }
 
+  document.getElementById('hero').style.setProperty('--hero', 'url("img/hero.jpg")');
   fetch('menu.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (m) {
-    MENU = m;
-    $('shop-line').textContent = m.shop.place + ' · ' + m.shop.address + ' · щодня ' + m.shop.open + '–' + m.shop.close;
-    if (!inTg) { $('noapp').hidden = false; }
+    M = m;
+    $('chip-hours').textContent = 'щодня ' + m.shop.open + '–' + m.shop.close;
+    $('chip-addr').textContent = m.shop.address;
+    if (!inTg) $('noapp').hidden = false;
     if (store('pb_18') === '1') start();
-    else {
-      $('gate').hidden = false;
-      $('gate-ok').addEventListener('click', function () { store('pb_18', '1'); $('gate').hidden = true; start(); });
-    }
+    else { $('gate').hidden = false; start(); $('gate-ok').addEventListener('click', function () { store('pb_18', '1'); $('gate').hidden = true; }); }
   }).catch(function () {
-    var p = document.createElement('p'); p.className = 'err'; p.textContent = 'Не завантажилось меню. Перевірте інтернет і відкрийте ще раз.';
-    document.querySelector('.wrap').append(p);
+    document.querySelector('.wrap').append(el('p', 'err', 'Не завантажилось меню. Перевірте інтернет і відкрийте ще раз.'));
   });
 })();
 </script>

@@ -1,0 +1,39 @@
+Картинки для Telegram-приложения «Замовте заздалегідь» (ПивоБум | Калинова Слобода). Сделаны 05.12.2026.
+Все стоковые фото — с бесплатной лицензией, разрешают рекламу и изменения, указывать автора не обязательно.
+Каждое фото просмотрено целиком: людей, рук, лиц, логотипов, этикеток и надписей нет.
+
+1. hero.jpg, welcome.jpg, channel.jpg — пиво наливается из крана в склянку
+   Фото: Pexels, «Beer Pouring Into Clear Drinking Glass on Metal Surface», автор cottonbro studio (https://www.pexels.com/@cottonbro/)
+   https://www.pexels.com/photo/beer-pouring-into-clear-drinking-glass-on-metal-surface-5530264/
+   Лицензия: Pexels License (бесплатно). Скачано 05.12.2026.
+   Что изменено: кадрирование, теплее и сочнее цвет, затемнение краёв и левой части под текст.
+   Тексты на картинках:
+   - welcome.jpg: логотип; «Замовте заздалегідь»; «Наллємо до вашого приходу — заберете без черги».
+   - channel.jpg: логотип; «Замовте заздалегідь»; «Наллємо до вашого приходу»; круглый значок «Без черги»; «18+».
+   - hero.jpg: без текста (заголовок накладывает страница).
+
+2. glint.jpg — глинтвейн, без текста
+   а) Стакан — наш чёрный гофрированный стакан с крышкой: вырезка с одобренного постера 18.11
+      (media/2026-11-18-zhk-glintwein/). Исходник — Unsplash, «A white paper coffee cup with a black lid», автор Mockup Graphics (@mockupgraphics)
+      https://unsplash.com/photos/coffee-cup-with-black-lid-n8YZ00cIcB8
+      Лицензия: Unsplash License (бесплатно, не Unsplash+). Тогда стакан перекрасили в чёрный и дорисовали гофру; сейчас добавлены тёплый контровой свет по краю, блики на крышке и отражение.
+   б) Корица и бадьян — Pexels, «Close-up of Cinnamon Sticks and Star Anise», автор Katja B (https://www.pexels.com/@katja-b-713703402/)
+      https://www.pexels.com/photo/close-up-of-cinnamon-sticks-and-star-anise-30705538/
+      Лицензия: Pexels License. Скачано 05.12.2026. Взяты две палочки корицы и одна звёздочка бадьяна.
+   в) Половинка апельсина — Pexels, «Slice of Orange and Ice Blocks», аккаунт Pixabay (https://www.pexels.com/@pixabay/)
+      https://www.pexels.com/photo/slice-of-orange-and-ice-blocks-266943/
+      Лицензия: Pexels License. Скачано 05.12.2026. Апельсин вырезан, лёд с фото убран.
+   Нарисовано (HTML + CSS + SVG): тёмный фон, тёплое свечение за стаканом, огоньки гирлянды (боке), пар, глянцевый стол, тени и отражения.
+   Это коллаж из фото, а не съёмка в магазине.
+
+3. snack-squid.jpg, snack-fish.jpg, snack-jerky.jpg, snack-nuts.jpg — квадраты 360×360
+   Из готовых плиток поста 26.11 (media/2026-11-26-snacks/): одинаково обрезаны в квадрат, выровнены яркость и цвет, лёгкое затемнение углов.
+   Все — Unsplash License (бесплатно, не Unsplash+):
+   - кальмар: Chris wu (@chrisjorwu) — https://unsplash.com/photos/a-pile-of-shredded-food-sitting-on-top-of-a-table-xpOrmd2IJM8
+   - мʼясне (джерки): Alex Bayev — https://unsplash.com/photos/a-wood-cutting-board-with-brown-objects-on-it-nlBelQEqwZQ (пиво из кадра обрезано ещё в 26.11)
+   - рибка: Alex Bell — https://unsplash.com/photos/dried-fish-uS3PQYEXZyA
+   - горішки: Naveena V — https://unsplash.com/photos/four-bowls-of-assorted-nuts-on-a-dark-surface-rapNRod3W1s
+
+Логотип ПивоБум — ~/pivoboom-pult/logo.png (собственный логотип магазина), не искажён.
+Шрифты: Oswald, Montserrat — Google Fonts, лицензия SIL OFL 1.1.
+contact-sheet.png — лист-превью всех картинок для проверки, в приложение не идёт.
