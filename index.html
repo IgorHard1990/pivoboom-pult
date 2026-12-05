@@ -366,6 +366,17 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-facts2 span { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
   .pb-facts2 b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .pb-facts2 > .wide { grid-column: 1 / -1; }
+  /* v15: смены подряд — блоки, внутри по дням */
+  .pb-blocks li.has-det > details > summary { grid-template-columns: 5.4em minmax(0, 1fr) auto 12px; }
+  .pb-blocks .nt .ok-t, .pb-blocks .nt .warn-t { font-weight: 600; }
+  .pb-bdays { display: grid; gap: 0; margin: 0 var(--pb-pad) var(--cds-pad-sm); padding: 2px var(--cds-pad-md); border-radius: var(--cds-radius); background: color-mix(in srgb, var(--color-fg) 4%, var(--color-panel)); }
+  .pb-bday { padding: 7px 0; }
+  .pb-bday + .pb-bday { border-top: 1px solid var(--color-border-line); }
+  .pb-bday-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); font-weight: 600; }
+  .pb-bday-top b { font-size: var(--cds-font-size-body); font-weight: 700; white-space: nowrap; }
+  .pb-bday-nt { margin-top: 1px; font-size: 11.5px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .pb-bsum { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .pb-bsum b { font-size: var(--cds-font-size-body); }
   /* v14: покупатели в день, что дали посты, деньги на 14 дней */
   .pb-line2 b.bad-t { color: var(--pb-bad-t); }
   .pb-key-ev { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--color-fg); }
@@ -556,8 +567,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       </section>
 
       <section class="pb-card is-list" id="p-shifts">
-        <h2 class="pb-h2"><span class="pb-plaque">Смены</span> <span class="pb-label">последние 14 дней с отчётом кассы</span></h2>
-        <ul class="pb-rows pb-shifts" data-draw="ps-list" data-source="people_shifts"></ul>
+        <h2 class="pb-h2"><span class="pb-plaque">Смены</span> <span class="pb-label">подряд у одного продавца · нажми — по дням</span></h2>
+        <ul class="pb-rows pb-shifts pb-blocks" data-draw="pb-list" data-source="people_blocks people_shifts"></ul>
       </section>
 
       <section class="pb-card is-list" id="p-hire">
@@ -1191,7 +1202,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('people_pay', {
     title: 'К выплате продавцам',
-    description: 'По каждому продавцу — смены после последней выплаты («оплачено по»): 700 ₴ за смену (полсмены и другие особые ставки — строки shift_rate в «Людях», например 350 ₴) + 2,5% выручки смены (касса + переводы на карту) + 100 ₴, если выручка не меньше «Плана дня»; минус авансы, выданные после последней выплаты. Продавцы, авансы и правила — из списка «Люди», который ведёт Claude; смены и выручка — из отчётов кассы.',
+    description: 'По каждому продавцу — смены после последней выплаты («оплачено по»): 700 ₴ за смену (полсмены и другие особые ставки — строки shift_rate в «Людях», например 350 ₴) + 2,5% выручки смены (касса + переводы на карту) + 100 ₴, если выручка не меньше «Плана дня»; минус авансы, выданные после последней полной выплаты, и выплаты за эти же смены (например, ставка без процента). Продавцы, авансы и правила — из списка «Люди», который ведёт Claude; смены и выручка — из отчётов кассы.',
     inputs: ['days', 'people'],
     fn: (days, people) => {
       const R = people.find((r) => r.kind === 'rule') || { per_shift: 700, pct: 2.5, plan_bonus: 100 };
@@ -1202,18 +1213,20 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const from = s.paid_until || '';
         const shifts = days.filter((d) => d.revenue != null && names.has(d.seller) && d.date > from).sort((a, b) => a.date.localeCompare(b.date));
         const rate = new Map(people.filter((x) => x.kind === 'shift_rate' && x.seller === s.id).map((x) => [x.date, Number(x.base)]));
-        let revenue = 0, bonusN = 0, base = 0, adjN = 0;
+        let revenue = 0, bonusN = 0, base = 0, adjN = 0, pctSum = 0;
         for (const d of shifts) {
           revenue += Number(d.revenue);
+          pctSum += Math.round(((Number(d.revenue) * R.pct) / 100) * 100) / 100;
           if (d.plan && Number(d.revenue) >= Number(d.plan)) bonusN += 1;
           if (rate.has(d.date)) { base += rate.get(d.date); adjN += 1; } else base += R.per_shift;
         }
-        const pct = (revenue * R.pct) / 100;
+        const pct = pctSum;
         const ded = people.filter((x) => x.kind === 'deduction' && x.seller === s.id && x.date > from).reduce((a, x) => a + Number(x.amount), 0);
+        const paidAfter = people.filter((x) => x.kind === 'payout' && x.seller === s.id && x.to && x.to > from).reduce((a, x) => a + Number(x.amount), 0);
         const gross = base + pct + bonusN * R.plan_bonus;
         return { id: s.id, name: s.name, status: s.status || '', paid_until: s.paid_until || null, shifts_n: shifts.length,
           first: shifts.length ? shifts[0].date : null, last: shifts.length ? shifts[shifts.length - 1].date : null,
-          revenue: r2(revenue), base, adj_n: adjN, pct: r2(pct), bonus_n: bonusN, bonus: bonusN * R.plan_bonus, deductions: r2(ded), gross: r2(gross), to_pay: r2(gross - ded) };
+          revenue: r2(revenue), base, adj_n: adjN, pct: r2(pct), bonus_n: bonusN, bonus: bonusN * R.plan_bonus, deductions: r2(ded), paid_after: r2(paidAfter), gross: r2(gross), to_pay: r2(gross - ded - paidAfter) };
       });
     },
   });
@@ -1227,7 +1240,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('people_shifts', {
     title: 'Смены за 14 дней',
-    description: 'Последние 14 дней с отчётом кассы: кто работал, выручка смены, «План дня», заработок за смену (700 ₴ + 2,5% выручки + 100 ₴, если план закрыт) и детали: касса, переводы на карту, чеки, средний чек (касса ÷ чеки), наличные вечером.',
+    description: 'Последние 40 дней с отчётом кассы: кто работал, выручка смены, «План дня», заработок за смену (700 ₴ + 2,5% выручки + 100 ₴, если план закрыт) и детали: касса, переводы на карту, чеки, средний чек (касса ÷ чеки), наличные вечером.',
     inputs: ['days', 'people'],
     fn: (days, people) => {
       const R = people.find((r) => r.kind === 'rule') || { per_shift: 700, pct: 2.5, plan_bonus: 100 };
@@ -1237,7 +1250,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         [s.name].concat(al).map((x) => String(x).trim()).filter(Boolean).forEach((n) => idOf.set(n, s.id));
       });
       const rate = new Map(people.filter((r) => r.kind === 'shift_rate').map((r) => [r.seller + '|' + r.date, r]));
-      return days.filter((d) => d.revenue != null).sort((a, b) => a.date.localeCompare(b.date)).slice(-14).reverse().map((d) => {
+      return days.filter((d) => d.revenue != null).sort((a, b) => a.date.localeCompare(b.date)).slice(-40).reverse().map((d) => {
         const o = rate.get(idOf.get(d.seller) + '|' + d.date);
         const base = o ? Number(o.base) : R.per_shift;
         const met = !!(d.plan && Number(d.revenue) >= Number(d.plan));
@@ -1249,6 +1262,38 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       });
     },
   });
+
+  dash.calc('people_blocks', {
+    title: 'Смены подряд',
+    description: 'Смены одного продавца подряд, пока его не сменил другой: даты, сколько смен, выручка и заработок за блок (сумма заработка смен из «Смен за 40 дней»). Выплачено — выплаты из журнала зарплаты, чьи даты попадают в блок; аванс — выданный с начала блока до следующего блока этого продавца. Блок, который кончился не позже «оплачено по» продавца, выплачен полностью. К выплате = заработок − выплачено − аванс. Последние 6 блоков, новые сверху.',
+    inputs: ['people_shifts', 'people'],
+    fn: (shifts, people) => {
+      const sellers = people.filter((r) => r.kind === 'seller');
+      const idOf = new Map();
+      sellers.forEach((s) => { [s.name].concat(String(s.aliases || '').split('|')).map((x) => String(x).trim()).filter(Boolean).forEach((n) => idOf.set(n, s.id)); });
+      const rows = shifts.filter((x) => x.seller).slice().sort((a, b) => a.date.localeCompare(b.date));
+      const blocks = [];
+      for (const x of rows) {
+        const sid = idOf.get(x.seller) || x.seller;
+        const b = blocks[blocks.length - 1];
+        if (b && b.sid === sid) { b.to = x.date; b.n += 1; b.revenue += x.revenue; b.earned += x.pay; }
+        else blocks.push({ sid, name: x.seller, from: x.date, to: x.date, n: 1, revenue: x.revenue, earned: x.pay });
+      }
+      const r2 = (v) => Math.round(v * 100) / 100;
+      return blocks.map((b, k) => {
+        const s = sellers.find((q) => q.id === b.sid) || null;
+        const next = blocks.slice(k + 1).find((q) => q.sid === b.sid);
+        const pays = people.filter((p) => p.kind === 'payout' && p.seller === b.sid && p.from && p.to && p.from <= b.to && p.to >= b.from);
+        const paid = pays.reduce((a, p) => a + Number(p.amount), 0);
+        const adv = people.filter((p) => p.kind === 'deduction' && p.seller === b.sid && p.date >= b.from && (!next || p.date < next.from)).reduce((a, p) => a + Number(p.amount), 0);
+        const settled = !!(s && s.paid_until && b.to <= s.paid_until);
+        return { id: b.sid + ':' + b.from, seller_id: b.sid, seller: s ? s.name : b.name, known: !!s, from: b.from, to: b.to, shifts_n: b.n,
+          revenue: Math.round(b.revenue), earned: r2(b.earned), paid: r2(paid), paid_on: pays.length ? pays.map((p) => p.date).sort().pop() : null,
+          advances: r2(adv), settled, owed: !s || settled ? 0 : Math.max(0, r2(b.earned - paid - adv)) };
+      }).reverse().slice(0, 6);
+    },
+  });
+
 
   dash.calc('people_payouts', {
     title: 'Выплаты продавцам',
@@ -2013,6 +2058,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const zmin = (n) => ({ one: 'зміна', few: 'зміни', many: 'змін' }[prU.select(n)] || 'змін');
     const pctTxt = (R) => String(R.pct).replace('.', ',') + '%';
     const ruleOf = () => ppl('rule')[0] || { per_shift: 700, pct: 2.5, plan_bonus: 100 };
+    // Выплаты за смены после «оплачено по» (например, Игорь перевёл только ставку): вычитаются из «К выплате».
+    const paidAfterOf = (s) => ppl('payout').filter((x) => x.seller === s.id && x.to && x.to > (s.paid_until || '')).sort((a, b) => a.date.localeCompare(b.date));
     // Текст расчёта для продавца — Игорь копирует и отправляет сам.
     function payText(s, deds) {
       const R = ruleOf();
@@ -2025,6 +2072,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       L.push(pctTxt(R) + ' виторгу змін (' + rub(Math.round(s.revenue)) + ') = ' + rubX(s.pct));
       if (s.bonus_n) L.push('Премія за план дня: ' + s.bonus_n + ' × ' + rubX(R.plan_bonus) + ' = ' + rubX(s.bonus));
       deds.forEach((x) => L.push('Аванс ' + dUk(x.date) + ': −' + rubX(Number(x.amount))));
+      paidAfterOf(s).forEach((x) => L.push('Вже виплачено ' + dUk(x.date) + ': −' + rubX(Number(x.amount))));
       L.push('До виплати: ' + rubX(s.to_pay));
       return L.join('\n');
     }
@@ -2049,6 +2097,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           line(pctTxt(R) + ' выручки смен (' + rub(Math.round(s.revenue)) + ')', mark(el('b', null, rubX(s.pct)), 'people_pay', 'pct', i));
           if (s.bonus_n) line('Премия за «План дня» · ' + s.bonus_n + NB + plural(s.bonus_n, 'раз', 'раза', 'раз'), mark(el('b', null, rubX(s.bonus)), 'people_pay', 'bonus', i));
           deds.forEach((x) => line('Аванс ' + dWords(x.date) + (x.text ? ' · ' + x.text : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
+          paidAfterOf(s).forEach((x) => line('Выплачено ' + dWords(x.date) + (x.short ? ' · ' + x.short : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
           line('К выплате', mark(el('b', null, rubX(s.to_pay)), 'people_pay', 'to_pay', i), 'total');
         } else {
           line('Новых смен после выплаты нет', mark(el('b', null, rubX(s.to_pay)), 'people_pay', 'to_pay', i), 'total');
@@ -2069,29 +2118,47 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         box.append(w);
       });
     });
-    dash.draw('ps-list', (ul) => {
-      if (errLi(ul, 'people_shifts')) return;
-      const d = dash.data('people_shifts');
-      if (d.status !== 'ok') return;
+    // Смены подряд у одного продавца: блок — сколько заработал и выплачено ли; внутри — по дням.
+    const WDb = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+    const wdB = (iso) => new Date(iso + 'T12:00:00Z').getUTCDay();
+    const dRange = (a, b) => { if (a === b) return dShort(a); const [, ma, da] = a.split('-'), [, mb, db] = b.split('-'); return ma === mb ? Number(da) + '–' + Number(db) + '.' + mb : Number(da) + '.' + ma + '–' + Number(db) + '.' + mb; };
+    dash.draw('pb-list', (ul) => {
+      if (errLi(ul, 'people_blocks')) return;
+      const d = dash.data('people_blocks'), sh = dash.data('people_shifts');
+      if (d.status !== 'ok' || sh.status !== 'ok') return;
       ul.replaceChildren();
-      if (!d.data.length) { ul.append(el('li', 'pb-empty', 'Отчётов кассы пока нет.')); return; }
-      d.data.forEach((x, i) => {
+      if (!d.data.length) { ul.append(el('li', 'pb-empty', 'Смен с продавцом в отчётах кассы пока нет.')); return; }
+      const R = ruleOf();
+      d.data.forEach((b, i) => {
         const li = el('li', 'has-det');
         const det = el('details');
         const sm = el('summary');
-        const plan = x.plan ? 'план ' + rub(x.plan) + (x.met ? ' ✓' : '') : 'без плана';
-        sm.append(el('span', 'dt', dShort(x.date)), el('span', 'lb', x.seller || '—'), el('span', 'nt' + (x.met ? ' met' : ''), 'выручка ' + rub(x.revenue) + ' · ' + plan),
-          x.seller ? mark(el('span', 'am pb-num', rubX(x.pay)), 'people_shifts', 'pay', i) : el('span', 'am muted-t', '—'), el('i', 'pb-chev'));
-        const f = el('div', 'pb-facts2');
-        const fact = (k, v, cls) => { const b = el('div', cls || ''); b.append(el('span', null, k), el('b', null, v)); f.append(b); };
-        fact('Касса', x.register == null ? '—' : rub(Math.round(x.register)));
-        fact('Переводы на карту', x.transfers == null ? '—' : rub(Math.round(x.transfers)));
-        fact('Чеков', x.checks == null ? '—' : String(x.checks));
-        fact('Средний чек', x.avg_check == null ? '—' : rub(x.avg_check));
-        if (x.cash_end != null) fact('В кассе вечером', rub(Math.round(x.cash_end)));
-        if (x.seller) fact('Заработок за смену', rubX(x.base) + (x.base_note ? ' (' + x.base_note + ')' : '') + ' + ' + rubX(x.pct_amt) + (x.bonus ? ' + ' + rubX(x.bonus) + ' премия' : '') + ' = ' + rubX(x.pay), 'wide');
-        det.append(sm, f);
-        const key = 'sh:' + x.date;
+        const nt = el('span', 'nt', 'выручка ' + rub(b.revenue));
+        if (b.known) {
+          const due = !b.settled && b.owed > 0;
+          nt.append(document.createTextNode(' · '), el('span', due ? 'warn-t' : 'ok-t', due ? 'к выплате ' + rubX(b.owed) : 'выплачено ✓'));
+        }
+        sm.append(el('span', 'dt', dRange(b.from, b.to)), el('span', 'lb', b.seller + ' · ' + b.shifts_n + NB + plural(b.shifts_n, 'смена', 'смены', 'смен')), nt,
+          mark(el('span', 'am pb-num', rubX(b.earned)), 'people_blocks', 'earned', i), el('i', 'pb-chev'));
+        const box = el('div', 'pb-bdays');
+        sh.data.filter((x) => x.seller && x.date >= b.from && x.date <= b.to).sort((a, c) => a.date.localeCompare(c.date)).forEach((x) => {
+          const row = el('div', 'pb-bday');
+          const top = el('div', 'pb-bday-top');
+          top.append(el('span', null, WDb[wdB(x.date)] + ' ' + dShort(x.date) + ' · выручка ' + rub(x.revenue) + (x.met ? ' · план ✓' : '')), el('b', 'pb-num', rubX(x.pay)));
+          const parts = [rubX(x.base) + (x.base_note ? ' ' + x.base_note : ''), rubX(x.pct_amt) + ' (' + pctTxt(R) + ')'];
+          if (x.bonus) parts.push(rubX(x.bonus) + ' за план');
+          const facts = [x.register != null ? 'касса ' + rub(Math.round(x.register)) : '', x.transfers ? 'переводы ' + rub(Math.round(x.transfers)) : '', x.checks != null ? 'чеков ' + x.checks : ''].filter(Boolean);
+          row.append(top, el('div', 'pb-bday-nt', parts.join(' + ') + (facts.length ? ' · ' + facts.join(' · ') : '')));
+          box.append(row);
+        });
+        if (b.known && !b.settled && (b.paid || b.advances)) {
+          const sum = el('div', 'pb-bday pb-bsum');
+          const txt = [b.paid ? 'выплачено ' + rubX(b.paid) + (b.paid_on ? ' (' + dShort(b.paid_on) + ')' : '') : '', b.advances ? 'аванс ' + rubX(b.advances) : ''].filter(Boolean).join(' · ');
+          sum.append(el('span', null, txt), el('b', 'pb-num ' + (b.owed > 0 ? 'warn-t' : 'ok-t'), b.owed > 0 ? 'к выплате ' + rubX(b.owed) : 'всё выплачено'));
+          box.append(sum);
+        }
+        det.append(sm, box);
+        const key = 'blk:' + b.id;
         det.open = openPay.has(key);
         det.addEventListener('toggle', () => { if (det.open) openPay.add(key); else openPay.delete(key); });
         li.append(det);
