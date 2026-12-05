@@ -6,6 +6,11 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Пульт ПивоБум</title>
 <link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Пульт">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <style>
@@ -435,6 +440,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   </header>
   <section class="pb-card" id="lock" hidden><div class="pb-plaque">Пульт закрыт</div><p class="pb-line2">Открой «Пульт» кнопкой в чате с ботом ПивоБум Помічник — один раз, дальше он откроется и отсюда.</p></section>
   <section class="pb-card" id="loaderr" hidden><div class="pb-plaque">Не загрузилось</div><p class="pb-line2">Проверь интернет и нажми «Обновить» внизу.</p></section>
+  <section class="pb-card pb-a2hs" id="a2hs" hidden><div class="pb-plaque">Иконка на экран</div><p class="pb-line2">Внизу Safari нажми «Поделиться» → «Показать больше» → «На экран „Домой“» → «Добавить». Пульт будет открываться с иконки ПивоБум сразу, без Telegram. Старую иконку Telegram можно удалить.</p></section>
 
   <section class="pb-screen" id="today" role="tabpanel" aria-labelledby="tab-today">
     <div class="pb-today">
@@ -1604,6 +1610,15 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       return row;
     };
     const inTelegram = () => { try { return !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData); } catch (e) { return false; } };
+    // Пульт открыт с иконки на экране телефона (не в Telegram и не у Claude): кнопки шлют то же сообщение боту ссылкой t.me.
+    const hasClaude = () => { try { return !!(window.claude && typeof window.claude.use === 'function'); } catch (e) { return false; } };
+    const viaBot = () => inTelegram() || !hasClaude();
+    const openBot = (link) => {
+      if (inTelegram()) { try { window.Telegram.WebApp.openTelegramLink(link); return; } catch (e) { /* ниже — обычной ссылкой */ } }
+      let w = null;
+      try { w = window.open(link, '_blank'); } catch (e) { w = null; }
+      if (!w) window.location.href = link;
+    };
     function paidButton(inv) {
       const b = el('button', 'pb-paid', 'Оплатил');
       b.type = 'button';
@@ -1616,9 +1631,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           return;
         }
         clearTimeout(timer); armed = false; b.classList.remove('is-armed');
-        if (inTelegram()) {
+        if (viaBot()) {
           const link = 'https://t.me/pivoboom_pomichnyk_bot?start=paid_' + fnv(inv.id);
-          try { window.Telegram.WebApp.openTelegramLink(link); } catch (e) { window.location.href = link; }
+          openBot(link);
           b.textContent = 'Отправил в бот ✓'; b.disabled = true;
           return;
         }
@@ -1687,10 +1702,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         }
         clearTimeout(timer); armed = false; b.classList.remove('is-armed');
         const lock = () => { if (o.group) o.group.querySelectorAll('button').forEach((x) => { if (x !== b) x.disabled = true; }); };
-        if (inTelegram()) {
+        if (viaBot()) {
           sentActs.add(o.payload); if (o.groupKey) sentActs.add(o.groupKey);
           const link = 'https://t.me/pivoboom_pomichnyk_bot?start=' + o.payload;
-          try { window.Telegram.WebApp.openTelegramLink(link); } catch (e) { window.location.href = link; }
+          openBot(link);
           done('Отправил в бот ✓'); lock();
           return;
         }
@@ -2288,9 +2303,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const v = Math.round(Number(raw));
         if (!raw || !Number.isFinite(v) || v < 0 || v > 10000000) { msg.textContent = 'Введите сумму числом, например 5200'; return; }
         msg.textContent = '';
-        if (inTelegram()) {
+        if (viaBot()) {
           const link = 'https://t.me/pivoboom_pomichnyk_bot?start=fop_' + v;
-          try { window.Telegram.WebApp.openTelegramLink(link); } catch (e) { window.location.href = link; }
+          openBot(link);
           fopSent = String(v); done('Отправил в бот ✓');
           return;
         }
@@ -2483,7 +2498,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   const CK = 'pult_data';
   const cacheGet = () => { try { return localStorage.getItem(CK); } catch (e) { return null; } };
   const cacheSet = (v) => { try { localStorage.setItem(CK, v); } catch (e) {} };
-  let shownAt = null, builtAt = null, busy = false, lastTry = 0;
+  let shownAt = null, builtAt = null, busy = false, lastTry = 0, curKey = null;
   async function render(k, txt) {
     const e = JSON.parse(txt);
     const ck = await crypto.subtle.importKey('raw', b64u(k), { name: 'AES-GCM' }, false, ['decrypt']);
@@ -2502,6 +2517,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     try {
       show('loaderr', false);
       const k = await key();
+      curKey = k;
       if (!k) { show('lock', true); setScreens(false); return; }
       if (!shownAt) {
         const c = cacheGet();
@@ -2524,12 +2540,26 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   }
   document.getElementById('reload-btn').addEventListener('click', () => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); } catch (e) {} load(); });
   const hb = document.getElementById('home-btn');
-  if (has('8.0') && tg.addToHomeScreen) {
+  if (tg && tg.initData && tg.platform === 'ios') {
+    // Значок, который ставит сам Telegram, всегда с логотипом Telegram. Свой: пульт открывается в Safari, оттуда «На экран „Домой“».
+    hb.textContent = 'Иконка на экран';
+    hb.hidden = false;
+    hb.addEventListener('click', () => {
+      if (!curKey) return;
+      const url = location.origin + location.pathname + '#k=' + curKey;
+      try { tg.openLink(url); } catch (e) { location.href = url; }
+    });
+  } else if (has('8.0') && tg.addToHomeScreen) {
     const offer = (st) => { hb.hidden = !(st === 'missed' || st === 'unknown'); };
     try { tg.checkHomeScreenStatus ? tg.checkHomeScreenStatus(offer) : offer('unknown'); } catch (e) { offer('unknown'); }
     hb.addEventListener('click', () => { try { tg.addToHomeScreen(); } catch (e) {} });
     if (tg.onEvent) tg.onEvent('homeScreenAdded', () => { hb.hidden = true; });
   }
+  try {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    show('a2hs', ios && !(tg && tg.initData) && !standalone);
+  } catch (e) {}
   load();
   // Вернулся в приложение через 5+ минут — подтянуть свежие данные.
   const again = () => { if (Date.now() - lastTry > 5 * 60 * 1000) load(); };
