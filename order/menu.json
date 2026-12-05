@@ -1,0 +1,138 @@
+{
+ "updated": "2026-12-05",
+ "shop": {
+  "name": "Пиво Бум",
+  "place": "Калинова Слобода",
+  "address": "вул. Слобідська, 26/7",
+  "open": "11:00",
+  "close": "22:00"
+ },
+ "items": [
+  {
+   "id": "mykulyn900",
+   "name": "Микулин 900",
+   "note": "світле",
+   "price": 89,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "dusha",
+   "name": "Душа Пивовара Преміум",
+   "note": "світле",
+   "price": 85,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "batiar",
+   "name": "Веселий Батяр",
+   "note": "світле",
+   "price": 96,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "firmove",
+   "name": "Опілля Фірмове",
+   "note": "світле",
+   "price": 99,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "medove",
+   "name": "Медове",
+   "note": "медове, Уманьпиво",
+   "price": 102,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "waissburg",
+   "name": "Waissburg Blanche",
+   "note": "пшеничне",
+   "price": 104,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "birzha",
+   "name": "Львівське Пшеничне",
+   "note": "пшеничне",
+   "price": 108,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "rizdviane",
+   "name": "Львівське Різдвяне",
+   "note": "акція: 3 л за ціною 2",
+   "price": 110,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "dunkel",
+   "name": "Львівське Dunkel",
+   "note": "темне",
+   "price": 108,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "citadel",
+   "name": "Цитадель Міський лагер",
+   "note": "лагер",
+   "price": 125,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "khmelevus",
+   "name": "Хмелевус",
+   "note": "світле, Чернігівське",
+   "price": 130,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "kronenbourg",
+   "name": "Kronenbourg 1664 Blanc",
+   "note": "пшеничне",
+   "price": 135,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "cider",
+   "name": "Сидр",
+   "note": "яблучний",
+   "price": 68,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "glint",
+   "name": "Глінтвейн",
+   "note": "гарячий, стакан 0,35 л",
+   "price": 89,
+   "unit": "шт",
+   "step": 1,
+   "min": 1
+  }
+ ]
+}
