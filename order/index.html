@@ -149,7 +149,7 @@ textarea { min-height: 70px; resize: vertical; }
   <div class="sec-h" id="when-h" hidden><h2>Коли заберете</h2></div>
   <section class="card form" id="when" hidden>
     <label class="f">Час<select id="slot"></select></label>
-    <label class="f">Ваше ім'я<input id="name" maxlength="40" autocomplete="given-name" placeholder="Як до вас звертатись"></label>
+    <label class="f">Ім'я для продавця<input id="name" maxlength="40" autocomplete="given-name" placeholder="Необов'язково — візьмемо з Telegram"></label>
     <label class="f">Коментар, якщо треба<textarea id="comment" maxlength="200" placeholder="Наприклад: своя тара · 2 пляшки по 1 л"></textarea></label>
     <div class="sum">
       <div class="ln"><span id="sum-items">Разом</span><b class="tot" id="sum">0 ₴</b></div>
@@ -302,12 +302,12 @@ textarea { min-height: 70px; resize: vertical; }
 
   function send() {
     var t = totals(); if (!t.n) return;
-    var name = $('name').value.trim();
-    if (!name) { $('err').textContent = 'Напишіть, будь ласка, ваше ім\'я.'; $('err').hidden = false; $('name').focus(); try { tg.HapticFeedback.notificationOccurred('error'); } catch (e) {} return; }
+    var name = $('name').value.trim();  // пусто — бот возьмёт имя из Telegram
     $('err').hidden = true;
     var items = payloadItems();
     var p = { v: 2, items: items, when: $('slot').value, name: name.slice(0, 40), comment: $('comment').value.trim().slice(0, 200), menu: M.updated };
-    store('pb_name', name); store('pb_last', JSON.stringify(items));
+    if (name) store('pb_name', name);
+    store('pb_last', JSON.stringify(items));
     if (inTg) {
       try { tg.sendData(JSON.stringify(p)); return; } catch (e) {
         $('err').textContent = 'Не вдалося надіслати. Відкрийте замовлення кнопкою «Замовити заздалегідь» унизу чату з ботом.'; $('err').hidden = false; return;
