@@ -157,6 +157,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-line2 b.ok-t { color: var(--pb-ok-t); } .pb-line2 b.warn-t { color: var(--pb-warn-t); }
   .pb-card.is-list > .pb-note { margin: 0; padding: var(--cds-gap-sm) var(--pb-pad) 0; }
   .pb-pay { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name sum" "meta btn"; gap: 4px var(--cds-gap-sm); align-items: center; padding: var(--cds-pad-md) var(--pb-pad); }
+  .pb-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--pb-yellow) 8%, var(--color-panel)); }
+  .pb-card span { font-weight: 600; font-variant-numeric: tabular-nums; }
   .pb-pay + .pb-pay { background: linear-gradient(var(--color-border-line) 0 0) 50% 0 / calc(100% - 2 * var(--pb-pad)) 1px no-repeat; }
   .pb-pay.is-done .pb-name, .pb-pay.is-done .pb-sum { color: var(--color-fg-muted); }
   .pb-btn { grid-area: btn; justify-self: end; min-height: 32px; padding: 4px 14px; border: 1px solid var(--color-border-line); border-radius: 999px; background: var(--color-bg); color: var(--color-fg); font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); white-space: nowrap; cursor: pointer; }
@@ -2107,6 +2109,17 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           line('Новых смен после выплаты нет', mark(el('b', null, rubX(s.to_pay)), 'people_pay', 'to_pay', i), 'total');
         }
         w.append(ul);
+        // Карта для зарплаты (Карина 05.12: моно, без комиссии): номер скрыт, кнопка копирует полностью
+        const srow = ppl('seller').find((x) => x.id === s.id) || {};
+        const cardNo = String(srow.card || '').replace(/\D/g, '');
+        if (cardNo.length >= 12) {
+          const cr = el('div', 'pb-card');
+          cr.append(el('span', null, '💳 ' + (srow.card_bank || 'карта') + ' · ' + cardNo.slice(0, 4) + ' •••• •••• ' + cardNo.slice(-4)));
+          const cc = el('button', 'pb-act pb-act-ghost', 'Скопировать карту');
+          cc.type = 'button';
+          cc.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); copyText(cc, cardNo); });
+          cr.append(cc); w.append(cr);
+        }
         ppl('shift_note').filter((x) => x.seller === s.id).forEach((x) => w.append(el('p', 'pb-pnote warn-t', dWords(x.date) + ': ' + x.note)));
         ppl('note').filter((x) => x.seller === s.id).forEach((x) => w.append(el('p', 'pb-pnote', x.text)));
         if (s.shifts_n && s.to_pay > 0) {
