@@ -177,7 +177,8 @@ textarea { min-height: 70px; resize: vertical; }
 (function () {
   'use strict';
   var tg = window.Telegram && window.Telegram.WebApp;
-  var inTg = !!(tg && tg.initData);
+  // Открыта кнопкой из бота: initData пустой (так делает Telegram), но платформа известна — значит, мы в Telegram и sendData работает.
+  var inTg = !!(tg && ((tg.initData && tg.initData.length) || (tg.platform && tg.platform !== 'unknown')));
   var $ = function (id) { return document.getElementById(id); };
   var nf = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 });
   var M = null, ALL = {}, qty = Object.create(null);
