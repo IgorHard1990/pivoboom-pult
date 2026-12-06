@@ -682,6 +682,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     <span class="pb-foot-btns"><button type="button" class="pb-fbtn" id="home-btn" hidden>На экран телефона</button><button type="button" class="pb-fbtn" id="reload-btn">Обновить</button></span>
   </footer>
 </div>
+<script>window.PB_SERVER = null;</script>
 <script>
 (function () {
   const store = Object.create(null);
@@ -1816,6 +1817,24 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       try { w = window.open(link, '_blank'); } catch (e) { w = null; }
       if (!w) window.location.href = link;
     };
+    // Сервер кнопок (Cloudflare): в Telegram отметка уходит без перехода в бот. Сервера нет или не ответил — как раньше, ссылкой в бот.
+    const sendMark = async (code) => {
+      const srv = window.PB_SERVER;
+      if (!srv || !inTelegram()) return false;
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const t = ctl ? setTimeout(() => ctl.abort(), 7000) : 0;
+      try {
+        const r = await fetch(String(srv).replace(/\/$/, '') + '/mark', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, initData: window.Telegram.WebApp.initData }), signal: ctl ? ctl.signal : undefined });
+        const j = await r.json().catch(() => ({}));
+        return !!(r.ok && j && j.ok);
+      } catch (e) {
+        return false;
+      } finally {
+        if (t) clearTimeout(t);
+      }
+    };
+    const okHaptic = () => { try { window.Telegram.WebApp.HapticFeedback.notificationOccurred('success'); } catch (e) { /* не в Telegram */ } };
     function paidButton(inv) {
       const b = el('button', 'pb-paid', 'Оплатил');
       b.type = 'button';
@@ -1829,9 +1848,16 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         }
         clearTimeout(timer); armed = false; b.classList.remove('is-armed');
         if (viaBot()) {
-          const link = 'https://t.me/pivoboom_pomichnyk_bot?start=paid_' + fnv(inv.id);
-          openBot(link);
-          b.textContent = 'Отправил в бот ✓'; b.disabled = true;
+          const code = 'paid_' + fnv(inv.id);
+          b.disabled = true; b.textContent = 'Отмечаю…';
+          if (await sendMark(code)) {
+            b.textContent = 'Отмечено ✓'; okHaptic();
+            justPaid.add(inv.id);
+            setTimeout(() => { dash.draw('topay'); dash.draw('tp-sum'); }, 900);
+            return;
+          }
+          openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + code);
+          b.textContent = 'Отправил в бот ✓';
           return;
         }
         b.disabled = true; b.textContent = 'Сохраняю…';
@@ -1887,7 +1913,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const b = el('button', o.cls || 'pb-act', o.label);
       b.type = 'button';
       const done = (txt) => { b.textContent = txt; b.classList.add('is-done'); b.disabled = true; };
-      if (sentActs.has(o.payload)) { done('Отправил в бот ✓'); return b; }
+      if (sentActs.has(o.payload)) { done('Отправлено ✓'); return b; }
       if (o.groupKey && sentActs.has(o.groupKey)) b.disabled = true;
       let armed = false, timer = 0;
       const reset = () => { armed = false; b.textContent = o.label; b.classList.remove('is-armed'); };
@@ -1902,10 +1928,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         clearTimeout(timer); armed = false; b.classList.remove('is-armed');
         const lock = () => { if (o.group) o.group.querySelectorAll('button').forEach((x) => { if (x !== b) x.disabled = true; }); };
         if (viaBot()) {
+          b.disabled = true; b.textContent = 'Отмечаю…';
+          const viaSrv = await sendMark(o.payload);
           sentActs.add(o.payload); if (o.groupKey) sentActs.add(o.groupKey);
-          const link = 'https://t.me/pivoboom_pomichnyk_bot?start=' + o.payload;
-          openBot(link);
-          done('Отправил в бот ✓'); lock();
+          if (viaSrv) okHaptic(); else openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + o.payload);
+          done(viaSrv ? 'Отмечено ✓' : 'Отправил в бот ✓'); lock();
           return;
         }
         b.disabled = true; b.textContent = 'Сохраняю…';
@@ -2644,9 +2671,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (!raw || !Number.isFinite(v) || v < 0 || v > 10000000) { msg.textContent = 'Введите сумму числом, например 5200'; return; }
         msg.textContent = '';
         if (viaBot()) {
-          const link = 'https://t.me/pivoboom_pomichnyk_bot?start=fop_' + v;
-          openBot(link);
-          fopSent = String(v); done('Отправил в бот ✓');
+          btn.disabled = true; btn.textContent = 'Отправляю…';
+          const viaSrv = await sendMark('fop_' + v);
+          if (viaSrv) okHaptic(); else openBot('https://t.me/pivoboom_pomichnyk_bot?start=fop_' + v);
+          fopSent = String(v); done(viaSrv ? 'Отправлено ✓ — пересчитаю' : 'Отправил в бот ✓');
           return;
         }
         btn.disabled = true; btn.textContent = 'Сохраняю…';
