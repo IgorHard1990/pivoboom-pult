@@ -177,7 +177,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-key-plan { display: inline-block; width: 14px; height: 2px; background: var(--color-fg); }
   .pb-key-be { display: inline-block; width: 16px; border-top: 1.5px dashed var(--cds-chart-reference); }
   @container (min-width: 880px) {
-    .pb-today { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "yday topay" "month topay" "cash topay" "days days"; align-items: start; }
+    .pb-today { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "yday topay" "month topay" "days days"; align-items: start; }
     #yday { grid-area: yday; } #topay { grid-area: topay; } #month { grid-area: month; } #cash { grid-area: cash; } #days14 { grid-area: days; }
   }
   @container (max-width: 520px) { .pb-card { --pb-pad: var(--cds-pad-md); } }
@@ -265,13 +265,13 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-todo .sm { grid-area: sm; align-self: center; font-weight: 700; }
   .pb-todo > li.pb-empty { display: block; }
   @container (min-width: 880px) {
-    .pb-today { grid-template-areas: "decide decide" "yday topay" "month topay" "cash topay" "days days"; }
+    .pb-today { grid-template-areas: "decide decide" "yday topay" "month topay" "days days"; }
     #decide { grid-area: decide; }
   }
   /* Раздел «Деньги» */
   .pb-money { display: grid; gap: var(--cds-gap-xl); }
   @container (min-width: 880px) {
-    .pb-money { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "plan plan" "fc ex" "tr tr"; align-items: start; }
+    .pb-money { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "cash cash" "plan plan" "fc ex" "tr tr"; align-items: start; }
     #m-fc { grid-area: fc; } #m-ex { grid-area: ex; } #m-tr { grid-area: tr; } #m-plan { grid-area: plan; }
   }
   .pb-rows { list-style: none; margin: 0; padding: 0; }
@@ -449,9 +449,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-two-v small { margin-left: 2px; font-size: .55em; font-weight: 600; color: var(--color-fg-muted); }
   .pb-two-n { font-size: var(--cds-font-size-caption); line-height: 1.35; color: var(--color-fg-muted); }
   @container (min-width: 880px) {
-    .pb-today { grid-template-areas: "decide decide" "yday topay" "buyers topay" "month topay" "cash topay" "effects days"; }
+    .pb-today { grid-template-areas: "decide decide" "yday topay" "buyers topay" "month topay" "effects days"; }
     #buyers { grid-area: buyers; } #effects { grid-area: effects; }
-    .pb-money { grid-template-areas: "plan plan" "fc ex" "tr tr"; }
+    .pb-money { grid-template-areas: "cash cash" "plan plan" "fc ex" "tr tr"; }
     #m-plan { grid-area: plan; }
   }
 </style>
@@ -544,14 +544,6 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <p class="pb-line2">Чтобы быть в ноль, нужно около <b class="pb-num" data-draw="m-be" data-source="month" data-field="breakeven" data-row="0">—</b> в день</p>
       </section>
 
-      <section class="pb-card" id="cash">
-        <div class="pb-plaque">Деньги сейчас</div>
-        <div class="pb-two">
-          <div><span class="pb-two-l">Наличные в кассе</span><b class="pb-two-v pb-num dash-skeleton" data-draw="c-sum" data-source="cash" data-field="cash" data-row="0">—</b><span class="pb-two-n">пересчёт вечером <span data-draw="c-date" data-source="cash" data-field="date" data-row="0">—</span></span></div>
-          <div><span class="pb-two-l">На ФОП</span><b class="pb-two-v pb-num" data-draw="c-fop" data-source="cash_start">—</b><span class="pb-two-n" data-draw="c-fop-n" data-source="cash_start"></span></div>
-        </div>
-      </section>
-
       <section class="pb-card" id="days14">
         <h2 class="pb-h2"><span class="pb-plaque">Выручка по дням</span> <span class="pb-label">последние 14 дней</span></h2>
         <div class="pb-chart" data-draw="days14" data-source="last14 month"></div>
@@ -568,11 +560,19 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   <section class="pb-screen" id="money" role="tabpanel" aria-labelledby="tab-money" hidden>
     <div class="pb-money">
+      <section class="pb-card" id="cash">
+        <div class="pb-plaque">Деньги сейчас</div>
+        <div class="pb-two">
+          <div><span class="pb-two-l">Наличные в кассе</span><b class="pb-two-v pb-num dash-skeleton" data-draw="c-sum" data-source="cash" data-field="cash" data-row="0">—</b><span class="pb-two-n">пересчёт вечером <span data-draw="c-date" data-source="cash" data-field="date" data-row="0">—</span></span></div>
+          <div><span class="pb-two-l">На ФОП</span><b class="pb-two-v pb-num" data-draw="c-fop" data-source="cash_start">—</b><span class="pb-two-n" data-draw="c-fop-n" data-source="cash_start"></span></div>
+        </div>
+        <div class="pb-fop" data-draw="cf-fop" data-source="cash_start"></div>
+      </section>
+
       <section class="pb-card" id="m-plan">
         <div class="pb-plaque">Деньги до <span data-draw="cf-end" data-source="cash_sum" data-field="d_end" data-row="0">—</span></div>
         <div class="pb-big pb-num dash-skeleton" data-draw="cf-big" data-source="cash_sum" data-field="need_own" data-row="0">—</div>
         <p class="pb-line2" data-draw="cf-head" data-source="cash_sum cash_start"></p>
-        <div class="pb-fop" data-draw="cf-fop" data-source="cash_start"></div>
         <div class="pb-chart pb-chart-s" data-draw="cf-chart" data-source="cash_days"></div>
         <p class="pb-legend"><span><i class="pb-dot ok-bg"></i>хватает</span><span><i class="pb-dot bad-bg"></i>не хватает</span><span>— если платить всем в срок</span></p>
         <h3 class="pb-h3" data-draw="cf-plan-h" data-source="cash_sum">Когда платить</h3>
@@ -2628,11 +2628,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (old && document.activeElement === old) return;
       const keep = old ? old.value : '';
       box.replaceChildren();
-      const when = c.fop_date ? dShort(c.fop_date) + (c.fop_time ? ', ' + c.fop_time : '') : '';
-      const lb = el('label', 'pb-fop-lb', !c.fop_known ? 'Сколько сейчас на ФОП?'
-        : c.fop_est ? 'На ФОП ≈' + rub(c.fop) + ' — считаю сам: ' + rub(c.fop_base) + ' (' + when + ')' + (c.fop_card ? ' + оплаты картой ' + rub(c.fop_card) : '')
-          + (c.fop_moves ? (c.fop_moves < 0 ? ' − платежи ' : ' + ') + rub(Math.abs(c.fop_moves)) : '') + (c.fop_pay ? ' − зарплата ' + rub(c.fop_pay) : '') + '. Не сходится — пришлите остаток:'
-        : 'На ФОП ' + rub(c.fop) + ' (' + when + '). Изменилось — пришлите остаток:');
+      const lb = el('label', 'pb-fop-lb', c.fop_known ? 'Остаток на ФОП другой? Пришлите точный — пересчитаю:' : 'Сколько сейчас на ФОП? Пришлите — посчитаю план:');
       lb.htmlFor = 'pb-fop-in';
       const row = el('div', 'pb-fop-row');
       const inp = el('input', 'pb-fop-in');
