@@ -327,6 +327,22 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-pnote.warn-t { color: var(--pb-warn-t); } .pb-pnote.ok-t { color: var(--pb-ok-t); }
   /* v9: раздел «Люди» — кому сколько платить, смены, выплаты, найм */
   .pb-people { display: grid; gap: var(--cds-gap-xl); }
+  .pb-beerwrap { display: grid; gap: var(--cds-gap-xl); }
+  @media (min-width: 900px) { .pb-beerwrap { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; } }
+  .pb-beer > li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; grid-template-areas: "rk nm st" "rk dt dt"; gap: 3px 10px; align-items: center; padding: 10px var(--pb-pad); }
+  .pb-beer > li + li { border-top: 1px solid var(--color-border-line); }
+  .pb-beer .rk { grid-area: rk; align-self: start; padding-top: 2px; text-align: center; font-weight: 700; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .pb-beer .nm { grid-area: nm; min-width: 0; font-weight: 600; }
+  .pb-beer .nm small { font-weight: 500; color: var(--color-fg-muted); }
+  .pb-beer .st { grid-area: st; }
+  .pb-beer .dt { grid-area: dt; min-width: 0; font-size: 12.5px; line-height: 1.35; color: var(--color-fg-muted); }
+  .pb-beer .dt b { font-weight: 600; color: var(--color-fg); }
+  .pb-beer > li.is-out .nm { color: var(--color-fg-muted); }
+  .pb-bst { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .pb-bst.on { background: color-mix(in srgb, var(--color-ok) 16%, transparent); color: var(--pb-ok-t); }
+  .pb-bst.low { background: color-mix(in srgb, var(--color-warn) 22%, transparent); color: var(--pb-warn-t); }
+  .pb-bst.out { background: color-mix(in srgb, var(--color-bad) 16%, transparent); color: var(--pb-bad-t); }
+  .pb-bst.unk { background: color-mix(in srgb, var(--color-fg-muted) 14%, transparent); color: var(--color-fg-muted); }
   @container (min-width: 880px) {
     .pb-people { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto auto 1fr; grid-template-areas: "pay shifts" "hire shifts" "payouts shifts" ". shifts"; align-items: start; }
     #p-pay { grid-area: pay; } #p-shifts { grid-area: shifts; } #p-hire { grid-area: hire; } #p-payouts { grid-area: payouts; }
@@ -449,9 +465,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <svg class="pb-mi-ic" aria-hidden="true"><use href="#pb-i-people"></use></svg>
         <span class="pb-mi-tx"><span class="pb-mi-nm">Люди</span><span class="pb-mi-st" data-draw="st-people" data-source="people_total">—</span></span>
       </button>
-      <button type="button" class="pb-mi is-soon" role="tab" aria-disabled="true" disabled>
+      <button type="button" class="pb-mi" role="tab" id="tab-beer" data-tab="beer" aria-controls="beer" aria-selected="false">
+        <span class="pb-alert" data-draw="dot-beer" aria-hidden="true"></span>
         <svg class="pb-mi-ic" aria-hidden="true"><use href="#pb-i-goods"></use></svg>
-        <span class="pb-mi-tx"><span class="pb-mi-nm">Товар</span><span class="pb-mi-st">скоро</span></span>
+        <span class="pb-mi-tx"><span class="pb-mi-nm">Пиво</span><span class="pb-mi-st" data-draw="st-beer" data-source="beer_list">—</span></span>
       </button>
     </nav>
   </header>
@@ -585,6 +602,20 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       <section class="pb-card is-list" id="p-payouts">
         <h2 class="pb-h2"><span class="pb-plaque">Выплаты</span></h2>
         <ul class="pb-rows" data-draw="po-list" data-source="people_payouts"></ul>
+      </section>
+    </div>
+  </section>
+
+  <section class="pb-screen" id="beer" role="tabpanel" aria-labelledby="tab-beer" hidden>
+    <div class="pb-beerwrap">
+      <section class="pb-card is-list" id="b-taps">
+        <h2 class="pb-h2"><span class="pb-plaque">Пиво</span> <span class="pb-label">от самого ходового · литров в день</span></h2>
+        <ul class="pb-rows pb-beer" data-draw="bl-list" data-source="beer_list"></ul>
+        <p class="pb-note">Учёт идёт сам: продавцы пишут в группу «закінчився…», «підключив…», «мало лишилось» — бот записывает. Привозы — по накладным. «≈ дней» — оценка по скорости продаж.</p>
+      </section>
+      <section class="pb-card is-list" id="b-log">
+        <h2 class="pb-h2"><span class="pb-plaque">Что было</span> <span class="pb-label">последние записи</span></h2>
+        <ul class="pb-rows" data-draw="be-list" data-source="beer_log"></ul>
       </section>
     </div>
   </section>
@@ -1300,6 +1331,48 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     },
   });
 
+
+  dash.calc('beer_list', {
+    title: 'Пиво — от самого ходового',
+    description: 'Все сорта по скорости продаж: литров в день по отчёту кассы «продаж по товарах» за 01.10–21.11. Статус — по сообщениям продавцов в рабочей группе («закінчився», «підключив», «мало лишилось», «кисле») и привозам по накладным; список ведёт бот. «≈ дней» — оценка: объём кеги минус литры в день × дни с подключения.',
+    inputs: ['beers'],
+    fn: (beers) => {
+      const t = new Date(); const td = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+      const days = (a, b) => Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 86400000);
+      const evs = beers.filter((r) => r.kind === 'event');
+      return beers.filter((r) => r.kind === 'beer').map((b) => {
+        const e = evs.filter((x) => x.beer === b.id).sort((x, y) => String(x.date).localeCompare(String(y.date)));
+        const last = (ty) => { const f = e.filter((x) => x.type === ty); return f.length ? f[f.length - 1].date : null; };
+        const lc = last('connected'), ld = last('delivered'), ll = last('low'), ls = last('sour');
+        const le = [last('finished'), ls].filter(Boolean).sort().pop() || null;
+        let start = null, est = false;
+        if (lc && (!le || lc >= le)) { start = lc; est = true; }
+        else if (le && ld && ld > le) { start = ld; est = true; }
+        let status = 'unk', text = 'нет записей', left = null;
+        if (le && !start) { status = 'out'; text = (ls === le ? 'скисло ' : 'закончилось ') + le.slice(8, 10) + '.' + le.slice(5, 7); }
+        else if (start) {
+          if (est && b.lpd && b.keg_l) left = Math.max(0, Math.round((b.keg_l - b.lpd * Math.max(0, days(td, start))) / b.lpd));
+          if (ll && ll >= start) { status = 'low'; text = 'мало'; }
+          else if (left != null && left <= 2) { status = 'low'; text = left <= 0 ? 'вот-вот закончится' : 'закончится ≈ через ' + left + ' дн.'; }
+          else { status = 'on'; text = left != null ? 'на кране ≈ ' + left + ' дн.' : 'на кране'; }
+        } else if (ld) { status = 'on'; text = 'на кране'; }
+        const spare = start && ld && ld > start ? ld : null;
+        return { id: b.id, name: b.name, price: b.price == null ? null : Number(b.price), lpd: b.lpd == null ? null : Number(b.lpd), status, status_text: text,
+          since: start, last_delivery: ld, spare_from: spare, days_left: left, decision: b.decision || '', note: b.note || '' };
+      }).sort((a, b) => (b.lpd == null ? -1 : b.lpd) - (a.lpd == null ? -1 : a.lpd));
+    },
+  });
+
+  dash.calc('beer_log', {
+    title: 'Пиво — что было',
+    description: 'Последние записи учёта пива: закончилось, подключили, мало, скисло, привоз.',
+    inputs: ['beers'],
+    fn: (beers) => {
+      const name = Object.fromEntries(beers.filter((r) => r.kind === 'beer').map((r) => [r.id, r.name]));
+      return beers.filter((r) => r.kind === 'event').map((r, i) => ({ i, date: r.date, beer: name[r.beer] || r.beer, type: r.type, text: r.text || '' }))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.i - a.i).slice(0, 14);
+    },
+  });
 
   dash.calc('people_payouts', {
     title: 'Выплаты продавцам',
@@ -2214,6 +2287,52 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (t.total > 0) n.append(el('span', 'pb-mi-x', ' к выплате'));
     });
     dash.draw('dot-people', (n) => { n.classList.toggle('on', ppl('shift_note').length > 0); });
+    const BEER_T = { finished: 'закончилось', connected: 'подключили', low: 'мало', sour: 'скисло', delivered: 'привоз' };
+    const ddmm = (iso) => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) : '';
+    dash.draw('bl-list', (ul) => {
+      if (errLi(ul, 'beer_list')) return;
+      const d = dash.data('beer_list');
+      if (d.status !== 'ok') return;
+      ul.replaceChildren();
+      if (!d.data.length) { ul.append(el('li', 'pb-empty', 'Сортов пока нет.')); return; }
+      d.data.forEach((b, i) => {
+        const li = el('li', b.status === 'out' ? 'is-out' : '');
+        const nm = el('span', 'nm', b.name);
+        if (b.price != null) nm.append(el('small', null, ' · ' + b.price + NB + '₴'));
+        const parts = [];
+        parts.push(b.lpd != null ? String(b.lpd).replace('.', ',') + ' л/день' : (b.note || 'скорость пока не знаем'));
+        if (b.since && b.status !== 'out') parts.push('кега с ' + ddmm(b.since));
+        if (b.spare_from) parts.push('запас: привоз ' + ddmm(b.spare_from));
+        else if (b.last_delivery && b.status !== 'out' && b.last_delivery !== b.since) parts.push('привоз ' + ddmm(b.last_delivery));
+        if (b.decision) parts.push(b.decision);
+        li.append(el('span', 'rk', String(i + 1)), nm, el('span', 'st'), el('span', 'dt', parts.join(' · ')));
+        li.querySelector('.st').append(el('span', 'pb-bst ' + b.status, b.status_text));
+        ul.append(li);
+      });
+    });
+    dash.draw('be-list', (ul) => {
+      if (errLi(ul, 'beer_log')) return;
+      const d = dash.data('beer_log');
+      if (d.status !== 'ok') return;
+      ul.replaceChildren();
+      if (!d.data.length) { ul.append(el('li', 'pb-empty', 'Записей пока нет.')); return; }
+      d.data.forEach((x) => {
+        const li = el('li');
+        li.append(el('span', 'lb', x.beer + ' — ' + (BEER_T[x.type] || x.type)), el('span', 'am', ddmm(x.date)), el('span', 'nt', x.text));
+        ul.append(li);
+      });
+    });
+    dash.draw('st-beer', (n) => {
+      const d = dash.data('beer_list');
+      if (d.status !== 'ok') return;
+      const on = d.data.filter((b) => b.status === 'on' || b.status === 'low').length, out = d.data.filter((b) => b.status === 'out' && !b.decision).length;
+      n.textContent = on + ' на кране' + (out ? ' · ' + out + ' нет' : '');
+    });
+    dash.draw('dot-beer', (n) => {
+      const d = dash.data('beer_list');
+      if (d.status !== 'ok') return;
+      n.classList.toggle('on', d.data.some((b) => b.status === 'low' || (b.status === 'out' && !b.decision)));
+    });
 
     // Покупатели в день: сколько сейчас, сколько нужно, по дням; что дали посты и акции.
     const WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
@@ -2517,7 +2636,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       n.textContent = [s.nodate ? 'Без даты, в план не вошли: ' + s.nodate + '.' : '', s.later ? 'После ' + dWords(s.d_end) + ': ' + s.later + '.' : ''].filter(Boolean).join(' ');
     });
 
-    const SCREENS = ['today', 'money', 'suppliers', 'people'];
+    const SCREENS = ['today', 'money', 'suppliers', 'people', 'beer'];
     const openScreen = (id) => {
       const want = SCREENS.includes(id) ? id : 'today';
       document.querySelectorAll('.pb-screen').forEach((s) => { s.hidden = s.id !== want; });
@@ -2588,7 +2707,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, ck, b64(e.ct));
     const d = JSON.parse(new TextDecoder().decode(plain));
     show('lock', false); show('loaderr', false);
-    window.__pult.setData({ days: d.days, invoices: d.invoices, suppliers: d.suppliers, todo: d.todo, expenses: d.expenses, calendar: d.calendar, requisites: d.requisites || [], people: d.people || [], events: d.events || [], balance: d.balance || [], paid_marks: [] });
+    window.__pult.setData({ days: d.days, invoices: d.invoices, suppliers: d.suppliers, todo: d.todo, expenses: d.expenses, calendar: d.calendar, requisites: d.requisites || [], people: d.people || [], events: d.events || [], balance: d.balance || [], beers: d.beers || [], paid_marks: [] });
     shownAt = e.at || d.built_at;
     builtAt = d.built_at;
   }
