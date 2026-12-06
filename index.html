@@ -1500,9 +1500,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('cash_start', {
     title: 'Деньги сейчас',
-    description: 'С чего начинается план денег: наличные в кассе по последнему вечернему пересчёту минус размен (его не тратим) плюс остаток на ФОП. Остаток на ФОП считаю сам: последний остаток, который прислал Игорь (список «Деньги на ФОП», с датой и временем), плюс оплаты картой за каждый день после него — карта дня = виторг минус наличные продажи по «Зведеному звіту»; на ФОП (monobank) она приходит на следующее утро к 07:00, банк берёт 1,3% — плюс известные платежи с ФОП и поступления на ФОП после остатка (строки fop_move). Переводы Игоря с ФОП на свои карты я не вижу, поэтому такой остаток — «≈». Первый день плана — день после последнего пересчёта, но не раньше сегодняшнего; план — 14 дней.',
-    inputs: ['days', 'balance'],
-    fn: (days, balance) => {
+    description: 'С чего начинается план денег: наличные в кассе по последнему вечернему пересчёту минус размен (его не тратим) плюс остаток на ФОП. Остаток на ФОП считаю сам: последний остаток, который прислал Игорь (список «Деньги на ФОП», с датой и временем), плюс оплаты картой за каждый день после него — карта дня = виторг минус наличные продажи по «Зведеному звіту»; на ФОП (monobank) она приходит на следующее утро к 07:00, банк берёт 1,3% — плюс известные платежи с ФОП и поступления на ФОП после остатка (строки fop_move), минус выплаты продавцам после остатка — Игорь платит зарплату с ФОП (выплата наличными помечена src: cash; время выплаты не записано — считаю 21:00). Переводы Игоря с ФОП на свои карты я не вижу, поэтому такой остаток — «≈». Первый день плана — день после последнего пересчёта, но не раньше сегодняшнего; план — 14 дней.',
+    inputs: ['days', 'balance', 'people'],
+    fn: (days, balance, people) => {
       const n = new Date();
       const today = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
       const add = (iso, k) => new Date(Date.parse(iso + 'T00:00:00Z') + k * 86400000).toISOString().slice(0, 10);
@@ -1514,7 +1514,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const at = (x) => x.date + ' ' + (x.time || '12:00');
       const f = (balance || []).filter((x) => x.kind === 'fop' && x.date && x.amount != null).sort((a, b) => at(b).localeCompare(at(a)))[0] || null;
       const ACQ = 0.013;  // банк берёт 1,3% с оплат картой
-      let card = 0, cardDays = 0, moves = 0;
+      let card = 0, cardDays = 0, moves = 0, pay = 0;
       if (f) {
         for (const x of days) {
           const v = Number(x.card);
@@ -1524,13 +1524,15 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           card += v * (1 - ACQ); cardDays++;
         }
         for (const m of balance || []) if (m.kind === 'fop_move' && m.date && m.amount != null && at(m) > at(f)) moves += Number(m.amount);
+        // зарплату продавцам Игорь платит с ФОП: выплата после остатка — минус
+        for (const x of people || []) if (x.kind === 'payout' && x.date && Number(x.amount) > 0 && (x.src || 'fop') === 'fop' && x.date + ' ' + (x.time || '21:00') > at(f)) pay += Number(x.amount);
       }
-      const fop = f ? Number(f.amount) + card + moves : null;
+      const fop = f ? Number(f.amount) + card + moves - pay : null;
       const cash = c ? Number(c.cash_end) : 0;
       const free = Math.max(0, cash - razmen);
       return [{ d0, d_end: add(d0, 13), cash: Math.round(cash), cash_date: c ? c.date : null, razmen, cash_free: Math.round(free),
         fop: f ? Math.round(fop) : null, fop_date: f ? f.date : null, fop_time: f ? f.time || null : null, fop_base: f ? Math.round(Number(f.amount)) : null,
-        fop_card: Math.round(card), fop_card_days: cardDays, fop_moves: Math.round(moves), fop_est: cardDays > 0 || Math.round(moves) !== 0,
+        fop_card: Math.round(card), fop_card_days: cardDays, fop_moves: Math.round(moves), fop_pay: Math.round(pay), fop_est: cardDays > 0 || Math.round(moves) !== 0 || pay > 0,
         fop_known: !!f, start: Math.round(free + (f ? fop : 0)) }];
     },
   });
@@ -2038,7 +2040,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const c = first('cash_start');
       if (!c || !c.fop_known) { n.textContent = 'остаток не знаю — пришлите в «Деньгах»'; return; }
       n.textContent = !c.fop_est ? 'остаток на ' + dWords(c.fop_date)
-        : rub(c.fop_base) + ' на ' + dWords(c.fop_date) + (c.fop_card ? ' + карта ' + rub(c.fop_card) : '') + (c.fop_moves ? (c.fop_moves < 0 ? ' − платежи ' : ' + ') + rub(Math.abs(c.fop_moves)) : '');
+        : rub(c.fop_base) + ' на ' + dWords(c.fop_date) + (c.fop_card ? ' + карта ' + rub(c.fop_card) : '') + (c.fop_moves ? (c.fop_moves < 0 ? ' − платежи ' : ' + ') + rub(Math.abs(c.fop_moves)) : '') + (c.fop_pay ? ' − зарплата ' + rub(c.fop_pay) : '');
     });
 
     dash.draw('key-bar', (n) => { n.style.background = 'var(--pb-amber)'; });
@@ -2629,7 +2631,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const when = c.fop_date ? dShort(c.fop_date) + (c.fop_time ? ', ' + c.fop_time : '') : '';
       const lb = el('label', 'pb-fop-lb', !c.fop_known ? 'Сколько сейчас на ФОП?'
         : c.fop_est ? 'На ФОП ≈' + rub(c.fop) + ' — считаю сам: ' + rub(c.fop_base) + ' (' + when + ')' + (c.fop_card ? ' + оплаты картой ' + rub(c.fop_card) : '')
-          + (c.fop_moves ? (c.fop_moves < 0 ? ' − платежи ' : ' + ') + rub(Math.abs(c.fop_moves)) : '') + '. Не сходится — пришлите остаток:'
+          + (c.fop_moves ? (c.fop_moves < 0 ? ' − платежи ' : ' + ') + rub(Math.abs(c.fop_moves)) : '') + (c.fop_pay ? ' − зарплата ' + rub(c.fop_pay) : '') + '. Не сходится — пришлите остаток:'
         : 'На ФОП ' + rub(c.fop) + ' (' + when + '). Изменилось — пришлите остаток:');
       lb.htmlFor = 'pb-fop-in';
       const row = el('div', 'pb-fop-row');
