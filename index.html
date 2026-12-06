@@ -442,6 +442,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-rows > li.pb-moreli .pb-more { margin-top: 0; }
   .pb-group .pb-more { margin: 0 0 0 auto; padding: 0; font-weight: 600; }
   .pb-card.is-empty { display: none !important; }
+  .pb-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--cds-gap-md); margin-top: var(--cds-gap-sm); }
+  .pb-two > div { display: grid; gap: 3px; align-content: start; min-width: 0; }
+  .pb-two-l { font-size: var(--cds-font-size-caption); font-weight: 600; color: var(--color-fg-muted); }
+  .pb-two-v { font-size: 30px; font-weight: 750; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pb-two-v small { margin-left: 2px; font-size: .55em; font-weight: 600; color: var(--color-fg-muted); }
+  .pb-two-n { font-size: var(--cds-font-size-caption); line-height: 1.35; color: var(--color-fg-muted); }
   @container (min-width: 880px) {
     .pb-today { grid-template-areas: "decide decide" "yday topay" "buyers topay" "month topay" "cash topay" "effects days"; }
     #buyers { grid-area: buyers; } #effects { grid-area: effects; }
@@ -539,9 +545,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       </section>
 
       <section class="pb-card" id="cash">
-        <div class="pb-plaque">Наличные в кассе</div>
-        <div class="pb-big pb-num dash-skeleton" data-draw="c-sum" data-source="cash" data-field="cash" data-row="0">—</div>
-        <p class="pb-line2">по пересчёту продавца вечером <span data-draw="c-date" data-source="cash" data-field="date" data-row="0">—</span></p>
+        <div class="pb-plaque">Деньги сейчас</div>
+        <div class="pb-two">
+          <div><span class="pb-two-l">Наличные в кассе</span><b class="pb-two-v pb-num dash-skeleton" data-draw="c-sum" data-source="cash" data-field="cash" data-row="0">—</b><span class="pb-two-n">пересчёт вечером <span data-draw="c-date" data-source="cash" data-field="date" data-row="0">—</span></span></div>
+          <div><span class="pb-two-l">На ФОП</span><b class="pb-two-v pb-num" data-draw="c-fop" data-source="cash_start">—</b><span class="pb-two-n" data-draw="c-fop-n" data-source="cash_start"></span></div>
+        </div>
       </section>
 
       <section class="pb-card" id="days14">
@@ -1492,7 +1500,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('cash_start', {
     title: 'Деньги сейчас',
-    description: 'С чего начинается план денег: наличные в кассе по последнему вечернему пересчёту минус размен (его не тратим) плюс остаток на ФОП, если Игорь сообщил его вчера или сегодня (список «Деньги на ФОП»). Старше — не беру и считаю остаток на ФОП нулём. Первый день плана — день после последнего пересчёта, но не раньше сегодняшнего; план — 14 дней.',
+    description: 'С чего начинается план денег: наличные в кассе по последнему вечернему пересчёту минус размен (его не тратим) плюс остаток на ФОП. Остаток на ФОП считаю сам: последний остаток, который прислал Игорь (список «Деньги на ФОП», с датой и временем), плюс оплаты картой за каждый день после него — карта дня = виторг минус наличные продажи по «Зведеному звіту»; на ФОП (monobank) она приходит на следующее утро к 07:00, банк берёт 1,3% — плюс известные платежи с ФОП и поступления на ФОП после остатка (строки fop_move). Переводы Игоря с ФОП на свои карты я не вижу, поэтому такой остаток — «≈». Первый день плана — день после последнего пересчёта, но не раньше сегодняшнего; план — 14 дней.',
     inputs: ['days', 'balance'],
     fn: (days, balance) => {
       const n = new Date();
@@ -1503,13 +1511,27 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const d0 = rep && add(rep, 1) > today ? add(rep, 1) : today;
       const rz = (balance || []).find((x) => x.kind === 'razmen');
       const razmen = rz ? Number(rz.amount) || 0 : 0;
-      const f = (balance || []).filter((x) => x.kind === 'fop' && x.date && x.amount != null).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
-      const fresh = !!(f && f.date >= add(d0, -1));
+      const at = (x) => x.date + ' ' + (x.time || '12:00');
+      const f = (balance || []).filter((x) => x.kind === 'fop' && x.date && x.amount != null).sort((a, b) => at(b).localeCompare(at(a)))[0] || null;
+      const ACQ = 0.013;  // банк берёт 1,3% с оплат картой
+      let card = 0, cardDays = 0, moves = 0;
+      if (f) {
+        for (const x of days) {
+          const v = Number(x.card);
+          if (x.card == null || !(v > 0)) continue;
+          const arr = add(x.date, 1);              // карта дня приходит на ФОП на следующее утро к 07:00
+          if (arr + ' 07:00' <= at(f) || arr > d0) continue;
+          card += v * (1 - ACQ); cardDays++;
+        }
+        for (const m of balance || []) if (m.kind === 'fop_move' && m.date && m.amount != null && at(m) > at(f)) moves += Number(m.amount);
+      }
+      const fop = f ? Number(f.amount) + card + moves : null;
       const cash = c ? Number(c.cash_end) : 0;
       const free = Math.max(0, cash - razmen);
       return [{ d0, d_end: add(d0, 13), cash: Math.round(cash), cash_date: c ? c.date : null, razmen, cash_free: Math.round(free),
-        fop: fresh ? Math.round(Number(f.amount)) : null, fop_date: f ? f.date : null, fop_old: f && !fresh ? Math.round(Number(f.amount)) : null,
-        fop_known: fresh, start: Math.round(free + (fresh ? Number(f.amount) : 0)) }];
+        fop: f ? Math.round(fop) : null, fop_date: f ? f.date : null, fop_time: f ? f.time || null : null, fop_base: f ? Math.round(Number(f.amount)) : null,
+        fop_card: Math.round(card), fop_card_days: cardDays, fop_moves: Math.round(moves), fop_est: cardDays > 0 || Math.round(moves) !== 0,
+        fop_known: !!f, start: Math.round(free + (f ? fop : 0)) }];
     },
   });
 
@@ -2007,6 +2029,17 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
     dash.draw('c-sum', (n) => { unskel(n, 'cash'); const c = first('cash'); if (!c) { n.textContent = failedText('cash'); return; } big(n, c.cash); });
     dash.draw('c-date', (n) => { const c = first('cash'); n.textContent = c ? dWords(c.date) : '—'; });
+    dash.draw('c-fop', (n) => {
+      const c = first('cash_start');
+      if (!c || !c.fop_known) { n.textContent = '—'; return; }
+      n.replaceChildren(document.createTextNode((c.fop_est ? '≈' : '') + nf.format(c.fop)), el('small', null, '₴'));
+    });
+    dash.draw('c-fop-n', (n) => {
+      const c = first('cash_start');
+      if (!c || !c.fop_known) { n.textContent = 'остаток не знаю — пришлите в «Деньгах»'; return; }
+      n.textContent = !c.fop_est ? 'остаток на ' + dWords(c.fop_date)
+        : rub(c.fop_base) + ' на ' + dWords(c.fop_date) + (c.fop_card ? ' + карта ' + rub(c.fop_card) : '') + (c.fop_moves ? (c.fop_moves < 0 ? ' − платежи ' : ' + ') + rub(Math.abs(c.fop_moves)) : '');
+    });
 
     dash.draw('key-bar', (n) => { n.style.background = 'var(--pb-amber)'; });
 
@@ -2593,9 +2626,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (old && document.activeElement === old) return;
       const keep = old ? old.value : '';
       box.replaceChildren();
-      const lb = el('label', 'pb-fop-lb', c.fop_known ? 'На ФОП ' + rub(c.fop) + ' (' + dShort(c.fop_date) + '). Изменилось — пришлите новый остаток:'
-        : c.fop_old != null ? 'Остаток на ФОП ' + rub(c.fop_old) + ' был ' + dShort(c.fop_date) + ' — устарел. Сколько сейчас?'
-        : 'Сколько сейчас на ФОП?');
+      const when = c.fop_date ? dShort(c.fop_date) + (c.fop_time ? ', ' + c.fop_time : '') : '';
+      const lb = el('label', 'pb-fop-lb', !c.fop_known ? 'Сколько сейчас на ФОП?'
+        : c.fop_est ? 'На ФОП ≈' + rub(c.fop) + ' — считаю сам: ' + rub(c.fop_base) + ' (' + when + ')' + (c.fop_card ? ' + оплаты картой ' + rub(c.fop_card) : '')
+          + (c.fop_moves ? (c.fop_moves < 0 ? ' − платежи ' : ' + ') + rub(Math.abs(c.fop_moves)) : '') + '. Не сходится — пришлите остаток:'
+        : 'На ФОП ' + rub(c.fop) + ' (' + when + '). Изменилось — пришлите остаток:');
       lb.htmlFor = 'pb-fop-in';
       const row = el('div', 'pb-fop-row');
       const inp = el('input', 'pb-fop-in');
@@ -2699,7 +2734,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const s = first('cash_sum'), c = first('cash_start');
       if (!s || !c) { n.textContent = ''; return; }
       n.textContent = 'В кассе ' + rub(c.cash_free) + (c.razmen ? ' (' + rub(c.cash) + ' по пересчёту ' + dShort(c.cash_date) + ' без ' + rub(c.razmen) + ' размена)' : '')
-        + ' + на ФОП ' + (c.fop_known ? rub(c.fop) : '— не знаю') + '. Выручка ≈' + rub(s.rev_total) + ' за 14 дней — как в последние 4 недели по дням недели; из неё продавцам и банку ≈' + rub(s.costs_total)
+        + ' + на ФОП ' + (c.fop_known ? (c.fop_est ? '≈' : '') + rub(c.fop) : '— не знаю') + '. Выручка ≈' + rub(s.rev_total) + ' за 14 дней — как в последние 4 недели по дням недели; из неё продавцам и банку ≈' + rub(s.costs_total)
         + '. Новые заказы товара — сверх этого.';
     });
     dash.draw('cf-nodate', (n) => {
