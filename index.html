@@ -1334,7 +1334,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('beer_list', {
     title: 'Пиво — от самого ходового',
-    description: 'Все сорта по скорости продаж: литров в день по отчёту кассы «продаж по товарах» за 01.10–21.11. Статус — по сообщениям продавцов в рабочей группе («закінчився», «підключив», «мало лишилось», «кисле») и привозам по накладным; список ведёт бот. «≈ дней» — оценка: объём кеги минус литры в день × дни с подключения.',
+    description: 'Все сорта по скорости продаж: литров в день по отчёту кассы «продаж по товарах» за 01.10–21.11. Статус — по сообщениям продавцов в рабочей группе («закінчився», «підключив», «мало лишилось», «кисле») и привозам по накладным; список ведёт бот. «Хватит ≈ дней» — остаток текущей кеги (объём минус литры в день × дни с подключения) плюс запасные кеги (привозы после подключения), делённые на литры в день; 3 дня и меньше — «заказать».',
     inputs: ['beers'],
     fn: (beers) => {
       const t = new Date(); const td = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
@@ -1349,16 +1349,21 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (lc && (!le || lc >= le)) { start = lc; est = true; }
         else if (le && ld && ld > le) { start = ld; est = true; }
         let status = 'unk', text = 'нет записей', left = null;
+        // запасные кеги — привозы после того, как подключили текущую
+        const spares = start ? e.filter((x) => x.type === 'delivered' && x.date > start) : [];
+        const spareL = spares.reduce((a, x) => a + Number(x.liters || b.keg_l || 0), 0);
         if (le && !start) { status = 'out'; text = (ls === le ? 'скисло ' : 'закончилось ') + le.slice(8, 10) + '.' + le.slice(5, 7); }
         else if (start) {
-          if (est && b.lpd && b.keg_l) left = Math.max(0, Math.round((b.keg_l - b.lpd * Math.max(0, days(td, start))) / b.lpd));
-          if (ll && ll >= start) { status = 'low'; text = 'мало'; }
-          else if (left != null && left <= 2) { status = 'low'; text = left <= 0 ? 'вот-вот закончится' : 'закончится ≈ через ' + left + ' дн.'; }
-          else { status = 'on'; text = left != null ? 'на кране ≈ ' + left + ' дн.' : 'на кране'; }
+          let curL = null;
+          if (est && b.lpd && b.keg_l) curL = Math.max(0, b.keg_l - b.lpd * Math.max(0, days(td, start)));
+          if (curL != null) left = Math.round((curL + spareL) / b.lpd);
+          if (ll && ll >= start && !spares.length) { status = 'low'; text = 'мало — заказать'; }
+          else if (left != null && left <= 3) { status = 'low'; text = left <= 0 ? 'заканчивается — заказать' : 'хватит ≈ ' + left + ' дн. — заказать'; }
+          else { status = 'on'; text = left != null ? 'хватит ≈ ' + left + ' дн.' : 'на кране'; }
         } else if (ld) { status = 'on'; text = 'на кране'; }
-        const spare = start && ld && ld > start ? ld : null;
+        const spare = spares.length ? spares[spares.length - 1].date : null;
         return { id: b.id, name: b.name, price: b.price == null ? null : Number(b.price), lpd: b.lpd == null ? null : Number(b.lpd), status, status_text: text,
-          since: start, last_delivery: ld, spare_from: spare, days_left: left, decision: b.decision || '', note: b.note || '' };
+          since: start, last_delivery: ld, spare_from: spare, spare_n: spares.length, days_left: left, decision: b.decision || '', note: b.note || '' };
       }).sort((a, b) => (b.lpd == null ? -1 : b.lpd) - (a.lpd == null ? -1 : a.lpd));
     },
   });
@@ -2302,7 +2307,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const parts = [];
         parts.push(b.lpd != null ? String(b.lpd).replace('.', ',') + ' л/день' : (b.note || 'скорость пока не знаем'));
         if (b.since && b.status !== 'out') parts.push('кега с ' + ddmm(b.since));
-        if (b.spare_from) parts.push('запас: привоз ' + ddmm(b.spare_from));
+        if (b.spare_n) parts.push('в запасе ' + b.spare_n + ' ' + (b.spare_n === 1 ? 'кега' : b.spare_n < 5 ? 'кеги' : 'кег') + ' (привоз ' + ddmm(b.spare_from) + ')');
         else if (b.last_delivery && b.status !== 'out' && b.last_delivery !== b.since) parts.push('привоз ' + ddmm(b.last_delivery));
         if (b.decision) parts.push(b.decision);
         li.append(el('span', 'rk', String(i + 1)), nm, el('span', 'st'), el('span', 'dt', parts.join(' · ')));
@@ -2325,8 +2330,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     dash.draw('st-beer', (n) => {
       const d = dash.data('beer_list');
       if (d.status !== 'ok') return;
-      const on = d.data.filter((b) => b.status === 'on' || b.status === 'low').length, out = d.data.filter((b) => b.status === 'out' && !b.decision).length;
-      n.textContent = on + ' на кране' + (out ? ' · ' + out + ' нет' : '');
+      const low = d.data.filter((b) => b.status === 'low').map((b) => b.name.split(' (')[0]);
+      const out = d.data.filter((b) => b.status === 'out' && !b.decision).length;
+      n.textContent = low.length ? 'заказать: ' + low.join(', ') : out ? out + ' ' + (out === 1 ? 'сорт закончился' : out < 5 ? 'сорта закончились' : 'сортов закончились') : 'всё на кране';
     });
     dash.draw('dot-beer', (n) => {
       const d = dash.data('beer_list');
