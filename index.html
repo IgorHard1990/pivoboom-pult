@@ -442,6 +442,14 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-rows > li.pb-moreli .pb-more { margin-top: 0; }
   .pb-group .pb-more { margin: 0 0 0 auto; padding: 0; font-weight: 600; }
   .pb-card.is-empty { display: none !important; }
+  /* «Нужно заказать» */
+  .pb-need + .pb-need { margin-top: var(--cds-gap-md); padding-top: var(--cds-gap-md); border-top: 1px solid var(--color-border-line); }
+  .pb-need-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; padding: 0 var(--pb-pad); font-size: var(--cds-font-size-body); font-weight: 700; }
+  .pb-need-how { margin: 2px 0 0; padding: 0 var(--pb-pad); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .pb-need .pb-rows { margin-top: 2px; }
+  .pb-need-copy { margin: 4px var(--pb-pad) 0; }
+  .pb-need-money { margin: var(--cds-gap-md) var(--pb-pad) 0; padding-top: var(--cds-gap-sm); border-top: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); line-height: 1.4; color: var(--color-fg-muted); }
+  .pb-need-money.bad-t { color: var(--pb-bad-t); }
   .pb-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--cds-gap-md); margin-top: var(--cds-gap-sm); }
   .pb-two > div { display: grid; gap: 3px; align-content: start; min-width: 0; }
   .pb-two-l { font-size: var(--cds-font-size-caption); font-weight: 600; color: var(--color-fg-muted); }
@@ -646,6 +654,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   </section>
 
   <section class="pb-screen" id="suppliers" role="tabpanel" aria-labelledby="tab-suppliers" hidden>
+
+  <section class="pb-card is-list" id="need">
+    <h2 class="pb-h2"><span class="pb-plaque">Нужно заказать</span> <span class="pb-num" data-draw="nd-total" data-source="need_list">—</span></h2>
+    <div data-draw="nd-list" data-source="need_list cash_sum"></div>
+  </section>
 
   <div class="pb-top">
     <section class="pb-card" id="sum">
@@ -1379,7 +1392,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       return beers.filter((r) => r.kind === 'beer').map((b) => {
         const e = evs.filter((x) => x.beer === b.id).sort((x, y) => String(x.date).localeCompare(String(y.date)));
         const last = (ty) => { const f = e.filter((x) => x.type === ty); return f.length ? f[f.length - 1].date : null; };
-        const lc = last('connected'), ld = last('delivered'), ll = last('low'), ls = last('sour');
+        const lc = last('connected'), ld = last('delivered'), ll = last('low'), ls = last('sour'), lo = last('ordered');
         const le = [last('finished'), ls].filter(Boolean).sort().pop() || null;
         let start = null, est = false;
         if (lc && (!le || lc >= le)) { start = lc; est = true; }
@@ -1400,7 +1413,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const spare = spares.length ? spares[spares.length - 1].date : null;
         return { id: b.id, name: b.name, price: b.price == null ? null : Number(b.price), lpd: b.lpd == null ? null : Number(b.lpd), status, status_text: text,
           since: start, last_delivery: ld, spare_from: spare, spare_n: spares.length, days_left: left, decision: b.decision || '', note: b.note || '',
-          on_tap: status === 'on' || status === 'low' };
+          on_tap: status === 'on' || status === 'low',
+          supplier_id: b.supplier_id || null, keg_l: b.keg_l == null ? null : Number(b.keg_l), keg_price: b.keg_price == null ? null : Number(b.keg_price),
+          order_name: b.order_name || '', ordered: lo && (!ld || lo > ld) ? lo : null };
       }).sort((a, b) => (Number(b.on_tap) - Number(a.on_tap))
         || (a.on_tap ? 0 : Number(!!a.decision) - Number(!!b.decision))
         || (b.lpd == null ? -1 : b.lpd) - (a.lpd == null ? -1 : a.lpd));
@@ -1415,6 +1430,31 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const name = Object.fromEntries(beers.filter((r) => r.kind === 'beer').map((r) => [r.id, r.name]));
       return beers.filter((r) => r.kind === 'event').map((r, i) => ({ i, date: r.date, beer: name[r.beer] || r.beer, type: r.type, text: r.text || '' }))
         .sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.i - a.i).slice(0, 14);
+    },
+  });
+
+  dash.calc('need_list', {
+    title: 'Нужно заказать',
+    description: 'Что заказать — по поставщикам. Пиво попадает само из учёта кег (раздел «Пиво»): «хватит ≈ 3 дня» и меньше, «мало» или закончилось, если сорт не снят с заказа; заказанное (запись «заказали» после последнего привоза) второй раз не попадает. Остальное — новинки, снеки, стаканы — строки «need» в списке «Нужно заказать»: их ведёт Claude по сообщениям продавцов и словам Игоря, после заказа убирает. Сумма — цена кеги или закупка по прайсу/накладным, оценка.',
+    inputs: ['needs', 'beer_list'],
+    fn: (needs, beers) => {
+      const contact = Object.fromEntries((needs || []).filter((x) => x.kind === 'contact').map((x) => [x.supplier_id, x]));
+      const byId = Object.fromEntries((beers || []).map((b) => [b.id, b]));
+      const out = [];
+      for (const b of beers || []) {
+        if (b.decision || b.ordered || !b.supplier_id || !(b.status === 'low' || b.status === 'out')) continue;
+        out.push({ id: 'beer-' + b.id, supplier_id: b.supplier_id, item: b.name, order_name: b.order_name || b.name, qty: b.keg_l ? 'кега ' + b.keg_l + ' л' : 'кега',
+          est: b.keg_price == null ? null : Math.round(b.keg_price), why: b.status_text, src: 'beer' });
+      }
+      for (const n of (needs || []).filter((x) => x.kind === 'need')) {
+        if (n.beer && ((byId[n.beer] && byId[n.beer].ordered) || out.some((x) => x.id === 'beer-' + n.beer))) continue;
+        out.push({ id: n.id, supplier_id: n.supplier_id, item: n.item, order_name: n.order_name || n.item, qty: n.qty || '',
+          est: n.est == null ? null : Math.round(Number(n.est)), why: n.note || '', src: 'list' });
+      }
+      const rank = ['pd', 'ptd', 'perlamutr', 'copperhead', 'citadel', 'yager', 'mova', 'syr', 'dmytruk', 'truecup'];
+      const rk = (id) => { const i = rank.indexOf(id); return i < 0 ? 99 : i; };
+      return out.map((x) => { const c = contact[x.supplier_id] || {}; return Object.assign(x, { supplier: c.name || x.supplier_id, greet: c.greet || '', to: c.to || '', how: c.how || '' }); })
+        .sort((a, b) => rk(a.supplier_id) - rk(b.supplier_id));
     },
   });
 
@@ -2444,7 +2484,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       n.textContent = t.total > 0 ? 'к выплате ' + rub(Math.round(t.total)) : 'всё выплачено';
     });
     dash.draw('dot-people', (n) => { n.classList.toggle('on', ppl('shift_note').length > 0); });
-    const BEER_T = { finished: 'закончилось', connected: 'подключили', low: 'мало', sour: 'скисло', delivered: 'привоз' };
+    const BEER_T = { finished: 'закончилось', connected: 'подключили', low: 'мало', sour: 'скисло', delivered: 'привоз', ordered: 'заказали' };
     const ddmm = (iso) => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) : '';
     dash.draw('bl-list', (ul) => {
       if (errLi(ul, 'beer_list')) return;
@@ -2467,6 +2507,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (b.since && b.status !== 'out') parts.push('кега с ' + ddmm(b.since));
         if (b.spare_n) parts.push('в запасе ' + b.spare_n + ' ' + (b.spare_n === 1 ? 'кега' : b.spare_n < 5 ? 'кеги' : 'кег') + ' (привоз ' + ddmm(b.spare_from) + ')');
         else if (b.last_delivery && b.status !== 'out' && b.last_delivery !== b.since) parts.push('привоз ' + ddmm(b.last_delivery));
+        if (b.ordered) parts.push('заказано ' + ddmm(b.ordered));
         if (b.decision) parts.push(b.decision);
         li.append(el('span', 'rk', b.on_tap ? String(++k) : ''), nm, el('span', 'st'), el('span', 'dt', parts.join(' · ')));
         li.querySelector('.st').append(el('span', 'pb-bst ' + b.status, b.status_text));
@@ -2485,6 +2526,56 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         ul.append(li);
       });
       clampList(ul, 5);
+    });
+    // «Нужно заказать»: по поставщикам, у каждого — готовый текст заказа (отправляет Игорь сам), внизу — хватает ли денег.
+    dash.draw('nd-total', (n) => {
+      const d = dash.data('need_list');
+      if (d.status !== 'ok') { n.textContent = ''; return; }
+      const t = d.data.reduce((a, x) => a + (x.est || 0), 0);
+      n.textContent = t ? '≈' + rub(t) : '';
+    });
+    dash.draw('nd-list', (box) => {
+      if (errBox(box, 'need_list')) return;
+      const d = dash.data('need_list');
+      if (d.status !== 'ok') return;
+      box.replaceChildren();
+      if (!d.data.length) { box.append(el('p', 'pb-empty', 'Сейчас заказывать нечего: на кранах всё есть, ничего не кончается.')); return; }
+      const groups = [];
+      d.data.forEach((x) => {
+        let g = groups.find((y) => y.id === x.supplier_id);
+        if (!g) { g = { id: x.supplier_id, name: x.supplier, greet: x.greet, to: x.to, how: x.how, items: [] }; groups.push(g); }
+        g.items.push(x);
+      });
+      groups.forEach((g) => {
+        const sec = el('div', 'pb-need');
+        const sum = g.items.reduce((a, x) => a + (x.est || 0), 0);
+        const h = el('h3', 'pb-need-h');
+        h.append(el('span', null, g.name), el('span', 'pb-num', sum ? '≈' + rub(sum) : ''));
+        sec.append(h);
+        if (g.how) sec.append(el('p', 'pb-need-how', g.how));
+        const ul = el('ul', 'pb-rows');
+        g.items.forEach((x) => {
+          const li = el('li');
+          li.append(el('span', 'lb', x.item + (x.qty ? ' — ' + x.qty : '')), el('span', 'am pb-num', x.est ? '≈' + rub(x.est) : ''), el('span', 'nt', x.why || ''));
+          ul.append(li);
+        });
+        sec.append(ul);
+        const text = (g.greet ? g.greet + ', добрий день!' : 'Добрий день!') + ' Замовлення на найближчий привіз:\n'
+          + g.items.map((x, i) => (i + 1) + '. ' + x.order_name + (x.qty ? ' — ' + x.qty : '')).join('\n') + '\nДякую!';
+        const cb = el('button', 'pb-copy pb-need-copy', 'Скопировать заказ' + (g.to ? ' для ' + g.to : ''));
+        cb.type = 'button';
+        cb.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); copyText(cb, text); });
+        sec.append(cb);
+        box.append(sec);
+      });
+      const s = first('cash_sum');
+      const total = d.data.reduce((a, x) => a + (x.est || 0), 0);
+      if (s && total) {
+        const bad = s.need_own > 0;
+        box.append(el('p', 'pb-need-money' + (bad ? ' bad-t' : ''), bad
+          ? 'Денег до ' + dWords(s.d_end) + ' и так не хватает ' + rub(Math.ceil(s.need_own / 100) * 100) + ' — заказ добавит ≈' + rub(total) + ' долга. Брать только то, что кончается.'
+          : 'До ' + dWords(s.d_end) + ' на все платежи хватает, свободно ' + rub(s.free_now) + ' — заказ ≈' + rub(total) + (s.free_now >= total ? ' помещается.' : ', это больше свободных денег.')));
+      }
     });
     dash.draw('st-beer', (n) => {
       const d = dash.data('beer_list');
@@ -2840,7 +2931,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, ck, b64(e.ct));
     const d = JSON.parse(new TextDecoder().decode(plain));
     show('lock', false); show('loaderr', false);
-    window.__pult.setData({ days: d.days, invoices: d.invoices, suppliers: d.suppliers, todo: d.todo, expenses: d.expenses, calendar: d.calendar, requisites: d.requisites || [], people: d.people || [], events: d.events || [], balance: d.balance || [], beers: d.beers || [], paid_marks: [] });
+    window.__pult.setData({ days: d.days, invoices: d.invoices, suppliers: d.suppliers, todo: d.todo, expenses: d.expenses, calendar: d.calendar, requisites: d.requisites || [], people: d.people || [], events: d.events || [], balance: d.balance || [], beers: d.beers || [], needs: d.needs || [], paid_marks: [] });
     shownAt = e.at || d.built_at;
     builtAt = d.built_at;
   }
