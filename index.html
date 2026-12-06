@@ -159,6 +159,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-pay { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name sum" "meta btn"; gap: 4px var(--cds-gap-sm); align-items: center; padding: var(--cds-pad-md) var(--pb-pad); }
   .pb-paycard { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--pb-yellow) 8%, var(--color-panel)); }
   .pb-paycard span { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pb-paycard .pb-cardno { display: grid; gap: 1px; min-width: 0; white-space: nowrap; }
+  .pb-paycard .pb-cardno small { font-size: var(--cds-font-size-caption); font-weight: 500; color: var(--color-fg-muted); }
   .pb-pay + .pb-pay { background: linear-gradient(var(--color-border-line) 0 0) 50% 0 / calc(100% - 2 * var(--pb-pad)) 1px no-repeat; }
   .pb-pay.is-done .pb-name, .pb-pay.is-done .pb-sum { color: var(--color-fg-muted); }
   .pb-btn { grid-area: btn; justify-self: end; min-height: 32px; padding: 4px 14px; border: 1px solid var(--color-border-line); border-radius: 999px; background: var(--color-bg); color: var(--color-fg); font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); white-space: nowrap; cursor: pointer; }
@@ -210,7 +212,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   @media (hover: hover) { .pb-hero .pb-tab:not(:disabled):not([aria-selected="true"]):hover { color: var(--pb-cream); background: rgba(255, 246, 220, .08); } }
   .pb-tab small { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgba(255, 246, 220, .12); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px; }
   .pb-plaque { display: inline-block; width: fit-content; max-width: 100%; padding: 2px 9px; border-radius: 6px; background: var(--pb-yellow); color: var(--pb-ink); font-size: var(--cds-font-size-caption); font-weight: 700; line-height: 1.55; letter-spacing: .07em; text-transform: uppercase; }
-  .pb-h2 { align-items: center; }
+  .pb-h2 { align-items: center; flex-wrap: wrap; row-gap: 4px; }
   .pb-h2 > .pb-num { font-weight: 700; }
   .pb-big { font-family: var(--font-anthropic-sans); font-weight: 750; letter-spacing: -.025em; }
   .pb-card > .pb-plaque + .pb-big { margin-top: var(--cds-gap-sm); }
@@ -226,7 +228,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   }
   /* Меню: 5 разделов-плиток на тёмной шапке; на телефоне значок над названием, на широком экране — слева. */
   .pb-icons { position: absolute; width: 0; height: 0; overflow: hidden; }
-  .pb-menu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, .8fr) minmax(0, .8fr); gap: 6px; }
+  .pb-menu { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .95fr); gap: 5px; }
   .pb-mi { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 9px 2px 8px; border: 0; border-radius: 12px; background: rgba(255, 246, 220, .07); color: rgba(255, 246, 220, .86); font: inherit; text-align: center; cursor: pointer; }
   .pb-mi-ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .pb-mi-tx { display: grid; gap: 1px; min-width: 0; }
@@ -269,8 +271,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   /* Раздел «Деньги» */
   .pb-money { display: grid; gap: var(--cds-gap-xl); }
   @container (min-width: 880px) {
-    .pb-money { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "fc cal" "ex cal" "tr tr"; align-items: start; }
-    #m-fc { grid-area: fc; } #m-cal { grid-area: cal; } #m-ex { grid-area: ex; } #m-tr { grid-area: tr; }
+    .pb-money { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "plan plan" "fc ex" "tr tr"; align-items: start; }
+    #m-fc { grid-area: fc; } #m-ex { grid-area: ex; } #m-tr { grid-area: tr; } #m-plan { grid-area: plan; }
   }
   .pb-rows { list-style: none; margin: 0; padding: 0; }
   .pb-rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lb am" "nt nt"; gap: 1px var(--cds-gap-sm); align-items: baseline; padding: var(--cds-pad-sm) var(--pb-pad); }
@@ -288,7 +290,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-sumline b { color: var(--color-fg); font-size: var(--cds-font-size-body); font-weight: 700; }
   .pb-card.is-list > .pb-sumline { margin-top: var(--cds-gap-xs); }
   .pb-trend { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--cds-gap-sm); }
-  .pb-trend > li { display: grid; grid-template-columns: 6.8em minmax(0, 1fr) 5.6em; align-items: center; gap: var(--cds-gap-sm); }
+  .pb-trend > li { display: grid; grid-template-columns: 8.2em minmax(0, 1fr) 5.6em; align-items: center; gap: var(--cds-gap-sm); }
   .pb-trend .nm { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.2; }
   .pb-trend .nm small { display: block; font-size: inherit; opacity: .8; }
   .pb-trend .trk { position: relative; height: 12px; }
@@ -413,7 +415,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   #m-plan .pb-rows { margin-inline: calc(-1 * var(--pb-pad)); }
   #m-plan .pb-sumline { margin: var(--cds-gap-xs) calc(-1 * var(--pb-pad)) 0; }
   .pb-plan .is-sup .lb::after { content: none; }
-  .pb-plan .is-late .nt { color: var(--pb-bad-t); }
+  .pb-plan .is-late .nt, .pb-plan .is-od .nt { color: var(--pb-bad-t); }
+  .pb-plan li.is-done .lb, .pb-plan li.is-done .am { color: var(--color-fg-muted); }
+  .pb-plan.no-dt > li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lb am" "nt am"; }
+  .pb-plan.no-dt li.has-pay > details > summary { grid-template-columns: minmax(0, 1fr) auto 12px; grid-template-areas: "lb am chev" "nt am chev"; }
+  .pb-plan.no-dt .dt { display: none; }
+  .pb-go { margin: var(--cds-gap-xs) var(--pb-pad) 0; }
   .pb-fop { margin-top: var(--cds-gap-md); padding: var(--cds-pad-sm) var(--cds-pad-md) var(--cds-pad-md); border-radius: var(--cds-radius); background: color-mix(in srgb, var(--pb-yellow) 14%, var(--color-panel)); }
   .pb-fop-lb { display: block; margin-bottom: 6px; font-size: var(--cds-font-size-caption); font-weight: 600; }
   .pb-fop-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -422,10 +429,23 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-fop-in:disabled { opacity: .7; }
   .pb-fop-msg { display: block; margin-top: 4px; font-size: var(--cds-font-size-caption); color: var(--pb-bad-t); }
   .pb-fop-msg:empty { display: none; }
+  /* Пояснения свёрнуты под «Как считаю»; длинные списки — «Показать ещё»; пустые блоки не показываю */
+  .pb-how { margin-top: var(--cds-gap-sm); }
+  .pb-card.is-list > .pb-how { padding-inline: var(--pb-pad); }
+  .pb-how > summary { display: inline-flex; align-items: center; gap: 7px; padding: 4px 0; list-style: none; cursor: pointer; font-size: var(--cds-font-size-caption); font-weight: 600; color: var(--color-fg-muted); }
+  .pb-how > summary::-webkit-details-marker { display: none; }
+  .pb-how > summary::after { content: ""; width: 5px; height: 5px; margin-top: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .pb-how[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+  .pb-how > p { margin: 2px 0 0; font-size: var(--cds-font-size-caption); line-height: 1.45; color: var(--color-fg-muted); }
+  .pb-how > p + p { margin-top: 6px; }
+  .pb-rows > li.pb-moreli { display: block; padding-block: 0; }
+  .pb-rows > li.pb-moreli .pb-more { margin-top: 0; }
+  .pb-group .pb-more { margin: 0 0 0 auto; padding: 0; font-weight: 600; }
+  .pb-card.is-empty { display: none !important; }
   @container (min-width: 880px) {
     .pb-today { grid-template-areas: "decide decide" "yday topay" "buyers topay" "month topay" "cash topay" "effects days"; }
     #buyers { grid-area: buyers; } #effects { grid-area: effects; }
-    .pb-money { grid-template-areas: "plan plan" "fc cal" "ex cal" "tr tr"; }
+    .pb-money { grid-template-areas: "plan plan" "fc ex" "tr tr"; }
     #m-plan { grid-area: plan; }
   }
 </style>
@@ -505,8 +525,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       </section>
 
       <section class="pb-card is-list" id="topay">
-        <h2 class="pb-h2"><span class="pb-plaque">Оплатить до <span data-draw="w-end" data-source="totals" data-field="week_end" data-row="0">—</span></span> <span class="pb-num" data-draw="tp-total" data-source="to_pay_total" data-field="total" data-row="0">—</span></h2>
-        <div data-draw="topay" data-source="to_pay paid_marks"></div>
+        <h2 class="pb-h2"><span class="pb-plaque" data-draw="tp-head" data-source="cash_pays totals">Оплатить сегодня</span> <span class="pb-num" data-draw="tp-sum" data-source="cash_pays to_pay_total">—</span></h2>
+        <div data-draw="topay" data-source="cash_pays cash_sum to_pay paid_marks requisites"></div>
         <p class="pb-empty pb-note bad-t" id="unsaved" hidden>Отметка не сохранилась. Нажмите ещё раз.</p>
         
       </section>
@@ -531,9 +551,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       </section>
 
       <section class="pb-card is-list" id="effects">
-        <h2 class="pb-h2"><span class="pb-plaque">Что дали посты и акции</span> <span class="pb-label">покупателей в день</span></h2>
+        <h2 class="pb-h2"><span class="pb-plaque">Посты и акции</span> <span class="pb-label">что дали · покупателей в день</span></h2>
         <ul class="pb-rows pb-cal pb-eff" data-draw="ef-list" data-source="effects"></ul>
-        <p class="pb-empty pb-note">Неделя до и неделя после. Выходные учтены. Посты выходят часто, поэтому неделя после поста включает и следующие посты.</p>
+        <details class="pb-how"><summary>Как считаю</summary><p>Покупатели в день за неделю до и неделю после. Выходные учтены. Посты выходят часто, поэтому неделя после поста включает и следующие посты.</p></details>
       </section>
     </div>
   </section>
@@ -550,8 +570,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <h3 class="pb-h3" data-draw="cf-plan-h" data-source="cash_sum">Когда платить</h3>
         <ul class="pb-rows pb-cal pb-plan" data-draw="cf-plan" data-source="cash_pays cash_sum requisites"></ul>
         <p class="pb-sumline" data-draw="cf-after" data-source="cash_sum" hidden></p>
-        <p class="pb-line2" data-draw="cf-basis" data-source="cash_sum cash_start"></p>
         <p class="pb-line2" data-draw="cf-nodate" data-source="cash_sum"></p>
+        <details class="pb-how"><summary>Как считаю</summary><p data-draw="cf-basis" data-source="cash_sum cash_start"></p></details>
       </section>
 
       <section class="pb-card" id="m-fc">
@@ -561,13 +581,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <p class="pb-line2">Сейчас <b class="pb-num" data-draw="mn-avg" data-source="money_now" data-field="avg" data-row="0">—</b> в день, чтобы быть в ноль — <b class="pb-num" data-draw="mn-be" data-source="money_now" data-field="be_day" data-row="0">—</b>.</p>
         <p class="pb-line2" data-when-short>Не хватает <b class="pb-num bad-t" data-draw="mn-gap" data-source="money_now" data-field="gap_day" data-row="0">—</b> в день.</p>
         <p class="pb-line2" data-when-over hidden>Сверх нуля <b class="pb-num ok-t" data-draw="mn-gap2" data-source="money_now" data-field="gap_day" data-row="0">—</b> в день.</p>
-        <p class="pb-line2">Считаю так: закупка ≈ <b class="pb-num" data-draw="mn-cogs" data-source="money_now" data-field="cogs_pct" data-row="0">—</b> выручки, расходы — в списке «Расходы в месяц».</p>
-      </section>
-
-      <section class="pb-card is-list" id="m-cal">
-        <h2 class="pb-h2"><span class="pb-plaque">Платежи по датам</span></h2>
-        <ul class="pb-rows pb-cal" data-draw="pc-list" data-source="pay_cal requisites"></ul>
-        <p class="pb-sumline"><span>За 30 дней, до <span data-draw="pc-until" data-source="pay_total" data-field="until" data-row="0">—</span></span><b class="pb-num" data-draw="pc-total" data-source="pay_total" data-field="total" data-row="0">—</b></p>
+        <details class="pb-how"><summary>Как считаю</summary><p>Закупка ≈ <b class="pb-num" data-draw="mn-cogs" data-source="money_now" data-field="cogs_pct" data-row="0">—</b> выручки, расходы — в списке «Расходы в месяц».</p></details>
       </section>
 
       <section class="pb-card is-list" id="m-ex">
@@ -577,7 +591,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       </section>
 
       <section class="pb-card" id="m-tr">
-        <h2 class="pb-h2"><span class="pb-plaque">Выручка в день по месяцам</span> <span class="pb-label">пунктир — сколько нужно, чтобы быть в ноль</span></h2>
+        <h2 class="pb-h2"><span class="pb-plaque">Выручка по месяцам</span> <span class="pb-label">в день · пунктир — нужно, чтобы быть в ноль</span></h2>
         <ul class="pb-trend" data-draw="mt-list" data-source="month_trend money_now"></ul>
       </section>
     </div>
@@ -589,11 +603,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <div class="pb-plaque">К выплате продавцам</div>
         <div class="pb-big pb-num dash-skeleton" data-draw="pp-total" data-source="people_total" data-field="total" data-row="0">—</div>
         <div class="pb-sellers" data-draw="pp-list" data-source="people_pay people"></div>
-        <p class="pb-line2" data-draw="pp-rule" data-source="people"></p>
+        <details class="pb-how"><summary>Как считаю</summary><p data-draw="pp-rule" data-source="people"></p><p>«Выплатил» — я запишу выплату, и расчёт начнётся со следующей смены. «Скопировать расчёт» — текст по-украински, чтобы переслать продавцу.</p></details>
       </section>
 
       <section class="pb-card is-list" id="p-shifts">
-        <h2 class="pb-h2"><span class="pb-plaque">Смены</span> <span class="pb-label">подряд у одного продавца · нажми — по дням</span></h2>
+        <h2 class="pb-h2"><span class="pb-plaque">Смены</span> <span class="pb-label">нажми — по дням</span></h2>
         <ul class="pb-rows pb-shifts pb-blocks" data-draw="pb-list" data-source="people_blocks people_shifts"></ul>
       </section>
 
@@ -614,7 +628,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       <section class="pb-card is-list" id="b-taps">
         <h2 class="pb-h2"><span class="pb-plaque">Пиво</span> <span class="pb-label">сначала на кранах · по ходовости</span></h2>
         <ul class="pb-rows pb-beer" data-draw="bl-list" data-source="beer_list"></ul>
-        <p class="pb-note">Учёт идёт сам: продавцы пишут в группу «закінчився…», «підключив…», «мало лишилось» — бот записывает. Привозы — по накладным. «≈ дней» — оценка по скорости продаж.</p>
+        <details class="pb-how"><summary>Как ведётся учёт</summary><p>Продавцы пишут в группу «закінчився…», «підключив…», «мало лишилось» — бот записывает сам. Привозы — по накладным. «Хватит ≈ дней» — оценка по скорости продаж вместе с запасными кегами.</p></details>
       </section>
       <section class="pb-card is-list" id="b-log">
         <h2 class="pb-h2"><span class="pb-plaque">Что было</span> <span class="pb-label">последние записи</span></h2>
@@ -904,6 +918,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (o.status === 'error') return failed(box);
       box.replaceChildren();
       if (o.status !== 'ok') return;
+      const oc = box.closest('.pb-card');
+      if (oc) oc.classList.toggle('is-empty', !o.data.length);
       if (!o.data.length) { box.append(el('p', 'pb-empty', 'Сейчас ничего не заказано.')); return; }
       o.data.forEach((x, i) => {
         const det = el('details', 'pb-row');
@@ -956,11 +972,19 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const owes = r.debt > 0 || r.ask > 0;
         if (!owes && !sep) {
           sep = true;
+          const nOk = s.data.filter((x) => !(x.debt > 0 || x.ask > 0)).length;
           const h = el('h3', 'pb-group pb-sep');
-          h.append(el('i', 'pb-dot ok-bg'), document.createTextNode('Без долга'));
+          h.append(el('i', 'pb-dot ok-bg'), document.createTextNode('Без долга · ' + nOk));
+          if (!showAll.has('__nodebt')) {
+            const b = el('button', 'pb-more', 'показать');
+            b.type = 'button';
+            b.addEventListener('click', () => { showAll.add('__nodebt'); box.querySelectorAll('.pb-sup.is-nodebt').forEach((n) => { n.hidden = false; }); b.remove(); });
+            h.append(b);
+          }
           box.append(h);
         }
-        const det = el('details', 'pb-row pb-sup');
+        const det = el('details', 'pb-row pb-sup' + (owes ? '' : ' is-nodebt'));
+        if (!owes && !showAll.has('__nodebt')) det.hidden = true;
         const sm = el('summary');
         let sum;
         if (r.debt > 0) sum = mark(el('span', 'pb-sum pb-num', rub(r.debt)), 'by_supplier', 'debt', i);
@@ -1640,6 +1664,21 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const unskel = (node, id) => { if (dash.data(id).status !== 'loading') node.classList.remove('dash-skeleton'); };
     const big = (node, v) => node.replaceChildren(document.createTextNode(nf.format(v)), el('small', null, '₴'));
     const failedText = (id) => (dash.data(id).status === 'error' ? 'не загрузилось' : '—');
+    // Длинный список: первые n строк, остальное — кнопкой «Показать ещё N»; раскрытый список помню до перезагрузки.
+    const openLists = new Set();
+    const clampList = (ul, n) => {
+      const key = ul.dataset.draw || '';
+      const rows = Array.from(ul.children).filter((li) => !li.classList.contains('pb-empty'));
+      if (openLists.has(key) || rows.length <= n + 1) return;
+      const rest = rows.slice(n);
+      rest.forEach((li) => { li.hidden = true; });
+      const li = el('li', 'pb-moreli');
+      const b = el('button', 'pb-more', 'Показать ещё ' + rest.length);
+      b.type = 'button';
+      b.addEventListener('click', () => { openLists.add(key); rest.forEach((x) => { x.hidden = false; }); li.remove(); });
+      li.append(b);
+      ul.append(li);
+    };
     const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
 
     dash.draw('y-when', (n) => {
@@ -1679,11 +1718,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       document.querySelectorAll('[data-when-noplan]').forEach((n) => { n.hidden = has; });
     });
 
-    dash.draw('w-end', (n) => { const t = first('totals'); n.textContent = t ? dWords(t.week_end) : '—'; });
-    dash.draw('tp-total', (n) => { const t = first('to_pay_total'); n.textContent = t && t.total > 0 ? rub(t.total) : ''; });
 
     const busy = new Set();
     const showUnsaved = (bad) => { document.querySelectorAll('#unsaved').forEach((p) => { p.hidden = !bad; }); };
+    const justPaid = new Set();  // отметил «Оплатил» на этой странице — до обновления данных показываю строку как оплаченную
     async function setPaid(x, on) {
       try {
         const db = await claude.use('db');
@@ -1776,7 +1814,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const ok = await setPaid({ id: inv.id, supplier: inv.supplier, number: inv.number, amount: inv.amount }, true);
         b.textContent = ok ? 'Отмечено ✓' : 'Не сохранилось — ещё раз';
         b.disabled = ok;
+        if (ok) justPaid.add(inv.id);
         dash.draw('topay');
+        dash.draw('tp-sum');
       });
       return b;
     }
@@ -1857,7 +1897,80 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     }
 
     const openPay = new Set();
+    // Строка плана платежей — в «Деньги → Как платить» и в «Сегодня → Оплатить сегодня»: нажать — реквизиты и «Оплатил».
+    const planRow = (x, i, s, pfx) => {
+      const dS = (iso) => { const [y, m, d] = iso.split('-'); return d + '.' + m + (y !== year() ? '.' + y.slice(2) : ''); };
+      const after = x.plan == null;
+      const done = justPaid.has(x.id);
+      const li = el('li', (after ? 'is-late ' : x.overdue ? 'is-od ' : '') + (done ? 'is-done ' : '') + (x.kind === 'supplier' ? 'is-sup' : 'is-fix'));
+      const dt = after ? 'после ' + (s ? dS(s.d_end) : '') : diff(x.plan) === 0 ? 'сегодня' : dS(x.plan);
+      let tag;
+      if (x.kind !== 'supplier') tag = x.note;
+      else if (after) tag = (x.overdue ? 'просрочено с ' : 'срок ') + dS(x.due) + ', до ' + (s ? dS(s.d_end) : '') + ' не помещается';
+      else if (x.overdue) tag = 'просрочено с ' + dS(x.due);
+      else if (x.late > 0) tag = 'срок ' + dS(x.due) + ', на ' + x.late + ' ' + dayWord(x.late) + ' позже';
+      else tag = 'в срок';
+      const nt = done ? el('span', 'nt ok-t', 'отмечено: оплатил') : el('span', 'nt', [x.kind === 'supplier' ? x.note : '', tag].filter(Boolean).join(' · '));
+      const kop = !x.approx && x.exact != null && !Number.isInteger(x.exact);
+      const amount = kop ? mark(el('span', 'am pb-num', rubX(x.exact)), 'cash_pays', 'exact', i) : mark(el('span', 'am pb-num', (x.approx ? '≈' : '') + rub(x.amount)), 'cash_pays', 'amount', i);
+      const parts = [el('span', 'dt', dt), el('span', 'lb', x.label), nt, amount];
+      const who = x.kind === 'supplier' ? x.supplier_id : x.payee;
+      if (who && reqFor(who)) {
+        li.classList.add('has-pay');
+        const det = el('details');
+        const sm = el('summary');
+        sm.append(...parts, el('i', 'pb-chev'));
+        const inv = x.kind === 'supplier'
+          ? { id: x.id, supplier_id: x.supplier_id, supplier: x.label, number: x.number, date: x.inv_date, amount: x.amount, exact: x.exact, marked: done }
+          : { id: x.id, payee: x.payee, supplier: x.label, amount: x.amount, exact: x.exact, approx: x.approx, amount_note: x.amount_note, purpose: x.purpose, marked: done };
+        det.append(sm, payBox(inv));
+        const key = pfx + inv.id;
+        det.open = openPay.has(key);
+        det.addEventListener('toggle', () => { if (det.open) openPay.add(key); else openPay.delete(key); });
+        li.append(det);
+      } else {
+        li.append(...parts);
+      }
+      return li;
+    };
+    // «Оплатить сегодня» — то, что по плану «Деньги → Как платить» платить сегодня. Плана нет — как раньше: просрочено и срок на неделе.
+    const planOk = () => { const d = dash.data('cash_pays'); return d.status === 'ok' && d.data.length > 0; };
+    const payNow = () => { const d = dash.data('cash_pays'); return d.status === 'ok' ? d.data.filter((x) => x.plan && diff(x.plan) <= 0) : []; };
+    dash.draw('tp-head', (n) => { const t = first('totals'); n.textContent = planOk() || !t ? 'Оплатить сегодня' : 'Оплатить до ' + dWords(t.week_end); });
+    dash.draw('tp-sum', (n) => {
+      if (planOk()) {
+        const p = payNow().filter((x) => !justPaid.has(x.id));
+        n.textContent = p.length ? (p.some((x) => x.approx) ? '≈' : '') + rub(p.reduce((a, x) => a + (x.amount || 0), 0)) : '';
+        return;
+      }
+      const t = first('to_pay_total');
+      n.textContent = t && t.total > 0 ? rub(t.total) : '';
+    });
     dash.draw('topay', (box) => {
+      const c = dash.data('cash_pays');
+      if (c.status === 'loading') return;
+      if (planOk()) {
+        const s = first('cash_sum');
+        box.replaceChildren();
+        const now = payNow();
+        if (now.length) {
+          const ul = el('ul', 'pb-rows pb-cal pb-plan no-dt');
+          now.forEach((x) => ul.append(planRow(x, c.data.indexOf(x), s, 'today:')));
+          box.append(ul);
+        } else {
+          const nx = c.data.find((x) => x.plan);
+          box.append(el('p', 'pb-empty', 'Сегодня по плану платить ничего не нужно.' + (nx ? ' Следующий платёж — ' + dWords(nx.plan) + ': ' + nx.label + ', ' + (nx.approx ? '≈' : '') + rub(nx.amount) + '.' : '')));
+        }
+        const go = el('button', 'pb-more pb-go', 'Весь план до ' + (s ? dWords(s.d_end) : '…') + ' — в «Деньгах»');
+        go.type = 'button';
+        go.addEventListener('click', () => {
+          openScreen('money');
+          const m = document.getElementById('m-plan');
+          if (m) setTimeout(() => m.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+        });
+        box.append(go);
+        return;
+      }
       const t = dash.data('to_pay');
       if (t.status === 'error') { box.replaceChildren(el('p', 'pb-empty', 'Не загрузилось — обновите страницу.')); return; }
       if (t.status !== 'ok') return;
@@ -2050,40 +2163,6 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       document.querySelectorAll('[data-when-over]').forEach((n) => { n.hidden = !over; });
     });
 
-    dash.draw('pc-list', (ul) => {
-      const d = dash.data('pay_cal');
-      if (d.status === 'error') { ul.replaceChildren(el('li', 'pb-empty', 'Не загрузилось — обновите страницу.')); return; }
-      if (d.status !== 'ok') return;
-      ul.replaceChildren();
-      if (!d.data.length) { ul.append(el('li', 'pb-empty', 'Платежей впереди нет.')); return; }
-      d.data.forEach((x, i) => {
-        const li = el('li', (x.overdue ? 'is-late ' : '') + (x.kind === 'supplier' ? 'is-sup' : ''));
-        const dt = x.overdue ? 'просрочено' : x.date ? dShort(x.date) : 'без даты';
-        const kop = !x.approx && x.exact != null && !Number.isInteger(x.exact);
-        const amount = x.amount == null ? el('span', 'am muted-t', 'по письму') : kop ? mark(el('span', 'am pb-num', rubX(x.exact)), 'pay_cal', 'exact', i) : mark(el('span', 'am pb-num', (x.approx ? '≈' : '') + rub(x.amount)), 'pay_cal', 'amount', i);
-        const parts = [el('span', 'dt', dt), el('span', 'lb', x.label), el('span', 'nt', x.note || ''), amount];
-        const who = x.kind === 'supplier' ? x.supplier_id : x.payee;
-        if (who && reqFor(who)) {
-          li.classList.add('has-pay');
-          const det = el('details');
-          const sm = el('summary');
-          sm.append(...parts, el('i', 'pb-chev'));
-          const inv = x.kind === 'supplier'
-            ? { id: x.id, supplier_id: x.supplier_id, supplier: x.label, number: x.number, date: x.inv_date, amount: x.amount, exact: x.exact, marked: false }
-            : { id: x.id || 'cal-' + (x.date || '') + '-' + x.label, payee: x.payee, supplier: x.label, amount: x.amount, exact: x.exact, approx: x.approx, amount_note: x.amount_note, purpose: x.purpose, marked: false };
-          det.append(sm, payBox(inv));
-          const key = 'cal:' + inv.id;
-          det.open = openPay.has(key);
-          det.addEventListener('toggle', () => { if (det.open) openPay.add(key); else openPay.delete(key); });
-          li.append(det);
-        } else {
-          li.append(...parts);
-        }
-        ul.append(li);
-      });
-    });
-    dash.draw('pc-until', (n) => { const t = first('pay_total'); n.textContent = t ? dWords(t.until) : '—'; });
-    dash.draw('pc-total', (n) => { const t = first('pay_total'); n.textContent = t ? '≈' + rub(t.total) : '—'; });
 
     dash.draw('ex-list', (ul) => {
       const d = dash.data('expense_list');
@@ -2095,6 +2174,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         li.append(el('span', 'lb', x.label), mark(el('span', 'am pb-num', rub(x.amount)), 'expense_list', 'amount', i), el('span', 'nt', x.note));
         ul.append(li);
       });
+      clampList(ul, 6);
     });
     dash.draw('ex-total', (n) => { const t = first('expense_total'); n.textContent = t ? rub(t.without_goods) : '—'; });
 
@@ -2123,7 +2203,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     dash.draw('st-money', (n) => {
       const s = first('cash_sum');
       if (!s) { n.textContent = '—'; return; }
-      n.textContent = s.need_own > 0 ? '−' + Math.max(1, Math.round(s.need_own / 1000)) + NB + 'тыс' : 'хватает';
+      n.textContent = s.need_own > 0 ? 'не хватает ' + Math.max(1, Math.round(s.need_own / 1000)) + NB + 'тыс' : 'хватает';
     });
     dash.draw('dot-money', (n) => {
       const s = first('cash_sum'), d = dash.data('pay_cal');
@@ -2141,7 +2221,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (!t) { n.textContent = failedText('people_total'); return; }
       big(n, Math.round(t.total));
     });
-    dash.draw('pp-rule', (n) => { const r = ppl('rule')[0]; n.textContent = r && r.text ? 'Как считаю: ' + r.text + '.' : ''; });
+    dash.draw('pp-rule', (n) => { const r = ppl('rule')[0]; n.textContent = r && r.text ? r.text.charAt(0).toUpperCase() + r.text.slice(1) + '.' : ''; });
     const MGu = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
     const prU = new Intl.PluralRules('uk');
     const dUk = (iso) => { const [, m, d] = iso.split('-'); return Number(d) + ' ' + MGu[Number(m) - 1]; };
@@ -2198,8 +2278,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const cardNo = String(srow.card || '').replace(/\D/g, '');
         if (cardNo.length >= 12) {
           const cr = el('div', 'pb-paycard');
-          cr.append(el('span', null, '💳 ' + (srow.card_bank || 'карта') + ' · ' + cardNo.slice(0, 4) + ' •••• •••• ' + cardNo.slice(-4)));
-          const cc = el('button', 'pb-act pb-act-ghost', 'Скопировать карту');
+          const cn = el('span', 'pb-cardno');
+          cn.append(el('small', null, '💳 ' + (srow.card_bank || 'карта')), document.createTextNode(cardNo.slice(0, 4) + ' •••• •••• ' + cardNo.slice(-4)));
+          cr.append(cn);
+          const cc = el('button', 'pb-act pb-act-ghost', 'Скопировать');
           cc.type = 'button';
           cc.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); copyText(cc, cardNo); });
           cr.append(cc); w.append(cr);
@@ -2214,7 +2296,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           acts.append(actButton({ cls: 'pb-paid', label: 'Выплатил ' + rubX(s.to_pay), confirm: 'Точно выплатил ' + rubX(s.to_pay) + '? Нажми ещё раз',
             payload: 'sal_' + safeId(s.id) + '_' + String(s.last).replace(/-/g, ''),
             db: { path: 'data/shop/payouts/s' + fnv(s.id + ':' + s.last), doc: { seller: s.id, until: s.last, amount: s.to_pay } } }), cb);
-          w.append(acts, el('p', 'pb-pnote', '«Выплатил» — я запишу выплату, и расчёт начнётся со следующей смены. «Скопировать расчёт» — текст по-украински, чтобы переслать продавцу.'));
+          w.append(acts);
         }
         box.append(w);
       });
@@ -2277,12 +2359,15 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         li.append(el('span', 'lb', x.seller + ' · ' + dWords(x.date)), mark(el('span', 'am pb-num', rubX(x.amount)), 'people_payouts', 'amount', i), el('span', 'nt', (x.period ? 'за ' + x.period : '') + (x.note ? ' · ' + x.note : '')));
         ul.append(li);
       });
+      clampList(ul, 3);
     });
     dash.draw('hr-list', (ul) => {
       if (errLi(ul, 'people')) return;
       if (dash.data('people').status !== 'ok') return;
       ul.replaceChildren();
       const items = ppl('hiring').filter((x) => !x.date || x.date >= todayISO()).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const hc = ul.closest('.pb-card');
+      if (hc) hc.classList.toggle('is-empty', !items.length);
       if (!items.length) { ul.append(el('li', 'pb-empty', 'Стажировок и собеседований не запланировано.')); return; }
       items.forEach((x) => {
         const li = el('li');
@@ -2294,8 +2379,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     dash.draw('st-people', (n) => {
       const t = first('people_total');
       if (!t) { n.textContent = '—'; return; }
-      n.replaceChildren(document.createTextNode(t.total > 0 ? rub(Math.round(t.total)) : 'всё выплачено'));
-      if (t.total > 0) n.append(el('span', 'pb-mi-x', ' к выплате'));
+      n.textContent = t.total > 0 ? 'к выплате ' + rub(Math.round(t.total)) : 'всё выплачено';
     });
     dash.draw('dot-people', (n) => { n.classList.toggle('on', ppl('shift_note').length > 0); });
     const BEER_T = { finished: 'закончилось', connected: 'подключили', low: 'мало', sour: 'скисло', delivered: 'привоз' };
@@ -2338,13 +2422,14 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         li.append(el('span', 'lb', x.beer + ' — ' + (BEER_T[x.type] || x.type)), el('span', 'am', ddmm(x.date)), el('span', 'nt', x.text));
         ul.append(li);
       });
+      clampList(ul, 5);
     });
     dash.draw('st-beer', (n) => {
       const d = dash.data('beer_list');
       if (d.status !== 'ok') return;
-      const low = d.data.filter((b) => b.status === 'low').map((b) => b.name.split(' (')[0]);
-      const out = d.data.filter((b) => b.status === 'out' && !b.decision).length;
-      n.textContent = low.length ? 'заказать: ' + low.join(', ') : out ? out + ' ' + (out === 1 ? 'сорт закончился' : out < 5 ? 'сорта закончились' : 'сортов закончились') : 'всё на кране';
+      const low = d.data.filter((b) => b.status === 'low').length;
+      const on = d.data.filter((b) => b.on_tap).length;
+      n.textContent = low ? 'заказать ' + low : on ? on + NB + 'на кранах' : 'нет записей';
     });
     dash.draw('dot-beer', (n) => {
       const d = dash.data('beer_list');
@@ -2477,6 +2562,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         li.append(el('span', 'dt', dShort(x.date)), el('span', 'lb', x.label), el('span', 'nt', nt), am);
         ul.append(li);
       });
+      clampList(ul, 3);
     });
 
     // Деньги на 14 дней: сколько не хватает, по дням, когда кому платить.
@@ -2599,39 +2685,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const s = first('cash_sum');
       ul.replaceChildren();
       if (!d.data.length) { ul.append(el('li', 'pb-empty', 'Платежей на 14 дней нет.')); return; }
-      d.data.forEach((x, i) => {
-        const after = x.plan == null;
-        const li = el('li', (after ? 'is-late ' : '') + (x.kind === 'supplier' ? 'is-sup' : 'is-fix'));
-        const dt = after ? 'после ' + (s ? dShort(s.d_end) : '') : diff(x.plan) === 0 ? 'сегодня' : dShort(x.plan);
-        let tag;
-        if (x.kind !== 'supplier') tag = x.note;
-        else if (after) tag = (x.overdue ? 'просрочено с ' : 'срок ') + dShort(x.due) + ', до ' + (s ? dShort(s.d_end) : '') + ' не помещается';
-        else if (x.overdue) tag = 'просрочено с ' + dShort(x.due);
-        else if (x.late > 0) tag = 'срок ' + dShort(x.due) + ', на ' + x.late + ' ' + dayWord(x.late) + ' позже';
-        else tag = 'в срок';
-        const nt = el('span', 'nt', [x.kind === 'supplier' ? x.note : '', tag].filter(Boolean).join(' · '));
-        const kop = !x.approx && x.exact != null && !Number.isInteger(x.exact);
-        const amount = kop ? mark(el('span', 'am pb-num', rubX(x.exact)), 'cash_pays', 'exact', i) : mark(el('span', 'am pb-num', (x.approx ? '≈' : '') + rub(x.amount)), 'cash_pays', 'amount', i);
-        const parts = [el('span', 'dt', dt), el('span', 'lb', x.label), nt, amount];
-        const who = x.kind === 'supplier' ? x.supplier_id : x.payee;
-        if (who && reqFor(who)) {
-          li.classList.add('has-pay');
-          const det = el('details');
-          const sm = el('summary');
-          sm.append(...parts, el('i', 'pb-chev'));
-          const inv = x.kind === 'supplier'
-            ? { id: x.id, supplier_id: x.supplier_id, supplier: x.label, number: x.number, date: x.inv_date, amount: x.amount, exact: x.exact, marked: false }
-            : { id: x.id, payee: x.payee, supplier: x.label, amount: x.amount, exact: x.exact, approx: x.approx, amount_note: x.amount_note, purpose: x.purpose, marked: false };
-          det.append(sm, payBox(inv));
-          const key = 'plan:' + inv.id;
-          det.open = openPay.has(key);
-          det.addEventListener('toggle', () => { if (det.open) openPay.add(key); else openPay.delete(key); });
-          li.append(det);
-        } else {
-          li.append(...parts);
-        }
-        ul.append(li);
-      });
+      d.data.forEach((x, i) => ul.append(planRow(x, i, s, 'plan:')));
     });
     dash.draw('cf-after', (n) => {
       const s = first('cash_sum');
@@ -2644,7 +2698,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     dash.draw('cf-basis', (n) => {
       const s = first('cash_sum'), c = first('cash_start');
       if (!s || !c) { n.textContent = ''; return; }
-      n.textContent = 'Считаю так: в кассе ' + rub(c.cash_free) + (c.razmen ? ' (' + rub(c.cash) + ' по пересчёту ' + dShort(c.cash_date) + ' без ' + rub(c.razmen) + ' размена)' : '')
+      n.textContent = 'В кассе ' + rub(c.cash_free) + (c.razmen ? ' (' + rub(c.cash) + ' по пересчёту ' + dShort(c.cash_date) + ' без ' + rub(c.razmen) + ' размена)' : '')
         + ' + на ФОП ' + (c.fop_known ? rub(c.fop) : '— не знаю') + '. Выручка ≈' + rub(s.rev_total) + ' за 14 дней — как в последние 4 недели по дням недели; из неё продавцам и банку ≈' + rub(s.costs_total)
         + '. Новые заказы товара — сверх этого.';
     });
