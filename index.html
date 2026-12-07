@@ -451,9 +451,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-need-money { margin: var(--cds-gap-md) var(--pb-pad) 0; padding-top: var(--cds-gap-sm); border-top: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); line-height: 1.4; color: var(--color-fg-muted); }
   .pb-need-money.bad-t { color: var(--pb-bad-t); }
   .pb-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--cds-gap-md); margin-top: var(--cds-gap-sm); }
+  #cash > .pb-two { margin-top: var(--cds-gap-md); padding-top: var(--cds-gap-md); border-top: 1px solid var(--color-border-line); }
   .pb-two > div { display: grid; gap: 3px; align-content: start; min-width: 0; }
   .pb-two-l { font-size: var(--cds-font-size-caption); font-weight: 600; color: var(--color-fg-muted); }
-  .pb-two-v { font-size: 30px; font-weight: 750; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pb-two-v { font-size: 24px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .pb-two-v small { margin-left: 2px; font-size: .55em; font-weight: 600; color: var(--color-fg-muted); }
   .pb-two-n { font-size: var(--cds-font-size-caption); line-height: 1.35; color: var(--color-fg-muted); }
   @container (min-width: 880px) {
@@ -570,6 +571,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     <div class="pb-money">
       <section class="pb-card" id="cash">
         <div class="pb-plaque">Деньги сейчас</div>
+        <div class="pb-big pb-num dash-skeleton" data-draw="c-total" data-source="cash_start" data-field="total" data-row="0">—</div>
+        <p class="pb-line2">всего: касса + ФОП</p>
         <div class="pb-two">
           <div><span class="pb-two-l">Наличные в кассе</span><b class="pb-two-v pb-num dash-skeleton" data-draw="c-sum" data-source="cash" data-field="cash" data-row="0">—</b><span class="pb-two-n">пересчёт вечером <span data-draw="c-date" data-source="cash" data-field="date" data-row="0">—</span></span></div>
           <div><span class="pb-two-l">На ФОП</span><b class="pb-two-v pb-num" data-draw="c-fop" data-source="cash_start">—</b><span class="pb-two-n" data-draw="c-fop-n" data-source="cash_start"></span></div>
@@ -772,7 +775,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const days = x.due ? Math.round((Date.parse(x.due + 'T00:00:00Z') - t0) / 86400000) : null;
         const group = ask ? 'ask' : days == null ? 'nodue' : days < 0 ? 'overdue' : days <= 7 ? 'soon' : 'later';
         rows.push({ id: x.id, group, supplier: x.supplier, supplier_id: x.supplier_id, number: x.number, date: x.date,
-          amount: Math.round(owed), exact: Math.round(owed * 100) / 100, due: x.due, due_text: x.due_text, days, contents: x.contents });
+          amount: Math.round(owed), exact: Math.round(owed * 100) / 100, due: x.due, due_text: x.due_text, days, contents: x.contents, must: !!x.must });
       }
       return rows.sort((a, b) => order[a.group] - order[b.group] || (a.due || '9999').localeCompare(b.due || '9999') || b.amount - a.amount);
     },
@@ -1541,7 +1544,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('cash_start', {
     title: 'Деньги сейчас',
-    description: 'С чего начинается план денег: наличные в кассе по последнему вечернему пересчёту минус размен (его не тратим) плюс остаток на ФОП. Остаток на ФОП считаю сам: последний остаток, который прислал Игорь (список «Деньги на ФОП», с датой и временем), плюс оплаты картой за каждый день после него — карта дня = виторг минус наличные продажи по «Зведеному звіту»; на ФОП (monobank) она приходит на следующее утро к 07:00, банк берёт 1,3% — плюс известные платежи с ФОП и поступления на ФОП после остатка (строки fop_move), минус выплаты продавцам после остатка — Игорь платит зарплату с ФОП (выплата наличными помечена src: cash; время выплаты не записано — считаю 21:00). Переводы Игоря с ФОП на свои карты я не вижу, поэтому такой остаток — «≈». Первый день плана — день после последнего пересчёта, но не раньше сегодняшнего; план — 14 дней.',
+    description: 'С чего начинается план денег: наличные в кассе по последнему вечернему пересчёту минус размен (его не тратим) плюс остаток на ФОП. Остаток на ФОП считаю сам: последний остаток, который прислал Игорь (список «Деньги на ФОП», с датой и временем), плюс оплаты картой за каждый день после него — карта дня = виторг минус наличные продажи по «Зведеному звіту»; на ФОП (monobank) она приходит на следующее утро к 07:00, банк берёт 1,3% — плюс известные платежи с ФОП и поступления на ФОП после остатка (строки fop_move), минус выплаты продавцам после остатка — Игорь платит зарплату с ФОП (выплата наличными помечена src: cash; время выплаты не записано — считаю 21:00). Переводы Игоря с ФОП на свои карты я не вижу, поэтому такой остаток — «≈». Всего (total) = вся касса вместе с разменом + остаток на ФОП. Первый день плана — день после последнего пересчёта, но не раньше сегодняшнего; план — 14 дней.',
     inputs: ['days', 'balance', 'people'],
     fn: (days, balance, people) => {
       const n = new Date();
@@ -1574,7 +1577,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       return [{ d0, d_end: add(d0, 13), cash: Math.round(cash), cash_date: c ? c.date : null, razmen, cash_free: Math.round(free),
         fop: f ? Math.round(fop) : null, fop_date: f ? f.date : null, fop_time: f ? f.time || null : null, fop_base: f ? Math.round(Number(f.amount)) : null,
         fop_card: Math.round(card), fop_card_days: cardDays, fop_moves: Math.round(moves), fop_pay: Math.round(pay), fop_est: cardDays > 0 || Math.round(moves) !== 0 || pay > 0,
-        fop_known: !!f, start: Math.round(free + (f ? fop : 0)) }];
+        fop_known: !!f, total: c && f ? Math.round(cash) + Math.round(fop) : null, start: Math.round(free + (f ? fop : 0)) }];
     },
   });
 
@@ -1607,7 +1610,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('cash_pays', {
     title: 'Платежи на 14 дней: когда платить',
-    description: 'Все платежи на 14 дней плана. Обязательные — в свой день: зарплата, которую продавцы уже заработали (из «К выплате продавцам», в первый день), регулярные платежи (налоги, роялти, счета; роялти без суммы — ≈ процент роялти от выручки прошлого месяца: средняя в день × дни месяца). Накладные со сроком до конца плана (просроченные — в первый день); отмеченные «Оплатил» и без срока не входят. Деньги утром = деньги сейчас + чистая выручка прошлых дней плана. «Когда платить»: накладные по очереди сроков (раньше срок — раньше очередь) ставлю в самый ранний день не раньше срока, когда после оплаты ни в один следующий день денег не станет меньше нуля; не помещается до конца плана — «после».',
+    description: 'Все платежи на 14 дней плана. Обязательные — в свой день: зарплата, которую продавцы уже заработали (из «К выплате продавцам», в первый день), регулярные платежи (налоги, роялти, счета; роялти без суммы — ≈ процент роялти от выручки прошлого месяца: средняя в день × дни месяца), накладные, которые договорились отдать при привозе. Накладные со сроком до конца плана (просроченные — в первый день); отмеченные «Оплатил» и без срока не входят. Деньги утром = деньги сейчас + чистая выручка прошлых дней плана. «Когда платить»: накладные по очереди сроков (раньше срок — раньше очередь) ставлю в самый ранний день не раньше срока, когда после оплаты ни в один следующий день денег не станет меньше нуля; не помещается до конца плана — «после».',
     inputs: ['calendar', 'unpaid', 'people_pay', 'paid_marks', 'cash_start', 'rev_fc', 'days', 'expenses'],
     fn: (calendar, unpaid, people_pay, paid_marks, cs, fc, days, expenses) => {
       const s = cs && cs[0];
@@ -1643,7 +1646,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (u.group === 'ask' || u.group === 'nodue' || !u.due || marked.has(u.id)) continue;
         const i = idx(u.due);
         if (i >= N) continue;
-        pays.push({ id: u.id, kind: 'supplier', fixed: false, label: u.supplier, note: /\d/.test(u.number || '') ? '№ ' + u.number : 'от ' + u.date, amount: u.amount, exact: u.exact, approx: false, due: u.due, i: Math.max(0, i), supplier_id: u.supplier_id, number: u.number, inv_date: u.date, overdue: u.group === 'overdue' });
+        pays.push({ id: u.id, kind: 'supplier', fixed: !!u.must, must: !!u.must, label: u.supplier, note: /\d/.test(u.number || '') ? '№ ' + u.number : 'от ' + u.date.slice(8, 10) + '.' + u.date.slice(5, 7), amount: u.amount, exact: u.exact, approx: false, due: u.due, i: Math.max(0, i), supplier_id: u.supplier_id, number: u.number, inv_date: u.date, overdue: u.group === 'overdue' });
       }
       const avail = [];
       let acc = s.start;
@@ -1656,7 +1659,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         for (let i = p.i; i < N; i++) if (fits(i, p.amount)) { p.plan_i = i; sched[i] += p.amount; break; }
       });
       return pays.map((p) => ({ id: p.id, kind: p.kind, fixed: p.fixed, label: p.label, note: p.note, amount: p.amount, exact: p.exact, approx: p.approx, due: p.due, i: p.i,
-        plan: p.plan_i == null ? null : add(s.d0, p.plan_i), plan_i: p.plan_i, late: p.plan_i == null ? null : p.plan_i - p.i, overdue: !!p.overdue,
+        plan: p.plan_i == null ? null : add(s.d0, p.plan_i), plan_i: p.plan_i, late: p.plan_i == null ? null : p.plan_i - p.i, overdue: !!p.overdue, must: !!p.must,
         payee: p.payee || null, supplier_id: p.supplier_id || null, number: p.number || null, inv_date: p.inv_date || null, amount_note: p.amount_note || null, purpose: p.purpose || null }))
         .sort((a, b) => (a.plan_i == null) - (b.plan_i == null) || (a.plan_i - b.plan_i) || a.due.localeCompare(b.due) || b.amount - a.amount);
     },
@@ -2006,6 +2009,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (x.kind !== 'supplier') tag = x.note;
       else if (after) tag = (x.overdue ? 'просрочено с ' : 'срок ') + dS(x.due) + ', до ' + (s ? dS(s.d_end) : '') + ' не помещается';
       else if (x.overdue) tag = 'просрочено с ' + dS(x.due);
+      else if (x.must) tag = 'отдать при привозе';
       else if (x.late > 0) tag = 'срок ' + dS(x.due) + ', на ' + x.late + ' ' + dayWord(x.late) + ' позже';
       else tag = 'в срок';
       const nt = done ? el('span', 'nt ok-t', 'отмечено: оплатил') : el('span', 'nt', [x.kind === 'supplier' ? x.note : '', tag].filter(Boolean).join(' · '));
@@ -2105,6 +2109,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
     dash.draw('c-sum', (n) => { unskel(n, 'cash'); const c = first('cash'); if (!c) { n.textContent = failedText('cash'); return; } big(n, c.cash); });
     dash.draw('c-date', (n) => { const c = first('cash'); n.textContent = c ? dWords(c.date) : '—'; });
+    dash.draw('c-total', (n) => {
+      unskel(n, 'cash_start');
+      const c = first('cash_start');
+      if (!c || c.total == null) { n.textContent = c ? '—' : failedText('cash_start'); return; }
+      n.replaceChildren(document.createTextNode((c.fop_est ? '≈' : '') + nf.format(c.total)), el('small', null, '₴'));
+    });
     dash.draw('c-fop', (n) => {
       const c = first('cash_start');
       if (!c || !c.fop_known) { n.textContent = '—'; return; }
