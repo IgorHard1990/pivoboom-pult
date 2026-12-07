@@ -1857,15 +1857,22 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       try { w = window.open(link, '_blank'); } catch (e) { w = null; }
       if (!w) window.location.href = link;
     };
-    // Сервер кнопок (Cloudflare): в Telegram отметка уходит без перехода в бот. Сервера нет или не ответил — как раньше, ссылкой в бот.
+    // Сервер кнопок (Cloudflare): отметка уходит без перехода в бот. В Telegram — с подписью Telegram,
+    // с иконки на экране телефона — с подписью ключом пульта (PB_SIGN даёт приложение). Сервера нет или не ответил — как раньше, ссылкой в бот.
     const sendMark = async (code) => {
       const srv = window.PB_SERVER;
-      if (!srv || !inTelegram()) return false;
+      if (!srv) return false;
+      let body = null;
+      try {
+        if (inTelegram()) body = { code, initData: window.Telegram.WebApp.initData };
+        else if (typeof window.PB_SIGN === 'function') { const s = await window.PB_SIGN(code); if (s && s.sig) body = { code, ts: s.ts, sig: s.sig }; }
+      } catch (e) { body = null; }
+      if (!body) return false;
       const ctl = typeof AbortController === 'function' ? new AbortController() : null;
       const t = ctl ? setTimeout(() => ctl.abort(), 7000) : 0;
       try {
         const r = await fetch(String(srv).replace(/\/$/, '') + '/mark', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code, initData: window.Telegram.WebApp.initData }), signal: ctl ? ctl.signal : undefined });
+          body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined });
         const j = await r.json().catch(() => ({}));
         return !!(r.ok && j && j.ok);
       } catch (e) {
@@ -2909,6 +2916,22 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     if (c) return c;
     try { return localStorage.getItem('pult_key'); } catch (e) { return null; }
   }
+  // Нажатие с иконки на экране (там нет подписи Telegram): «код.время» подписываю ключом пульта — сервер кнопок примет,
+  // бот на Маке проверит тем же ключом. Сам ключ никуда не уходит: из него выводится отдельный ключ подписи.
+  const hex = (buf) => Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
+  let signKey = null;
+  window.PB_SIGN = async (code) => {
+    const k = curKey || await key();
+    if (!k || !(window.crypto && crypto.subtle)) return null;
+    const enc = new TextEncoder();
+    if (!signKey || signKey.k !== k) {
+      const base = await crypto.subtle.importKey('raw', b64u(k), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      const derived = await crypto.subtle.sign('HMAC', base, enc.encode('pivoboom-mark-v1'));
+      signKey = { k, key: await crypto.subtle.importKey('raw', derived, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']) };
+    }
+    const ts = Date.now();
+    return { ts, sig: hex(await crypto.subtle.sign('HMAC', signKey.key, enc.encode(code + '.' + ts))) };
+  };
   const show = (id, on) => { const n = document.getElementById(id); if (n) n.hidden = !on; };
   const setScreens = (on) => document.querySelectorAll('.pb-screen').forEach((s) => { if (!on) s.hidden = true; });
   const MG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
