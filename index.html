@@ -2562,7 +2562,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const d = dash.data('need_list');
       if (d.status !== 'ok') return;
       box.replaceChildren();
-      if (!d.data.length) { box.append(el('p', 'pb-empty', 'Сейчас заказывать нечего: на кранах всё есть, ничего не кончается.')); return; }
+      if (!d.data.length) { box.append(el('p', 'pb-empty', 'Сейчас заказывать нечего: ничего не кончается.')); return; }
       const groups = [];
       d.data.forEach((x) => {
         let g = groups.find((y) => y.id === x.supplier_id);
