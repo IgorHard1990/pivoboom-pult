@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05",
+ "updated": "2026-12-08",
  "shop": {
   "name": "Пиво Бум",
   "place": "ЖК Калинова Слобода",
@@ -122,6 +122,17 @@
    "note": "лагер · крафт",
    "style": "light",
    "price": 125,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "ipa",
+   "name": "Copper Head IPA",
+   "note": "хмільне, з гірчинкою · 5,7%",
+   "style": "amber",
+   "tag": "Знову є",
+   "price": 155,
    "unit": "л",
    "step": 0.5,
    "min": 1
