@@ -83,18 +83,6 @@
    "min": 1
   },
   {
-   "id": "kronenbourg",
-   "name": "Kronenbourg 1664 Blanc",
-   "note": "пшеничне з цитрусом",
-   "style": "wheat",
-   "tag": "2-й літр −50%",
-   "promo": "second_half",
-   "price": 135,
-   "unit": "л",
-   "step": 0.5,
-   "min": 1
-  },
-  {
    "id": "rizdviane",
    "name": "Львівське Різдвяне",
    "note": "сезонне, зимове",
