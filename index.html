@@ -1457,8 +1457,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
             stock = Number(x.liters) + spareL(); on = true; low = false; seen = x.date;
           } else if (x.type === 'low') {
             stock = Math.min(stock == null ? Infinity : stock, keg * 0.1 + spareL()); on = true; low = true; seen = x.date;
-          } else if (x.type === 'seen') {
-            on = true; seen = x.date;
+          } else if (x.type === 'seen') {  // продавец видит на кране то, что по записям кончилось: сколько осталось — неизвестно
+            if (on === false && spares.length) { stock = spareL() || null; spares.shift(); }
+            else if (on === false || (stock != null && stock <= 0)) stock = null;
+            on = true; low = false; seen = x.date;
           } else if (x.type === 'finished' || x.type === 'sour') {
             on = false; out = x.date; sour = x.type === 'sour'; since = null; low = false; stock = spareL(); seen = x.date;
           }
