@@ -374,6 +374,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   /* v11: ответ и «Выплатил» в одно нажатие, детали смен */
   .pb-todo > li.has-choices { grid-template-areas: "mk tx sm" "mk nt sm" "mk ch ch"; }
   .pb-todo > li.has-choices .mk { align-self: start; margin-top: .5em; }
+  .pb-bank { grid-area: ch; min-width: 0; margin-top: 8px; }
+  .pb-bank-ol { margin: 0; padding: 0 0 0 1.3em; display: grid; gap: var(--cds-gap-md); }
+  .pb-bank-ol > li::marker { font-weight: 700; }
+  .pb-bank a.pb-act { display: inline-flex; align-items: center; min-height: 36px; box-sizing: border-box; text-decoration: none; }
+  .pb-bank-st { display: block; margin-top: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); overflow-wrap: anywhere; }
+  .pb-bank-in { -webkit-text-security: disc; }
   .pb-choices { grid-area: ch; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   .pb-act { min-height: 36px; padding: 4px 16px; border: 1px solid color-mix(in srgb, var(--pb-amber) 60%, var(--color-border-line)); border-radius: 999px; background: color-mix(in srgb, var(--pb-yellow) 16%, var(--color-panel)); color: var(--color-fg); font: inherit; font-weight: 700; cursor: pointer; }
   .pb-act.pb-act-ghost { background: var(--color-panel); border-color: var(--color-border-line); font-weight: 600; }
@@ -1974,7 +1980,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     };
     // Сервер кнопок (Cloudflare): отметка уходит без перехода в бот. В Telegram — с подписью Telegram,
     // с иконки на экране телефона — с подписью ключом пульта (PB_SIGN даёт приложение). Сервера нет или не ответил — как раньше, ссылкой в бот.
-    const sendMark = async (code) => {
+    const sendMark = async (code, extra) => {
       const srv = window.PB_SERVER;
       if (!srv) return false;
       let body = null;
@@ -1983,6 +1989,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         else if (typeof window.PB_SIGN === 'function') { const s = await window.PB_SIGN(code); if (s && s.sig) body = { code, ts: s.ts, sig: s.sig }; }
       } catch (e) { body = null; }
       if (!body) return false;
+      if (extra) Object.assign(body, extra);
       const ctl = typeof AbortController === 'function' ? new AbortController() : null;
       const t = ctl ? setTimeout(() => ctl.abort(), 7000) : 0;
       try {
@@ -1997,6 +2004,41 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       }
     };
     const okHaptic = () => { try { window.Telegram.WebApp.HapticFeedback.notificationOccurred('success'); } catch (e) { /* не в Telegram */ } };
+    // Ключ monobank (только просмотр): шифруется на телефоне ключом пульта (PB_SEAL) и уходит на Мак; открытым текстом — никуда.
+    // Блок один на всё время: Игорь уходит за ключом в monobank и возвращается — поле не должно обновиться под руками.
+    let bankBox = null;
+    function bankKeyBox() {
+      if (bankBox) return bankBox;
+      const box = el('div', 'pb-bank');
+      const li1 = el('li'), li2 = el('li');
+      const a = el('a', 'pb-act', 'Открыть monobank');
+      a.href = 'https://api.monobank.ua/'; a.target = '_blank'; a.rel = 'noopener';
+      a.addEventListener('click', (ev) => { if (inTelegram()) { try { window.Telegram.WebApp.openLink(a.href); ev.preventDefault(); } catch (e) { /* обычной ссылкой */ } } });
+      li1.append(a, el('span', 'pb-bank-st', '«Продовжити в monobank» → «Активувати токен» → «Скопіювати та закрити»'));
+      const row = el('div', 'pb-fop-row');
+      const inp = el('input', 'pb-fop-in pb-bank-in');
+      inp.type = 'text'; inp.autocomplete = 'off'; inp.autocapitalize = 'off'; inp.spellcheck = false; inp.placeholder = 'вставить сюда';
+      inp.setAttribute('aria-label', 'Ключ monobank');
+      const btn = el('button', 'pb-act', 'Отправить');
+      btn.type = 'button';
+      const msg = el('span', 'pb-fop-msg');
+      btn.addEventListener('click', async () => {
+        const v = String(inp.value).trim();
+        if (!/^[A-Za-z0-9_-]{30,100}$/.test(v)) { msg.textContent = v ? 'Это не похоже на ключ: он длинный, из английских букв и цифр. Скопируйте ещё раз.' : 'Сначала вставьте ключ.'; return; }
+        msg.textContent = ''; btn.disabled = true; btn.textContent = 'Отправляю…';
+        let sent = false;
+        try { const s = typeof window.PB_SEAL === 'function' ? await window.PB_SEAL(v) : null; sent = !!s && await sendMark('bank_key', { box: s }); } catch (e) { sent = false; }
+        if (sent) { inp.value = ''; inp.disabled = true; btn.textContent = 'Отправлено ✓'; btn.classList.add('is-done'); okHaptic(); return; }
+        btn.disabled = false; btn.textContent = 'Отправить'; msg.textContent = 'Не отправилось — нажмите ещё раз.';
+      });
+      row.append(inp, btn);
+      li2.append(row, msg);
+      const ol = el('ol', 'pb-bank-ol');
+      ol.append(li1, li2);
+      box.append(ol);
+      bankBox = box;
+      return box;
+    }
     function paidButton(inv) {
       const b = el('button', 'pb-paid', 'Оплатил');
       b.type = 'button';
@@ -2397,6 +2439,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           asGo(li, x.go, x.go_to);
         } else {
           li.append(el('i', 'mk'), ...parts);
+          if (x.form === 'bank_key') {
+            li.classList.add('has-choices');
+            li.append(bankKeyBox());
+          }
           const ch = String(x.choices || '').split('|').map((v) => v.trim()).filter(Boolean);
           if (ch.length) {
             li.classList.add('has-choices');
@@ -3088,6 +3134,16 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     }
     const ts = Date.now();
     return { ts, sig: hex(await crypto.subtle.sign('HMAC', signKey.key, enc.encode(code + '.' + ts))) };
+  };
+  // Ключ monobank запечатывается прямо на телефоне: отдельный ключ из ключа пульта, AES-256-GCM. Открыть может только Мак (open_box.mjs).
+  window.PB_SEAL = async (text) => {
+    const k = curKey || await key();
+    if (!k || !(window.crypto && crypto.subtle)) return null;
+    const enc = new TextEncoder();
+    const base = await crypto.subtle.importKey('raw', b64u(k), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const ak = await crypto.subtle.importKey('raw', await crypto.subtle.sign('HMAC', base, enc.encode('pivoboom-bank-v1')), { name: 'AES-GCM' }, false, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    return hex(iv) + hex(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, enc.encode(text)));
   };
   const show = (id, on) => { const n = document.getElementById(id); if (n) n.hidden = !on; };
   const setScreens = (on) => document.querySelectorAll('.pb-screen').forEach((s) => { if (!on) s.hidden = true; });
