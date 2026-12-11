@@ -776,7 +776,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const days = x.due ? Math.round((Date.parse(x.due + 'T00:00:00Z') - t0) / 86400000) : null;
         const group = ask ? 'ask' : days == null ? 'nodue' : days < 0 ? 'overdue' : days <= 7 ? 'soon' : 'later';
         rows.push({ id: x.id, group, supplier: x.supplier, supplier_id: x.supplier_id, number: x.number, date: x.date,
-          amount: Math.round(owed), exact: Math.round(owed * 100) / 100, due: x.due, due_text: x.due_text, days, contents: x.contents, must: !!x.must });
+          amount: Math.round(owed), exact: Math.round(owed * 100) / 100, due: x.due, due_text: x.due_text, days, contents: x.contents, must: !!x.must, pay_on: x.pay_on || null });
       }
       return rows.sort((a, b) => order[a.group] - order[b.group] || (a.due || '9999').localeCompare(b.due || '9999') || b.amount - a.amount);
     },
@@ -1622,7 +1622,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('cash_pays', {
     title: 'Платежи на 14 дней: когда платить',
-    description: 'Все платежи на 14 дней плана. Обязательные — в свой день: зарплата, которую продавцы уже заработали (из «К выплате продавцам», в первый день), регулярные платежи (налоги, роялти, счета; роялти без суммы — ≈ процент роялти от выручки прошлого месяца: средняя в день × дни месяца), накладные, которые договорились отдать при привозе. Накладные со сроком до конца плана (просроченные — в первый день); отмеченные «Оплатил» и без срока не входят. Деньги утром = деньги сейчас + чистая выручка прошлых дней плана. «Когда платить»: накладные по очереди сроков (раньше срок — раньше очередь) ставлю в самый ранний день не раньше срока, когда после оплаты ни в один следующий день денег не станет меньше нуля; не помещается до конца плана — «после».',
+    description: 'Все платежи на 14 дней плана. Обязательные — в свой день: зарплата, которую продавцы уже заработали (из «К выплате продавцам», в первый день), регулярные платежи (налоги, роялти, счета; роялти без суммы — ≈ процент роялти от выручки прошлого месяца: средняя в день × дни месяца), накладные, которые договорились отдать при привозе или для которых выбран день оплаты. Накладные со сроком до конца плана (просроченные — в первый день); отмеченные «Оплатил» и без срока не входят. Деньги утром = деньги сейчас + чистая выручка прошлых дней плана. «Когда платить»: накладные по очереди сроков (раньше срок — раньше очередь) ставлю в самый ранний день не раньше срока, когда после оплаты ни в один следующий день денег не станет меньше нуля; не помещается до конца плана — «после».',
     inputs: ['calendar', 'unpaid', 'people_pay', 'paid_marks', 'cash_start', 'rev_fc', 'days', 'expenses'],
     fn: (calendar, unpaid, people_pay, paid_marks, cs, fc, days, expenses) => {
       const s = cs && cs[0];
@@ -1658,13 +1658,13 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (u.group === 'ask' || u.group === 'nodue' || !u.due || marked.has(u.id)) continue;
         const i = idx(u.due);
         if (i >= N) continue;
-        pays.push({ id: u.id, kind: 'supplier', fixed: !!u.must, must: !!u.must, label: u.supplier, note: /\d/.test(u.number || '') ? '№ ' + u.number : 'от ' + u.date.slice(8, 10) + '.' + u.date.slice(5, 7), amount: u.amount, exact: u.exact, approx: false, due: u.due, i: Math.max(0, i), supplier_id: u.supplier_id, number: u.number, inv_date: u.date, overdue: u.group === 'overdue' });
+        pays.push({ id: u.id, kind: 'supplier', fixed: !!u.must || !!u.pay_on, must: !!u.must, fix_i: u.pay_on ? Math.min(N - 1, Math.max(0, idx(u.pay_on))) : null, label: u.supplier, note: /\d/.test(u.number || '') ? '№ ' + u.number : 'от ' + u.date.slice(8, 10) + '.' + u.date.slice(5, 7), amount: u.amount, exact: u.exact, approx: false, due: u.due, i: Math.max(0, i), supplier_id: u.supplier_id, number: u.number, inv_date: u.date, overdue: u.group === 'overdue' });
       }
       const avail = [];
       let acc = s.start;
       for (let i = 0; i < N; i++) { avail.push(acc); acc += fc[i].net; }
       const sched = new Array(N).fill(0);
-      pays.filter((p) => p.fixed).forEach((p) => { sched[p.i] += p.amount; p.plan_i = p.i; });
+      pays.filter((p) => p.fixed).forEach((p) => { const k = p.fix_i == null ? p.i : p.fix_i; sched[k] += p.amount; p.plan_i = k; });
       const fits = (i, amt) => { let cum = 0; for (let j = 0; j < N; j++) { cum += sched[j] + (j === i ? amt : 0); if (j >= i && avail[j] - cum < 0) return false; } return true; };
       pays.filter((p) => !p.fixed).sort((a, b) => a.due.localeCompare(b.due) || b.amount - a.amount).forEach((p) => {
         p.plan_i = null;
