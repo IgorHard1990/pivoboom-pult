@@ -1334,7 +1334,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('people_pay', {
     title: 'К выплате продавцам',
-    description: 'По каждому продавцу — смены после последней выплаты («оплачено по»): 700 ₴ за смену (полсмены и другие особые ставки — строки shift_rate в «Людях», например 350 ₴) + 2,5% выручки смены (касса + переводы на карту) + 100 ₴, если выручка не меньше «Плана дня»; минус авансы, выданные после последней полной выплаты, и выплаты за эти же смены (например, ставка без процента). Продавцы, авансы и правила — из списка «Люди», который ведёт Claude; смены и выручка — из отчётов кассы.',
+    description: 'По каждому продавцу — смены после последней выплаты («оплачено по»): 700 ₴ за смену (полсмены и другие особые ставки — строки shift_rate в «Людях», например 350 ₴) + 2,5% выручки смены (касса + переводы на карту) + 100 ₴, если выручка не меньше «Плана дня»; плюс чаевые, которые покупатель перевёл на карту Игоря вместе с оплатой (строки tip в «Людях»); минус авансы, выданные после последней полной выплаты, и выплаты за эти же смены (например, ставка без процента). Продавцы, авансы и правила — из списка «Люди», который ведёт Claude; смены и выручка — из отчётов кассы.',
     inputs: ['days', 'people'],
     fn: (days, people) => {
       const R = people.find((r) => r.kind === 'rule') || { per_shift: 700, pct: 2.5, plan_bonus: 100 };
@@ -1354,11 +1354,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         }
         const pct = pctSum;
         const ded = people.filter((x) => x.kind === 'deduction' && x.seller === s.id && x.date > from).reduce((a, x) => a + Number(x.amount), 0);
+        const tips = people.filter((x) => x.kind === 'tip' && x.seller === s.id && x.date > from).reduce((a, x) => a + Number(x.amount), 0);
         const paidAfter = people.filter((x) => x.kind === 'payout' && x.seller === s.id && x.to && x.to > from).reduce((a, x) => a + Number(x.amount), 0);
         const gross = base + pct + bonusN * R.plan_bonus;
         return { id: s.id, name: s.name, status: s.status || '', paid_until: s.paid_until || null, shifts_n: shifts.length,
           first: shifts.length ? shifts[0].date : null, last: shifts.length ? shifts[shifts.length - 1].date : null,
-          revenue: r2(revenue), base, adj_n: adjN, pct: r2(pct), bonus_n: bonusN, bonus: bonusN * R.plan_bonus, deductions: r2(ded), paid_after: r2(paidAfter), gross: r2(gross), to_pay: r2(gross - ded - paidAfter) };
+          revenue: r2(revenue), base, adj_n: adjN, pct: r2(pct), bonus_n: bonusN, bonus: bonusN * R.plan_bonus, tips: r2(tips), deductions: r2(ded), paid_after: r2(paidAfter), gross: r2(gross), to_pay: r2(gross + tips - ded - paidAfter) };
       });
     },
   });
@@ -1397,7 +1398,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('people_blocks', {
     title: 'Смены подряд',
-    description: 'Смены одного продавца подряд, пока его не сменил другой: даты, сколько смен, выручка и заработок за блок (сумма заработка смен из «Смен за 40 дней»). Выплачено — выплаты из журнала зарплаты, чьи даты попадают в блок; аванс — выданный с начала блока до следующего блока этого продавца. Блок, который кончился не позже «оплачено по» продавца, выплачен полностью. К выплате = заработок − выплачено − аванс. Последние 6 блоков, новые сверху.',
+    description: 'Смены одного продавца подряд, пока его не сменил другой: даты, сколько смен, выручка и заработок за блок (сумма заработка смен из «Смен за 40 дней»). Выплачено — выплаты из журнала зарплаты, чьи даты попадают в блок; аванс — выданный с начала блока до следующего блока этого продавца. Блок, который кончился не позже «оплачено по» продавца, выплачен полностью. Чаевые — переведённые на карту Игоря, по тем же датам, что и аванс. К выплате = заработок + чаевые − выплачено − аванс. Последние 6 блоков, новые сверху.',
     inputs: ['people_shifts', 'people'],
     fn: (shifts, people) => {
       const sellers = people.filter((r) => r.kind === 'seller');
@@ -1418,10 +1419,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const pays = people.filter((p) => p.kind === 'payout' && p.seller === b.sid && p.from && p.to && p.from <= b.to && p.to >= b.from);
         const paid = pays.reduce((a, p) => a + Number(p.amount), 0);
         const adv = people.filter((p) => p.kind === 'deduction' && p.seller === b.sid && p.date >= b.from && (!next || p.date < next.from)).reduce((a, p) => a + Number(p.amount), 0);
+        const tips = people.filter((p) => p.kind === 'tip' && p.seller === b.sid && p.date >= b.from && (!next || p.date < next.from)).reduce((a, p) => a + Number(p.amount), 0);
         const settled = !!(s && s.paid_until && b.to <= s.paid_until);
         return { id: b.sid + ':' + b.from, seller_id: b.sid, seller: s ? s.name : b.name, known: !!s, from: b.from, to: b.to, shifts_n: b.n,
           revenue: Math.round(b.revenue), earned: r2(b.earned), paid: r2(paid), paid_on: pays.length ? pays.map((p) => p.date).sort().pop() : null,
-          advances: r2(adv), settled, owed: !s || settled ? 0 : Math.max(0, r2(b.earned - paid - adv)) };
+          advances: r2(adv), tips: r2(tips), settled, owed: !s || settled ? 0 : Math.max(0, r2(b.earned + tips - paid - adv)) };
       }).reverse().slice(0, 6);
     },
   });
@@ -2540,6 +2542,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       } else L.push(s.shifts_n + ' ' + zmin(s.shifts_n) + ' × ' + rubX(R.per_shift) + ' = ' + rubX(s.base));
       L.push(pctTxt(R) + ' виторгу змін (' + rub(Math.round(s.revenue)) + ') = ' + rubX(s.pct));
       if (s.bonus_n) L.push('Премія за план дня: ' + s.bonus_n + ' × ' + rubX(R.plan_bonus) + ' = ' + rubX(s.bonus));
+      ppl('tip').filter((x) => x.seller === s.id && x.date > (s.paid_until || '')).forEach((x) => L.push('Чайові ' + dUk(x.date) + ': +' + rubX(Number(x.amount))));
       deds.forEach((x) => L.push('Аванс ' + dUk(x.date) + ': −' + rubX(Number(x.amount))));
       paidAfterOf(s).forEach((x) => L.push('Вже виплачено ' + dUk(x.date) + ': −' + rubX(Number(x.amount))));
       L.push('До виплати: ' + rubX(s.to_pay));
@@ -2559,16 +2562,19 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const ul = el('ul', 'pb-calc');
         const line = (txt, val, cls) => { const x = el('li', cls || ''); x.append(el('span', null, txt), val); ul.append(x); };
         const deds = ppl('deduction').filter((x) => x.seller === s.id && x.date > (s.paid_until || ''));
+        const tips = ppl('tip').filter((x) => x.seller === s.id && x.date > (s.paid_until || ''));
         if (s.shifts_n) {
           line(s.shifts_n + NB + plural(s.shifts_n, 'смена', 'смены', 'смен') + ' · ' + rangeTxt(s.first, s.last), mark(el('b', null, rubX(s.base)), 'people_pay', 'base', i));
           ppl('shift_rate').filter((x) => x.seller === s.id && x.date >= s.first && x.date <= s.last)
             .forEach((x) => line('в т.ч. ' + dWords(x.date) + ' — ' + (x.note || 'особая ставка') + ': ' + rubX(Number(x.base)) + ' вместо ' + rubX(R.per_shift), el('b'), 'sub'));
           line(pctTxt(R) + ' выручки смен (' + rub(Math.round(s.revenue)) + ')', mark(el('b', null, rubX(s.pct)), 'people_pay', 'pct', i));
           if (s.bonus_n) line('Премия за «План дня» · ' + s.bonus_n + NB + plural(s.bonus_n, 'раз', 'раза', 'раз'), mark(el('b', null, rubX(s.bonus)), 'people_pay', 'bonus', i));
+          tips.forEach((x) => line('Чаевые ' + dWords(x.date) + ' · на карту Игоря', el('b', null, '+' + rubX(Number(x.amount)))));
           deds.forEach((x) => line('Аванс ' + dWords(x.date) + (x.text ? ' · ' + x.text : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
           paidAfterOf(s).forEach((x) => line('Выплачено ' + dWords(x.date) + (x.short ? ' · ' + x.short : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
           line('К выплате', mark(el('b', null, rubX(s.to_pay)), 'people_pay', 'to_pay', i), 'total');
         } else {
+          tips.forEach((x) => line('Чаевые ' + dWords(x.date) + ' · на карту Игоря', el('b', null, '+' + rubX(Number(x.amount)))));
           line('Новых смен после выплаты нет', mark(el('b', null, rubX(s.to_pay)), 'people_pay', 'to_pay', i), 'total');
         }
         w.append(ul);
@@ -2633,9 +2639,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           row.append(top, el('div', 'pb-bday-nt', parts.join(' + ') + (facts.length ? ' · ' + facts.join(' · ') : '')));
           box.append(row);
         });
-        if (b.known && !b.settled && (b.paid || b.advances)) {
+        if (b.known && !b.settled && (b.paid || b.advances || b.tips)) {
           const sum = el('div', 'pb-bday pb-bsum');
-          const txt = [b.paid ? 'выплачено ' + rubX(b.paid) + (b.paid_on ? ' (' + dShort(b.paid_on) + ')' : '') : '', b.advances ? 'аванс ' + rubX(b.advances) : ''].filter(Boolean).join(' · ');
+          const txt = [b.paid ? 'выплачено ' + rubX(b.paid) + (b.paid_on ? ' (' + dShort(b.paid_on) + ')' : '') : '', b.advances ? 'аванс ' + rubX(b.advances) : '', b.tips ? 'чаевые +' + rubX(b.tips) : ''].filter(Boolean).join(' · ');
           sum.append(el('span', null, txt), el('b', 'pb-num ' + (b.owed > 0 ? 'warn-t' : 'ok-t'), b.owed > 0 ? 'к выплате ' + rubX(b.owed) : 'всё выплачено'));
           box.append(sum);
         }
