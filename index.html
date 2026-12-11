@@ -1475,7 +1475,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           else if (left != null && left <= 3) { status = 'low'; text = (left <= 0 ? 'заканчивается' : 'осталось ≈ ' + left + ' дн.') + tail; }
           else { status = 'on'; text = left == null ? 'на кране' : left > 30 ? 'больше месяца' : 'хватит ≈ ' + left + ' дн.'; }
         }
+        const al = e.filter((x) => x.type === 'connected' && x.tap && x.tap !== b.tap).pop();  // кега стоит на чужом кране
         return { id: b.id, name: b.name, price: b.price == null ? null : Number(b.price), lpd: b.lpd == null ? null : Number(b.lpd), lpd_est: !!b.lpd_est, status, status_text: text,
+          tap: al && !(out && out > al.date) ? al.tap : b.tap || null,
           since, last_delivery: ld, spare_from: spares.length ? spares[spares.length - 1].date : null, spare_n: spares.length,
           spare_open: !!(on && spares.length && stock != null && stock < spareL()), stock: on && stock != null && lpd ? Math.round(stock) : null, days_left: left, seen,
           decision: b.decision || '', note: b.note || '', on_tap: status === 'on' || status === 'low',
@@ -2702,6 +2704,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (b.stock != null) parts.push('осталось ≈' + b.stock + ' л');
         if (b.spare_n && !b.spare_open) parts.push('в запасе ' + b.spare_n + ' ' + plural(b.spare_n, 'кега', 'кеги', 'кег'));
         else if (b.since && b.on_tap && !b.spare_open) parts.push('кега с ' + ddmm(b.since));
+        if (b.tap && b.on_tap) parts.push(b.tap + '-й кран слева');
         if (b.ordered) parts.push('заказано ' + ddmm(b.ordered));
         if (b.decision) parts.push(b.decision);
         if (b.note) parts.push(b.note);
