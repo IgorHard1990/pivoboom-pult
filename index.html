@@ -1899,7 +1899,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     dash.draw('y-avg2', avgc);
     // из чего сложилась выручка: касса + переводы + наличные мимо кассы (Игорь 12.12: «А сколько всего касса была?»)
     // показ/скрытие — в onData ниже: скрытые элементы движок не рисует
-    const yParts = (y) => (y ? [y.register != null ? 'касса ' + rub(Math.round(y.register)) : '', y.transfers ? 'переводы ' + rub(Math.round(y.transfers)) : '', y.off_till ? 'наличными мимо кассы ' + rub(Math.round(y.off_till)) : ''].filter(Boolean) : []);
+    const yParts = (y) => (y ? [y.register != null ? 'касса ' + rub(Math.round(y.register)) : '', y.transfers ? 'переводы ' + rub(Math.round(y.transfers)) : '', y.off_till ? 'мимо кассы ' + rub(Math.round(y.off_till)) : ''].filter(Boolean) : []);
     dash.draw('y-parts', (n) => { n.textContent = yParts(first('yesterday')).join(' + '); });
     dash.onData(() => {
       const r = dash.data('yesterday');
