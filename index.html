@@ -554,6 +554,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <div class="pb-meter" data-when-plan data-draw="y-meter" data-source="yesterday" aria-hidden="true"></div>
         <p class="pb-line2" data-when-plan>План <b class="pb-num" data-draw="y-plan" data-source="yesterday" data-field="plan" data-row="0">—</b> · выполнен на <b class="pb-num" data-draw="y-pct" data-source="yesterday" data-field="pct" data-row="0">—</b> · чеков <b class="pb-num" data-draw="y-checks" data-source="yesterday" data-field="checks" data-row="0">—</b> · средний чек <b class="pb-num" data-draw="y-avg" data-source="yesterday" data-field="avg_check" data-row="0">—</b></p>
         <p class="pb-line2" data-when-noplan hidden>Плана на этот день не было · чеков <b class="pb-num" data-draw="y-checks2" data-source="yesterday" data-field="checks" data-row="0">—</b> · средний чек <b class="pb-num" data-draw="y-avg2" data-source="yesterday" data-field="avg_check" data-row="0">—</b></p>
+        <p class="pb-line2" data-draw="y-parts" data-source="yesterday" hidden></p>
       </section>
 
       <section class="pb-card" id="buyers">
@@ -1259,14 +1260,15 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('yesterday', {
     title: 'Последний день с отчётом',
-    description: 'Последний день, за который есть отчёт кассы: выручка, чеки, кто работал, план дня и на сколько процентов он выполнен (выручка ÷ план × 100). Средний чек = касса ÷ число чеков (переводы на карту — без чеков).',
+    description: 'Последний день, за который есть отчёт кассы: выручка (касса + переводы на карту + наличные мимо кассы, если были) и из чего она сложилась, чеки, кто работал, план дня и на сколько процентов он выполнен (выручка ÷ план × 100). Средний чек = касса ÷ число чеков (переводы на карту — без чеков).',
     inputs: ['days'],
     fn: (days) => {
       const d = days.filter((x) => x.revenue != null).sort((a, b) => b.date.localeCompare(a.date))[0];
       if (!d) return [];
       const revenue = Number(d.revenue);
       const plan = d.plan == null ? null : Number(d.plan);
-      return [{ date: d.date, seller: d.seller, revenue: Math.round(revenue), checks: d.checks, plan, pct: plan ? Math.round((revenue / plan) * 100) : null, avg_check: d.checks && d.register ? Math.round(Number(d.register) / Number(d.checks)) : null }];
+      return [{ date: d.date, seller: d.seller, revenue: Math.round(revenue), checks: d.checks, plan, pct: plan ? Math.round((revenue / plan) * 100) : null, avg_check: d.checks && d.register ? Math.round(Number(d.register) / Number(d.checks)) : null,
+        register: d.register == null ? null : Number(d.register), transfers: d.transfers == null ? null : Number(d.transfers), off_till: d.off_till == null ? null : Number(d.off_till) }];
     },
   });
 
@@ -1396,7 +1398,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const pay = base + (Number(d.revenue) * R.pct) / 100 + (met ? R.plan_bonus : 0);
         return { date: d.date, seller: d.seller || '', revenue: Math.round(Number(d.revenue)), plan: d.plan == null ? null : Number(d.plan), met, pay: Math.round(pay * 100) / 100,
           base, base_note: o ? o.note || '' : '', pct_amt: Math.round(((Number(d.revenue) * R.pct) / 100) * 100) / 100, bonus: met ? R.plan_bonus : 0,
-          register: d.register == null ? null : Number(d.register), transfers: d.transfers == null ? null : Number(d.transfers), checks: d.checks == null ? null : Number(d.checks),
+          register: d.register == null ? null : Number(d.register), transfers: d.transfers == null ? null : Number(d.transfers), off_till: d.off_till == null ? null : Number(d.off_till), checks: d.checks == null ? null : Number(d.checks),
           avg_check: d.checks && d.register ? Math.round(Number(d.register) / Number(d.checks)) : null, cash_end: d.cash_end == null ? null : Number(d.cash_end) };
       });
     },
@@ -1895,6 +1897,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const avgc = (n) => { const y = first('yesterday'); n.textContent = y && y.avg_check ? rub(y.avg_check) : '—'; };
     dash.draw('y-avg', avgc);
     dash.draw('y-avg2', avgc);
+    dash.draw('y-parts', (n) => {  // из чего сложилась выручка: касса + переводы + наличные мимо кассы (Игорь 12.12: «А сколько всего касса была?»)
+      const y = first('yesterday');
+      const parts = y ? [y.register != null ? 'касса ' + rub(Math.round(y.register)) : '', y.transfers ? 'переводы ' + rub(Math.round(y.transfers)) : '', y.off_till ? 'наличными мимо кассы ' + rub(Math.round(y.off_till)) : ''].filter(Boolean) : [];
+      n.hidden = parts.length < 2;
+      n.textContent = parts.join(' + ');
+    });
     dash.onData(() => {
       const r = dash.data('yesterday');
       if (r.status !== 'ok') return;
@@ -2681,7 +2689,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           top.append(el('span', null, WDb[wdB(x.date)] + ' ' + dShort(x.date) + ' · выручка ' + rub(x.revenue) + (x.met ? ' · план ✓' : '')), el('b', 'pb-num', rubX(x.pay)));
           const parts = [rubX(x.base) + (x.base_note ? ' ' + x.base_note : ''), rubX(x.pct_amt) + ' (' + pctTxt(R) + ')'];
           if (x.bonus) parts.push(rubX(x.bonus) + ' за план');
-          const facts = [x.register != null ? 'касса ' + rub(Math.round(x.register)) : '', x.transfers ? 'переводы ' + rub(Math.round(x.transfers)) : '', x.checks != null ? 'чеков ' + x.checks : ''].filter(Boolean);
+          const facts = [x.register != null ? 'касса ' + rub(Math.round(x.register)) : '', x.transfers ? 'переводы ' + rub(Math.round(x.transfers)) : '', x.off_till ? 'мимо кассы ' + rub(Math.round(x.off_till)) : '', x.checks != null ? 'чеков ' + x.checks : ''].filter(Boolean);
           row.append(top, el('div', 'pb-bday-nt', parts.join(' + ') + (facts.length ? ' · ' + facts.join(' · ') : '')));
           box.append(row);
         });
