@@ -447,6 +447,17 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-fop-in:disabled { opacity: .7; }
   .pb-fop-msg { display: block; margin-top: 4px; font-size: var(--cds-font-size-caption); color: var(--pb-bad-t); }
   .pb-fop-msg:empty { display: none; }
+  /* 12.12: «Уже оплачено» и «Карты и счета» */
+  .pb-rows .nt.ok-t { color: var(--pb-ok-t); }
+  .pb-rows .nt.warn-t { color: var(--pb-warn-t); }
+  .pb-rows .nt.bad-t { color: var(--pb-bad-t); }
+  .pb-plan > li.pb-dayh.ok-t { color: var(--pb-ok-t); }
+  .pb-plan li.is-paid .lb b { font-weight: 700; }
+  .pb-payto { display: grid; gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--color-border-line); }
+  .pb-payto .pb-pl { font-weight: 600; color: var(--color-fg); }
+  .pb-payto .pb-paid { margin-top: 0; }
+  .pb-paybox > .pb-pnote.ok-t { font-weight: 600; }
+  #payees .pb-line2 { margin: 0 0 var(--cds-gap-sm); padding: 0 var(--pb-pad); }
   /* Пояснения свёрнуты под «Как считаю»; длинные списки — «Показать ещё»; пустые блоки не показываю */
   .pb-how { margin-top: var(--cds-gap-sm); }
   .pb-card.is-list > .pb-how { padding-inline: var(--pb-pad); }
@@ -538,9 +549,15 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     <div class="pb-today">
       <section class="pb-card is-list" id="topay">
         <h2 class="pb-h2"><span class="pb-plaque" data-draw="tp-head" data-source="cash_pays totals">Оплатить на неделе</span> <span class="pb-num" data-draw="tp-sum" data-source="cash_pays to_pay_total">—</span></h2>
-        <div data-draw="topay" data-source="cash_pays cash_sum to_pay paid_marks requisites"></div>
+        <div data-draw="topay" data-source="cash_pays cash_sum to_pay paid_marks requisites paid_recent"></div>
         <p class="pb-empty pb-note bad-t" id="unsaved" hidden>Отметка не сохранилась. Нажмите ещё раз.</p>
-        
+        <p class="pb-empty pb-note">Нажали «Я оплатил» — внесу в учёт, платёж перейдёт в «Уже оплачено». За накладную скажу Карине подписать.</p>
+      </section>
+
+      <section class="pb-card is-list" id="payees">
+        <h2 class="pb-h2"><span class="pb-plaque">Карты и счета</span></h2>
+        <p class="pb-line2">Нажмите на получателя: карта или счёт, кнопка «Скопировать», потом «Я оплатил».</p>
+        <ul class="pb-rows pb-cal pb-plan no-dt pb-payees" data-draw="payees" data-source="requisites cash_pays pay_other paid_recent suppliers"></ul>
       </section>
 
       <section class="pb-card is-list" id="decide">
@@ -1782,6 +1799,20 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     },
   });
 
+  dash.calc('paid_recent', {
+    title: 'Уже оплачено (7 дней)',
+    description: 'Платежи с ФОП за последние 7 дней: строки fop_move с минусом в балансе, у которых есть название (label) — что оплачено, кому (payee), когда и сколько. Переводы в кассу без названия сюда не входят.',
+    inputs: ['balance'],
+    fn: (bal) => {
+      const now = new Date();
+      const f = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+      const from = f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0');
+      return (bal || []).filter((b) => b.kind === 'fop_move' && b.label && Number(b.amount) < 0 && b.date && b.date >= from)
+        .map((b) => ({ date: b.date, time: b.time || '', label: String(b.label).slice(0, 80), amount: Math.round(-Number(b.amount) * 100) / 100, payee: b.payee || null, how: b.how || 'с ФОП' }))
+        .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+    },
+  });
+
   dash.calc('cash_days', {
     title: 'Деньги по дням',
     description: 'На каждый день плана: выручка (ожидаемая), деньги утром (деньги сейчас + чистая выручка прошлых дней плана) и сколько останется после платежей этого дня. «По сроку» — если платить всем в срок (просроченное — в первый день), «по плану» — если накладные платить в день из «Платежи: когда платить».',
@@ -2047,14 +2078,14 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       return box;
     }
     function paidButton(inv) {
-      const b = el('button', 'pb-paid', 'Оплатил');
+      const b = el('button', 'pb-paid', 'Я оплатил');
       b.type = 'button';
       let armed = false, timer = 0;
       b.addEventListener('click', async (ev) => {
         ev.preventDefault(); ev.stopPropagation();
         if (!armed) {
           armed = true; b.textContent = 'Точно оплатил? Нажми ещё раз'; b.classList.add('is-armed');
-          timer = setTimeout(() => { armed = false; b.textContent = 'Оплатил'; b.classList.remove('is-armed'); }, 4000);
+          timer = setTimeout(() => { armed = false; b.textContent = 'Я оплатил'; b.classList.remove('is-armed'); }, 4000);
           return;
         }
         clearTimeout(timer); armed = false; b.classList.remove('is-armed');
@@ -2064,10 +2095,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           if (await sendMark(code)) {
             b.textContent = 'Отмечено ✓'; okHaptic();
             justPaid.add(inv.id);
-            setTimeout(() => { dash.draw('topay'); dash.draw('tp-sum'); dash.draw('cf-plan'); dash.draw('st-today'); }, 900);
+            setTimeout(() => { dash.draw('topay'); dash.draw('tp-sum'); dash.draw('cf-plan'); dash.draw('st-today'); dash.draw('payees'); }, 900);
             return;
           }
           openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + code);
+          justPaid.add(inv.id);
           b.textContent = 'Отправил в бот ✓';
           return;
         }
@@ -2081,6 +2113,23 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       });
       return b;
     }
+    // Реквизиты получателя с кнопками «Скопировать». inv — конкретный платёж (для назначения с номером накладной); без него — назначение, только если в нём нет номера.
+    const reqFields = (q, inv, sum) => {
+      const out = [];
+      if (q.method === 'bank') {
+        out.push(payField('Получатель', q.recipient), payField('ЄДРПОУ', q.code), payField('IBAN', q.iban, ibanGroups(q.iban)));
+        if (q.pay_code) out.push(payField('Код платежа', String(q.pay_code)));
+        const pur = inv ? inv.purpose || purposeOf(q, inv, sum) : /\{/.test(q.purpose || '') ? '' : q.purpose || '';
+        if (pur) out.push(payField('Назначение', pur));
+        if (q.bank) { const bk = el('div', 'pb-pf'); bk.append(el('span', 'pb-pl', 'Банк'), el('span', 'pb-pv', q.bank)); out.push(bk); }
+      }
+      if (q.method === 'card') {
+        out.push(payField('Карта', q.card, ibanGroups(q.card)));
+        const rc = el('div', 'pb-pf'); rc.append(el('span', 'pb-pl', 'Получатель'), el('span', 'pb-pv', q.recipient || '—')); out.push(rc);
+        const pp = el('div', 'pb-pf'); pp.append(el('span', 'pb-pl', 'Назначение'), el('span', 'pb-pv', q.purpose || 'без назначения')); out.push(pp);
+      }
+      return out;
+    };
     function payBox(inv) {
       const sum = inv.exact != null ? Number(inv.exact) : inv.amount != null ? Number(inv.amount) : null;
       const box = el('div', 'pb-paybox');
@@ -2098,17 +2147,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       }
       box.append(head);
       const q = reqFor(inv.payee || inv.supplier_id);
-      if (q && q.method === 'bank') {
-        box.append(payField('Получатель', q.recipient), payField('ЄДРПОУ', q.code), payField('IBAN', q.iban, ibanGroups(q.iban)));
-        if (q.pay_code) box.append(payField('Код платежа', String(q.pay_code)));
-        box.append(payField('Назначение', inv.purpose || purposeOf(q, inv, sum)));
-        if (q.bank) { const bk = el('div', 'pb-pf'); bk.append(el('span', 'pb-pl', 'Банк'), el('span', 'pb-pv', q.bank)); box.append(bk); }
-      }
-      if (q && q.method === 'card') {
-        box.append(payField('Карта', q.card, ibanGroups(q.card)));
-        const rc = el('div', 'pb-pf'); rc.append(el('span', 'pb-pl', 'Получатель'), el('span', 'pb-pv', q.recipient || '—')); box.append(rc);
-        const pp = el('div', 'pb-pf'); pp.append(el('span', 'pb-pl', 'Назначение'), el('span', 'pb-pv', q.purpose || 'без назначения')); box.append(pp);
-      }
+      if (q) reqFields(q, inv, sum).forEach((n) => box.append(n));
       const note = q ? q.note : inv.how || 'Как платить, пока не записано.';
       if (note) box.append(el('p', 'pb-pnote', note));
       if (inv.marked) box.append(el('p', 'pb-pnote ok-t', 'Отмечено как оплачено — внесу в учёт.'));
@@ -2187,7 +2226,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (x.cash && x.plan && !x.at_delivery) t.push('наличными водителю' + (x.cash_short > 300 ? ', в кассе не хватит ≈' + rub(r100(x.cash_short)) + ' — снять с ФОП' : ''));
       return t.filter(Boolean).join(' · ');
     };
-    // Строка платежа: нажать — реквизиты и «Оплатил»; зарплата — переход в «Люди»; что банк списывает сам — без кнопки.
+    // Платёж из плана → то, что нужно окну оплаты (сумма, реквизиты, «Я оплатил»).
+    const invOf = (x) => (x.kind === 'supplier'
+      ? { id: x.id, supplier_id: x.supplier_id, supplier: x.label, number: x.number, date: x.inv_date, amount: x.amount, exact: x.exact, marked: justPaid.has(x.id) }
+      : { id: x.id, payee: x.payee, supplier: x.label, amount: x.amount, exact: x.exact, approx: x.approx, amount_note: x.amount_note, purpose: x.purpose, how: x.how, marked: justPaid.has(x.id) });
+    // Строка платежа: нажать — реквизиты и «Я оплатил»; зарплата — переход в «Люди»; что банк списывает сам — без кнопки.
     const planRow = (x, i, src, pfx) => {
       const done = justPaid.has(x.id);
       const li = el('li', (x.other || x.plan ? (x.overdue ? 'is-od ' : '') : 'is-late ') + (done ? 'is-done ' : '') + (x.kind === 'supplier' ? 'is-sup' : 'is-fix'));
@@ -2201,9 +2244,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const det = el('details');
       const sm = el('summary');
       sm.append(...parts, el('i', 'pb-chev'));
-      const inv = x.kind === 'supplier'
-        ? { id: x.id, supplier_id: x.supplier_id, supplier: x.label, number: x.number, date: x.inv_date, amount: x.amount, exact: x.exact, marked: done }
-        : { id: x.id, payee: x.payee, supplier: x.label, amount: x.amount, exact: x.exact, approx: x.approx, amount_note: x.amount_note, purpose: x.purpose, how: x.how, marked: done };
+      const inv = invOf(x);
       det.append(sm, payBox(inv));
       const key = pfx + inv.id;
       det.open = openPay.has(key);
@@ -2252,6 +2293,127 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         items.forEach((g) => ul.append(g.items.length > 1 ? groupRow(g, src, pfx) : planRow(g.items[0][0], g.items[0][1], src, pfx)));
       });
     };
+    // «Уже оплачено» и «Карты и счета»: оплаченное не пропадает молча, получатель с картой — всегда под рукой.
+    const PAYEE_ORDER = ['accountant', 'yager', 'citadel', 'ptd', 'perlamutr', 'copperhead', 'franchise', 'tax_ep', 'tax_vs', 'tax_excise', 'atp0928'];
+    const localPaid = [];        // «Я оплатил» с суммой на этой странице — сразу в «Уже оплачено», до обновления данных
+    const payToVal = new Map();  // набранная сумма не теряется, если список перерисовался
+    const whenWord = (iso) => { const k = diff(iso); return k === 0 ? 'сегодня' : k === -1 ? 'вчера' : dWords(iso); };
+    const recentPaid = () => { const r = dash.data('paid_recent'); return localPaid.concat(r.status === 'ok' ? r.data : []); };
+    const tail4 = (s) => String(s || '').replace(/\D/g, '').slice(-4);
+    const payeeName = (q) => {
+      if (q.name) return q.name;
+      const s = dash.data('suppliers');
+      const r = s.status === 'ok' ? s.data.find((x) => x.id === q.supplier_id) : null;
+      return (r && r.name) || q.recipient || q.supplier_id;
+    };
+    const paidRow = (p) => {
+      const li = el('li', 'is-done is-paid');
+      const lb = el('span', 'lb');
+      lb.append(el('b', 'ok-t', '✓ '), document.createTextNode(p.label));
+      li.append(lb, el('span', 'nt ok-t', 'оплачено ' + whenWord(p.date) + (p.local ? ' — отметка ушла, внесу в учёт' : p.how ? ', ' + p.how : '')), el('span', 'am pb-num', rubX(p.amount)));
+      return li;
+    };
+    const paidLine = (p) => el('p', 'pb-pnote ok-t', '✓ Оплачено ' + whenWord(p.date) + ': ' + p.label + ', ' + rubX(p.amount) + (p.local ? ' — отметка ушла, внесу в учёт' : ''));
+    // Платёж не из списка (или раньше срока): сумма + «Я оплатил» → «/start payto_<получатель>_<копейки>», дальше записываю я.
+    function payToBox(q, name, sid) {
+      const box = el('div', 'pb-paybox');
+      reqFields(q).forEach((n) => box.append(n));
+      if (q.note) box.append(el('p', 'pb-pnote', q.note));
+      const wrap = el('div', 'pb-payto');
+      const inp = el('input', 'pb-fop-in');
+      inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.enterKeyHint = 'done'; inp.placeholder = 'сколько заплатили, ₴';
+      inp.id = 'pb-payto-' + sid;
+      const lab = el('label', 'pb-pl', 'Оплатили сейчас? Впишите сумму');
+      lab.htmlFor = inp.id;
+      inp.value = payToVal.get(sid) || '';
+      inp.addEventListener('input', () => { payToVal.set(sid, inp.value); });
+      const btn = el('button', 'pb-paid', 'Я оплатил');
+      btn.type = 'button';
+      const msg = el('span', 'pb-fop-msg');
+      let armed = false, timer = 0, v = 0;
+      const reset = () => { armed = false; btn.textContent = 'Я оплатил'; btn.classList.remove('is-armed'); };
+      btn.addEventListener('click', async (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        if (!armed) {
+          v = Math.round(Number(String(inp.value).replace(/[\s  ₴]/g, '').replace(',', '.')) * 100) / 100;
+          if (!(v >= 1 && v <= 500000)) { msg.textContent = String(inp.value).trim() ? 'Сумма — числом, например 2500.' : 'Сначала впишите, сколько заплатили.'; return; }
+          msg.textContent = '';
+          armed = true; btn.textContent = 'Точно ' + rubX(v) + '? Нажми ещё раз'; btn.classList.add('is-armed');
+          try { window.Telegram.WebApp.HapticFeedback.impactOccurred('medium'); } catch (e) { /* не в Telegram */ }
+          timer = setTimeout(reset, 4000);
+          return;
+        }
+        clearTimeout(timer); armed = false; btn.classList.remove('is-armed');
+        const kop = Math.round(v * 100);
+        const code = 'payto_' + String(sid).replace(/[^A-Za-z0-9_]/g, '') + '_' + kop;
+        btn.disabled = true; inp.disabled = true; btn.textContent = 'Отмечаю…';
+        const viaSrv = await sendMark(code);
+        if (viaSrv) okHaptic(); else openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + code);
+        localPaid.unshift({ date: todayISO(), time: '', label: name, amount: kop / 100, payee: sid, local: true });
+        payToVal.delete(sid);
+        btn.textContent = viaSrv ? 'Отмечено ✓' : 'Отправил в бот ✓'; btn.classList.add('is-done');
+        setTimeout(() => { dash.draw('topay'); dash.draw('payees'); }, 900);
+      });
+      const row = el('div', 'pb-fop-row');
+      row.append(inp, btn);
+      wrap.append(lab, row, msg);
+      box.append(wrap);
+      return box;
+    }
+    dash.draw('payees', (ul) => {
+      const r = dash.data('requisites');
+      if (r.status !== 'ok') return;
+      const ae = document.activeElement;
+      if (ae && ae.tagName === 'INPUT' && ul.contains(ae)) return;  // печатает сумму — не перерисовывать под пальцами
+      if (ul.querySelector('.pb-paid.is-armed')) return;            // ждёт второго нажатия «Точно?» — не сбрасывать (клавиатура закрылась — экран сменил размер)
+      ul.replaceChildren();
+      const rank = (q) => { const k = PAYEE_ORDER.indexOf(q.supplier_id); return k < 0 ? 99 : k; };
+      const list = r.data.filter((q) => q.method === 'card' || q.method === 'bank').map((q, n) => [q, n])
+        .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([q]) => q);
+      const src = [];
+      ['cash_pays', 'pay_other'].forEach((id) => { const d = dash.data(id); if (d.status === 'ok') d.data.forEach((x, i) => src.push({ x, i, id })); });
+      const paidAll = recentPaid();
+      list.forEach((q) => {
+        const sid = q.supplier_id, name = payeeName(q), ids = new Set();
+        const mine = src.filter((e) => (e.x.payee === sid || e.x.supplier_id === sid) && e.x.kind !== 'salary' && !e.x.auto && !ids.has(e.x.id) && ids.add(e.x.id));
+        const open = mine.filter((e) => !justPaid.has(e.x.id));
+        const paid = mine.filter((e) => justPaid.has(e.x.id)).map((e) => ({ date: todayISO(), label: e.x.label, amount: e.x.exact != null ? e.x.exact : e.x.amount, local: true }))
+          .concat(paidAll.filter((p) => p.payee === sid));
+        const li = el('li', 'has-pay is-fix');
+        const det = el('details'), sm = el('summary');
+        const hint = q.method === 'card' ? 'карта …' + tail4(q.card) : 'счёт …' + tail4(q.iban);
+        let nt = el('span', 'nt', hint), am = '';
+        if (open.length) {
+          const d = open.map((e) => e.x.due).filter(Boolean).sort()[0];
+          const late = !!d && diff(d) < 0;
+          nt = el('span', 'nt ' + (late ? 'bad-t' : 'warn-t'), hint + (late ? ' · срок был ' + dWords(d) : ' · к оплате' + (d ? ' до ' + dWords(d) : '')));
+          am = (open.some((e) => e.x.approx) ? '≈' : '') + rub(open.reduce((a, e) => a + (e.x.amount || 0), 0));
+        } else if (paid.length) nt = el('span', 'nt ok-t', hint + ' · ✓ оплачено ' + whenWord(paid[0].date));
+        sm.append(el('span', 'lb', name), nt, el('span', 'am pb-num', am), el('i', 'pb-chev'));
+        det.append(sm);
+        if (open.length === 1) {
+          const x = open[0].x, box = payBox(invOf(x));
+          box.prepend(el('p', 'pb-pnote', (x.kind === 'supplier' ? 'Накладная ' + x.note : x.label) + (x.due ? ' · срок ' + dWords(x.due) : '')));
+          paid.slice().reverse().forEach((p) => box.prepend(paidLine(p)));
+          det.append(box);
+        } else if (open.length > 1) {
+          const sub = el('ul', 'pb-rows pb-cal pb-plan no-dt pb-sub');
+          paid.forEach((p) => { const pl = el('li', 'pb-gnote'); pl.append(paidLine(p)); sub.append(pl); });
+          open.forEach((e) => sub.append(planRow(e.x, e.i, e.id, 'payee:')));
+          det.append(sub);
+        } else {
+          const box = payToBox(q, name, sid);
+          paid.slice().reverse().forEach((p) => box.prepend(paidLine(p)));
+          det.append(box);
+        }
+        const key = 'payee:' + sid;
+        det.open = openPay.has(key);
+        det.addEventListener('toggle', (ev) => { if (ev.target !== det) return; if (det.open) openPay.add(key); else openPay.delete(key); });
+        li.append(det);
+        ul.append(li);
+      });
+    });
+
     // «Оплатить до …» — всё, что по плану платить в ближайшие 7 дней, по дням. Плана нет — как раньше: просрочено и срок на неделе.
     const WEEK = 7;
     const planOk = () => { const d = dash.data('cash_pays'); return d.status === 'ok' && d.data.length > 0; };
@@ -2269,6 +2431,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     dash.draw('topay', (box) => {
       const c = dash.data('cash_pays');
       if (c.status === 'loading') return;
+      if (box.querySelector('.pb-paid.is-armed')) return;  // ждёт второго нажатия «Точно оплатил?» — не сбрасывать
       if (planOk()) {
         const s = first('cash_sum');
         box.replaceChildren();
@@ -2289,6 +2452,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
             if (nt) nt.textContent = [x.note, x.overdue ? 'срок был ' + dWords(x.due) : 'срок сегодня', x.plan ? 'по плану ' + dWords(x.plan) : 'до ' + (s ? dWords(s.d_end) : 'конца плана') + ' не помещается'].join(' · ');
             ul.append(li);
           });
+        }
+        // оплаченное за 3 дня — здесь же, с галочкой: видно, что отметка дошла и записана
+        const done3 = recentPaid().filter((p) => diff(p.date) >= -2);
+        if (done3.length) {
+          ul.append(headRow('Уже оплачено', '', 'ok-t'));
+          done3.forEach((p) => ul.append(paidRow(p)));
         }
         if (ul.children.length) box.append(ul);
         const go = el('button', 'pb-more pb-go', 'Все платежи до ' + (s ? dWords(s.d_end) : '…'));
