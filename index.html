@@ -848,7 +848,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     description: 'Заказы, которых ещё нет в накладных: когда привезут и до какого числа оплатить.',
     inputs: ['invoices'],
     fn: (invoices) => invoices.filter((x) => x.state === 'заказано')
-      .map((x) => ({ id: x.id, supplier: x.supplier, supplier_id: x.supplier_id, amount: Math.round(Number(x.sum) || 0), date: x.date, due: x.due, contents: x.contents }))
+      .map((x) => ({ id: x.id, supplier: x.supplier, supplier_id: x.supplier_id, amount: Math.round(Number(x.sum) || 0), approx: !!x.sum_approx, date: x.date, due: x.due, contents: x.contents }))
       .sort((a, b) => a.date.localeCompare(b.date)),
   });
 
@@ -999,7 +999,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const late = n < 0;
         const when = late ? 'ждём с ' + dWords(x.date) : 'привезут ' + rel(x.date);
         const meta = el('span', 'pb-meta' + (late ? ' warn-t' : ''), when + (x.due ? ' · оплатить до ' + dWords(x.due) : ''));
-        sm.append(el('span', 'pb-name', x.supplier), mark(el('span', 'pb-sum pb-num', rub(x.amount)), 'ordered', 'amount', i), meta, chev());
+        sm.append(el('span', 'pb-name', x.supplier), mark(el('span', 'pb-sum pb-num', (x.approx ? '≈' : '') + rub(x.amount)), 'ordered', 'amount', i), meta, chev());
         const body = el('div', 'pb-body');
         body.append(el('p', 'pb-cap', 'Что заказали'), listOf(x.contents));
         det.append(sm, body);
@@ -1539,7 +1539,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('beer_list', {
     title: 'Пиво — сначала на кранах',
-    description: 'Сначала сорта, которые сейчас на кранах, потом остальные; внутри — от самого ходового, «не дозаказывать» — в самом конце. Скорость — литров в день, большая из двух: по отчёту кассы «продаж по товарах» за 01.10–21.11 и по последним кегам (объём кеги ÷ дни от подключения до «закончилось», до трёх последних кег; кегу, которая стояла вместе с такой же на втором кране, не считаю). Статус и остаток — по записям дня: привозы по накладным (две кеги — две строки), сообщения продавцов («закінчився», «підключив», «мало лишилось», «кисле») и остаток, который продавец посмотрел сам («половина кеги»). От каждой записи до следующей вычитаю литры в день; новая запись поправляет расчёт. Привоз на пустой кран — сразу на кран, иначе — запасная кега. Когда заказывать: ходовое (от 3 л в день) — как только осталась последняя кега, чтобы запасная стояла всегда; остальное — когда хватит на 3 дня и меньше (в четверг — на 4, до понедельника). «Заказали» держится 5 дней (или до hold_until, если поставщик сказал ждать); не привезли — сорт снова в «Нужно заказать».',
+    description: 'Сначала сорта, которые сейчас на кранах, потом остальные; внутри — от самого ходового, «не дозаказывать» — в самом конце. Скорость — литров в день, большая из двух: по отчёту кассы «продаж по товарах» за 01.10–21.11 и по последним кегам (объём кеги ÷ дни от подключения до «закончилось», до трёх последних кег; кегу, которая стояла вместе с такой же на втором кране, не считаю). Статус и остаток — по записям дня: привозы по накладным (две кеги — две строки), сообщения продавцов («закінчився», «підключив», «мало лишилось», «кисле») и остаток, который продавец посмотрел сам («половина кеги»). От каждой записи до следующей вычитаю литры в день; новая запись поправляет расчёт. Привоз на пустой кран — сразу на кран, иначе — запасная кега. Когда заказывать: ходовое (от 3 л в день) — как только осталась последняя кега, чтобы запасная стояла всегда; остальное — когда хватит на 3 дня и меньше (в четверг — на 4, до понедельника). «Заказали» держится 5 дней (или до hold_until, если поставщик сказал ждать); не привезли — сорт снова в «Нужно заказать». У заказанного — дата заказа и день привоза, если его назвали (eta в событии ordered): «заказано 14.12, привезут завтра»; день прошёл, а привоза не записано — «ждали …».',
     inputs: ['beers'],
     fn: (beers) => {
       const t = new Date(); const td = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
@@ -1568,11 +1568,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const lpdR = keg && rDays ? Math.round(keg * rc.length / rDays * 10) / 10 : null;
         const lpd = lpd0 == null ? lpdR : lpdR == null ? lpd0 : Math.max(lpd0, lpdR);
         const fast = !b.decision && lpd != null && lpd >= FAST;
-        let on = null, stock = null, at = null, since = null, low = false, spares = [], out = null, sour = false, ld = null, lo = null, seen = null;
+        let on = null, stock = null, at = null, since = null, low = false, spares = [], out = null, sour = false, ld = null, lo = null, seen = null, eta = null;
         const spareL = () => spares.reduce((a, x) => a + x.l, 0);
         const flow = (d) => { if (on && stock != null && lpd && at) stock = Math.max(0, stock - lpd * Math.max(0, days(d, at))); at = d; };
         for (const x of e) {
-          if (x.type === 'ordered') { lo = x.date; continue; }
+          if (x.type === 'ordered') { lo = x.date; eta = x.eta || null; continue; }
           flow(x.date);
           const L = Number(x.liters) || keg;
           if (x.type === 'delivered') {
@@ -1614,7 +1614,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           spare_open: !!(on && spares.length && stock != null && stock < spareL()), stock: on && stock != null && lpd ? Math.round(stock) : null, days_left: left, seen,
           decision: b.decision || '', note: b.note || '', on_tap: status === 'on' || status === 'low', out_since: on === false ? out : null,
           supplier_id: b.supplier_id || null, keg_l: b.keg_l == null ? null : Number(b.keg_l), keg_price: b.keg_price == null ? null : Number(b.keg_price),
-          order_name: b.order_name || '', ordered: oLive && (days(td, oLive) <= 5 || hold) ? oLive : null, ordered_late: oLive && days(td, oLive) > 5 && !hold ? oLive : null, hold_until: b.hold_until || null };
+          order_name: b.order_name || '', ordered: oLive && (days(td, oLive) <= 5 || hold) ? oLive : null, ordered_late: oLive && days(td, oLive) > 5 && !hold ? oLive : null, eta: oLive ? eta : null, hold_until: b.hold_until || null };
       }).sort((a, b) => (Number(b.on_tap) - Number(a.on_tap))
         || (a.on_tap ? 0 : Number(!!a.decision) - Number(!!b.decision))
         || (b.lpd == null ? -1 : b.lpd) - (a.lpd == null ? -1 : a.lpd));
@@ -3084,7 +3084,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (b.spare_n && !b.spare_open) parts.push('в запасе ' + b.spare_n + ' ' + plural(b.spare_n, 'кега', 'кеги', 'кег'));
         else if (b.since && b.on_tap && !b.spare_open) parts.push('кега с ' + ddmm(b.since));
         if (b.tap && b.on_tap) parts.push(b.tap + '-й кран слева');
-        if (b.ordered) parts.push('заказано ' + ddmm(b.ordered));
+        if (b.ordered) { const n = b.eta ? diff(b.eta) : null; parts.push('заказано ' + ddmm(b.ordered) + (n == null ? '' : n === 0 ? ', привезут сегодня' : n === 1 ? ', привезут завтра' : n > 1 ? ', привезут ' + ddmm(b.eta) : ', ждали ' + ddmm(b.eta))); }
         if (b.decision) parts.push(b.decision);
         if (b.note) parts.push(b.note);
         li.append(el('span', 'rk', b.on_tap ? String(++k) : ''), nm, el('span', 'st'), el('span', 'dt', parts.join(' · ')));
