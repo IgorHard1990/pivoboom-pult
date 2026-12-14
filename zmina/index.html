@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Моя зміна · ПивоБум</title>
+<!-- «Моя зміна» — приложение продавцов ПивоБума (Игорь 14.12.2026). Исходник: ~/pivoboom-staff-bot/zmina/index.html,
+     выкладывает zmina.py build (через update_pult_app.sh). Данные — data.enc, ключ продавцов в кнопке меню #k=… -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--fg:#efebe4;--muted:#a39d93;--bg:#12110f;--panel:#1e1d1a;--tile:#2a2620;--line:#33302a;--ok:#4cbf7a;--yellow:#F5C214;--amber:#F2AE0E;--red:#ef5b4f;--ink:#141414;--cream:#FFF6DC;--night:#0E0A06;--night2:#1A120A;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
+body{font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:var(--tg-viewport-stable-height,100vh)}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+main{max-width:480px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px))}
+section{display:grid;gap:12px;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.hero{padding:12px;border-radius:19px;color:var(--cream);background:radial-gradient(90% 160% at 92% -10%,rgba(242,174,14,.26),transparent 58%),radial-gradient(60% 120% at -5% 110%,rgba(217,38,28,.14),transparent 60%),linear-gradient(160deg,var(--night2),var(--night));display:flex;align-items:center;gap:12px;min-width:0}
+.hero img{display:block;height:33px;width:auto}
+.hero b{padding-left:12px;border-left:1px solid rgba(255,246,220,.28);font-size:14px;line-height:1.1;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.hero .who{margin-left:auto;display:grid;justify-items:end;gap:3px;min-width:0}
+.hero .who b{padding-left:0;border-left:0;font-size:12.5px}
+.hero .who span{color:var(--amber);font-weight:600;white-space:nowrap}
+.card{padding:13px;border-radius:12px;background:var(--panel);border:1px solid var(--line);min-width:0}
+.pl{display:inline-block;padding:2px 9px;border-radius:6px;background:var(--yellow);color:var(--ink);font-size:12px;font-weight:700;line-height:1.55;letter-spacing:.07em;text-transform:uppercase}
+.big{margin-top:6px;font-size:40px;font-weight:750;letter-spacing:-.025em;line-height:1.05}
+.big small{margin-left:.15em;font-size:.5em;color:var(--muted)}
+.sub{margin:6px 0 0;color:var(--muted);font-size:14px}
+.sub b{color:var(--fg);font-weight:600}
+.tile{display:grid;grid-template-columns:34px 1fr 16px;align-items:center;column-gap:11px;min-height:70px;padding:12px 13px;border-radius:14px;background:var(--tile);color:var(--cream);text-align:left;width:100%}
+.tile svg{width:30px;height:30px;fill:none;stroke:var(--yellow);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tile svg.chev{width:16px;height:16px;stroke:var(--muted);stroke-width:2.2}
+.tile b{display:block;font-size:16px;font-weight:680;line-height:1.15}
+.tile span span{display:block;margin-top:3px;font-size:13px;line-height:1.25;color:var(--muted)}
+.cta{display:block;width:100%;padding:15px 12px 14px;border-radius:16px;background:var(--yellow);color:var(--ink);text-align:center;font-size:18px;font-weight:780;letter-spacing:-.01em;line-height:1.15}
+.cta small{display:block;margin-top:3px;font-size:12.5px;font-weight:600;letter-spacing:0;color:#5c4300}
+.cta:disabled{background:#3a362d;color:#8f897f;cursor:default}
+.cta:not(:disabled):active{transform:translateY(1px);filter:brightness(.95)}
+.ghost{display:block;width:100%;padding:13px 12px;border-radius:14px;border:1px solid var(--line);color:var(--cream);font-weight:600;text-align:center}
+.top{display:flex;align-items:center;gap:6px;min-height:40px}
+.back{padding:8px 10px 8px 0;color:var(--amber);font-weight:650;font-size:16px;white-space:nowrap}
+.top h1{margin:0;font-size:19px;font-weight:720;letter-spacing:-.01em}
+h2{margin:6px 2px 0;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:13px;background:var(--panel);border:1px solid var(--line)}
+.seg button{padding:11px 6px;border-radius:9px;font-weight:650;color:var(--muted);line-height:1.2}
+.seg button[aria-checked="true"]{background:var(--tile);color:var(--cream);box-shadow:inset 0 0 0 1.5px var(--yellow)}
+.list{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:34px 1fr 22px;align-items:center;gap:11px;min-height:52px;padding:8px 12px;border-radius:12px;background:var(--panel);border:1.5px solid var(--line);text-align:left;width:100%}
+.row i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1.5px solid #5a5240;color:var(--amber);font-style:normal;font-weight:750;font-size:14px}
+.row i svg{width:18px;height:18px;fill:none;stroke:var(--amber);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row b{font-weight:620;font-size:15.5px;line-height:1.2;min-width:0;overflow-wrap:anywhere}
+.row .tick{width:22px;height:22px;fill:none;stroke:var(--yellow);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.row[aria-pressed="true"]{border-color:var(--yellow);background:#2a2410}
+.row[aria-pressed="true"] .tick{visibility:visible}
+input.text{width:100%;padding:13px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:16px}
+input.text:focus{outline:0;border-color:var(--amber)}
+.field{display:grid;gap:8px}
+.lbl{font-weight:650;font-size:15px;color:var(--cream)}
+.hint{color:var(--muted);font-size:13px}
+.hint.bad{color:var(--red)}
+.money{display:flex;align-items:baseline;gap:6px;border-bottom:1.5px solid var(--line);padding-bottom:4px}
+.money:focus-within{border-color:var(--amber)}
+.money input{flex:1;min-width:0;width:100%;border:0;background:none;color:var(--fg);font:inherit;font-size:34px;font-weight:750;letter-spacing:-.02em;padding:2px 0}
+.money input:focus{outline:0}
+.money input::placeholder{color:#57524a}
+.money i{font-style:normal;font-size:20px;color:var(--muted);font-weight:650}
+.stepper{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:8px}
+.stepper button{height:52px;border-radius:12px;background:var(--tile);color:var(--cream);font-size:28px;font-weight:500;line-height:1}
+.stepper button:active{background:#3a3428}
+.stepper output{text-align:center;font-size:32px;font-weight:750}
+.tr{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center}
+.tr .money input{font-size:24px}
+.tr button{height:44px;border-radius:10px;color:var(--muted);font-size:22px}
+.photo{display:grid;place-items:center;min-height:132px;border-radius:12px;border:2px dashed #4a4536;color:var(--amber);font-weight:650;text-align:center;cursor:pointer;overflow:hidden}
+.photo .empty{display:grid;justify-items:center;gap:6px;padding:14px}
+.photo svg{width:34px;height:34px;fill:none;stroke:var(--amber);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.photo img{display:block;width:100%;max-height:260px;object-fit:cover}
+.photo.has{border-style:solid;border-color:var(--line)}
+.sticky{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-18px - env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(18,17,15,0),var(--bg) 28%)}
+.err{margin:0;padding:10px 12px;border-radius:10px;background:rgba(239,91,79,.12);color:#ffb4ac;font-size:14px}
+.note{margin:0;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:13.5px}
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.62)}
+.sheet .panel{width:100%;max-width:480px;display:grid;gap:10px;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-radius:20px 20px 0 0;background:#1b1a17;border-top:1px solid var(--line)}
+.sheet h2{margin:0 0 2px;font-size:17px;letter-spacing:0;text-transform:none;color:var(--cream)}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px 14px;padding:12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right;font-weight:650;color:var(--cream);overflow-wrap:anywhere}
+dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
+.done{justify-items:center;text-align:center;padding-top:28px}
+.okmark{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:rgba(76,191,122,.14);border:2px solid var(--ok)}
+.okmark svg{width:44px;height:44px;fill:none;stroke:var(--ok);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.done h1{margin:6px 0 0;font-size:24px;letter-spacing:-.01em}
+.done .sub{max-width:34ch;font-size:15px;color:#c9c3b9}
+.done .cta,.done .ghost{max-width:360px}
+.spin{display:inline-block;width:16px;height:16px;margin-right:8px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;vertical-align:-3px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="beer" viewBox="0 0 24 24"><path d="M6 8h9.5l-1.2 12H7.2z"/><path d="M15.5 10.5h1.7a2 2 0 0 1 0 4h-2"/><path d="M5.8 8a2.5 2.5 0 0 1 3.4-3 3 3 0 0 1 5.2 1 2 2 0 0 1 1.1 2"/></symbol>
+<symbol id="bottle" viewBox="0 0 24 24"><path d="M10 2.5h4M10.5 2.5v4.2L8.3 10a3 3 0 0 0-.5 1.7V20a1.5 1.5 0 0 0 1.5 1.5h5.4a1.5 1.5 0 0 0 1.5-1.5v-8.3a3 3 0 0 0-.5-1.7l-2.2-3.3V2.5"/><path d="M7.8 13.5h8.4"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.5-2.2h5.6l1.5 2.2h2.2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+</defs></svg>
+<main>
+
+<section id="s-load">
+  <div class="hero"><img src="../logo.png" alt="ПивоБум"><b>Моя зміна</b></div>
+  <p class="note"><span class="spin"></span>Завантажую…</p>
+</section>
+
+<section id="s-msg" hidden>
+  <div class="hero"><img src="../logo.png" alt="ПивоБум"><b>Моя зміна</b></div>
+  <p class="note" id="msgText"></p>
+  <button class="ghost" id="msgRetry" hidden>Спробувати ще раз</button>
+</section>
+
+<section id="s-home" hidden>
+  <div class="hero"><img src="../logo.png" alt="ПивоБум"><span class="who"><b>Моя зміна</b><span id="today"></span></span></div>
+  <div class="card" id="plan" hidden><span class="pl">План на сьогодні</span>
+    <div class="big"><span id="planSum"></span><small>₴</small></div>
+    <p class="sub" id="planSub"></p>
+  </div>
+  <button class="tile" id="goOut"><svg><use href="#beer"/></svg><span><b>Закінчилось</b><span>пиво чи пляшки — одним дотиком</span></span><svg class="chev"><use href="#chev"/></svg></button>
+  <button class="cta" id="goEos">Закрити зміну<small>готівка, глінтвейн, фото звіту</small></button>
+  <p class="note" id="noTg" hidden>Надсилати можна лише з Telegram: відкрий «Моя зміна» кнопкою в чаті з ботом.</p>
+</section>
+
+<section id="s-out" hidden>
+  <div class="top"><button class="back" data-home>‹ Назад</button><h1>Що закінчилось?</h1></div>
+  <div class="seg" role="radiogroup" aria-label="Наскільки">
+    <button role="radio" aria-checked="true" data-level="finished">Закінчилось</button>
+    <button role="radio" aria-checked="false" data-level="low">Майже закінчилось</button>
+  </div>
+  <h2 id="tapsHead">На кранах</h2>
+  <div class="list" id="tapList"></div>
+  <h2>Інше</h2>
+  <div class="list" id="extraList"></div>
+  <input class="text" id="otherText" maxlength="80" placeholder="Що саме? Наприклад: стаканчики 0,5" hidden>
+  <p class="err" id="outErr" hidden></p>
+  <div class="sticky"><button class="cta" id="sendOut" disabled>Обери, що закінчилось</button></div>
+</section>
+
+<section id="s-eos" hidden>
+  <div class="top"><button class="back" data-home>‹ Назад</button><h1>Закрити зміну</h1></div>
+  <label class="card field" for="cash"><span class="lbl">Готівка в касі разом з розміном</span>
+    <span class="money"><input id="cash" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0"><i>₴</i></span>
+    <span class="hint" id="cashHint">Порахуй усі гроші в касі, разом з розміном.</span>
+  </label>
+  <div class="card field"><span class="lbl">Глінтвейн — скільки продано</span>
+    <div class="stepper"><button id="gMinus" aria-label="Менше">−</button><output id="glint" aria-live="polite">0</output><button id="gPlus" aria-label="Більше">+</button></div>
+  </div>
+  <div class="card field"><span class="lbl">Перекази по QR</span>
+    <div class="seg" role="radiogroup" aria-label="Перекази">
+      <button role="radio" aria-checked="true" data-tr="all">Усі вже в групі</button>
+      <button role="radio" aria-checked="false" data-tr="more">Є ще, яких нема</button>
+    </div>
+    <div class="list" id="trList" hidden></div>
+    <button class="ghost" id="trAdd" hidden>+ ще переказ</button>
+  </div>
+  <div class="card field"><span class="lbl">Фото «Зведений звіт»</span>
+    <label class="photo" id="photoBox"><input type="file" id="photo" accept="image/*" hidden>
+      <span class="empty" id="photoEmpty"><svg><use href="#cam"/></svg><span id="photoTxt">Сфотографувати звіт</span></span>
+      <img id="photoImg" alt="Фото звіту" hidden></label>
+    <span class="hint" id="photoHint" hidden>Не той кадр? Натисни на фото — і зроби новий.</span>
+  </div>
+  <div class="sticky"><button class="cta" id="checkEos" disabled>Закрити зміну</button></div>
+</section>
+
+<section id="s-done" class="done" hidden>
+  <div class="okmark"><svg><use href="#ok"/></svg></div>
+  <h1 id="doneTitle"></h1>
+  <p class="sub" id="doneText"></p>
+  <button class="cta" id="doneMore" hidden>Ще щось закінчилось</button>
+  <button class="ghost" data-home>На головну</button>
+</section>
+
+</main>
+
+<div class="sheet" id="confirm" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="confirmHead">
+    <h2 id="confirmHead">Перевір перед відправкою</h2>
+    <dl id="sum"></dl>
+    <p class="err" id="eosErr" hidden></p>
+    <button class="cta" id="sendEos">Усе вірно — надіслати</button>
+    <button class="ghost" id="fixEos">Виправити</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const has = (v) => !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast(v));
+  const $ = (id) => document.getElementById(id);
+  const BG = '#12110f';
+  try { if (tg) { tg.ready(); tg.expand(); } } catch (e) {}
+  try { if (has('6.1')) { tg.setHeaderColor(BG); tg.setBackgroundColor(BG); } } catch (e) {}
+  try { if (has('7.7')) tg.disableVerticalSwipes(); } catch (e) {}
+  try { if (has('7.10')) tg.setBottomBarColor(BG); } catch (e) {}
+  const initData = (tg && tg.initData) || '';
+  const haptic = (t) => { try { if (has('6.1')) tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+  const tick = () => { try { if (has('6.1')) tg.HapticFeedback.selectionChanged(); } catch (e) {} };
+  const guard = (on) => { try { if (has('6.2')) { if (on) tg.enableClosingConfirmation(); else tg.disableClosingConfirmation(); } } catch (e) {} };
+
+  // ---------- ключ и данные ----------
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const b64u = (s) => b64(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4));
+  const KEYN = 'zmina_key';
+  const cloudGet = (k) => new Promise((res) => {
+    setTimeout(() => res(null), 1500);
+    try { if (has('6.9') && tg.CloudStorage) tg.CloudStorage.getItem(k, (err, v) => res(err ? null : v || null)); else res(null); } catch (e) { res(null); }
+  });
+  const cloudSet = (k, v) => { try { if (has('6.9') && tg.CloudStorage) tg.CloudStorage.setItem(k, v, () => {}); } catch (e) {} };
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  async function getKey() {
+    const m = (location.hash || '').match(/(?:^#|&)k=([A-Za-z0-9_-]{40,})/);
+    if (m) { cloudSet(KEYN, m[1]); lsSet(KEYN, m[1]); return m[1]; }
+    return lsGet(KEYN) || (await cloudGet(KEYN));
+  }
+  async function loadData(k) {
+    let e;
+    try {
+      const r = await fetch('data.enc?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('http');
+      e = await r.json();
+    } catch (x) { const err = new Error('net'); err.kind = 'net'; throw err; }
+    try {
+      const ck = await crypto.subtle.importKey('raw', b64u(k), { name: 'AES-GCM' }, false, ['decrypt']);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, ck, b64(e.ct));
+      return JSON.parse(new TextDecoder().decode(plain));
+    } catch (x) { const err = new Error('key'); err.kind = 'key'; throw err; }
+  }
+
+  // ---------- время, деньги ----------
+  const kyivParts = (opts) => {
+    for (const tz of ['Europe/Kyiv', 'Europe/Kiev']) {
+      try { return Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, ...opts }).formatToParts(new Date()).map((x) => [x.type, x.value])); } catch (e) {}
+    }
+    return null;
+  };
+  const kyivISO = () => { const p = kyivParts({ year: 'numeric', month: '2-digit', day: '2-digit' }); return p ? `${p.year}-${p.month}-${p.day}` : new Date().toISOString().slice(0, 10); };
+  const kyivMin = () => { const p = kyivParts({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); const d = new Date(); return p ? (+p.hour % 24) * 60 + (+p.minute) : d.getHours() * 60 + d.getMinutes(); };
+  const WD = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  const MON = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+  const dayLabel = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} ${MON[m - 1]}`; };
+  const fmt = (x) => {
+    const r = Math.round(x * 100) / 100, w = Math.trunc(r), c = Math.round((r - w) * 100);
+    return String(w).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (c ? ',' + String(c).padStart(2, '0') : '');
+  };
+  const money = (s) => {
+    const t = String(s || '').replace(/[\s  ]/g, '').replace(',', '.');
+    return /^\d{1,6}(\.\d{1,2})?$/.test(t) ? Number(t) : null;
+  };
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); Object.assign(n, props || {}); n.append(...kids); return n; };
+  const strong = (t) => el('b', { textContent: t });
+  const svgUse = (id, cls) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); if (cls) s.setAttribute('class', cls); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
+
+  // ---------- экраны ----------
+  let D = null, screen = 's-load';
+  const show = (id) => {
+    for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== id;
+    screen = id;
+    window.scrollTo(0, 0);
+    try { if (has('6.1') && tg.BackButton) { if (id === 's-out' || id === 's-eos' || id === 's-done') tg.BackButton.show(); else tg.BackButton.hide(); } } catch (e) {}
+  };
+  const home = () => { $('confirm').hidden = true; show('s-home'); };
+  const sheetOpen = () => !$('confirm').hidden;
+  try { if (has('6.1') && tg.BackButton) tg.BackButton.onClick(() => { if (sheetOpen()) $('confirm').hidden = true; else home(); }); } catch (e) {}
+  document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', home));
+  const message = (text, retry) => { $('msgText').textContent = text; $('msgRetry').hidden = !retry; show('s-msg'); };
+  const post = async (path, body, headers) => {
+    const r = await fetch(D.server.replace(/\/$/, '') + path, { method: 'POST', headers: headers || { 'Content-Type': 'application/json' }, body: body instanceof Blob ? body : JSON.stringify(body) });
+    let j = null;
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'HTTP ' + r.status);
+    return j;
+  };
+  const canSend = () => !!(initData && D && D.server);
+
+  // ---------- главная ----------
+  function renderHome() {
+    const iso = kyivISO();
+    $('today').textContent = dayLabel(iso);
+    const day = D.days && D.days[iso];
+    $('plan').hidden = !(day && day.plan);
+    if (day && day.plan) {
+      $('planSum').textContent = fmt(day.plan);
+      const sub = $('planSub');
+      sub.textContent = '';
+      sub.append('Закриєш план — ', strong('+' + fmt(D.bonus || 100) + ' ₴'), ' до зарплати.');
+      if (day.light && day.light.length) sub.append(' Світла не буде ', strong(day.light.map(([a, z]) => a + '–' + z).join(', ')), '.');
+    }
+    $('noTg').hidden = canSend();
+  }
+
+  // ---------- «Закінчилось» ----------
+  let level = 'finished', pick = null;
+  const LEVEL_TXT = { finished: 'закінчилось', low: 'майже закінчилось' };
+  function row(badge, label, data) {
+    const b = el('button', { className: 'row', type: 'button' });
+    b.setAttribute('aria-pressed', 'false');
+    const i = el('i');
+    if (typeof badge === 'string') i.textContent = badge; else i.append(badge);
+    b.append(i, el('b', { textContent: label }), svgUse('ok', 'tick'));
+    b.addEventListener('click', () => {
+      tick();
+      pick = data;
+      document.querySelectorAll('#s-out .row').forEach((r) => r.setAttribute('aria-pressed', String(r === b)));
+      $('otherText').hidden = !data.other;
+      if (data.other) setTimeout(() => $('otherText').focus(), 50);
+      $('outErr').hidden = true;
+      outButton();
+    });
+    return b;
+  }
+  function renderOut() {
+    pick = null;
+    const taps = $('tapList');
+    taps.textContent = '';
+    for (const t of D.taps || []) taps.append(row(String(t.n), t.name, { beer: t.id, tap: t.n, label: t.name }));
+    $('tapsHead').hidden = !(D.taps && D.taps.length);
+    const ex = $('extraList');
+    ex.textContent = '';
+    for (const x of D.extras || []) ex.append(row(svgUse('bottle'), x, { item: x, label: x }));
+    ex.append(row(svgUse('pen'), 'Інше — напишу сам(а)', { other: true }));
+    $('otherText').value = '';
+    $('otherText').hidden = true;
+    $('outErr').hidden = true;
+    outButton();
+  }
+  function outLabel() {
+    if (!pick) return null;
+    if (pick.other) { const t = $('otherText').value.trim(); return t || null; }
+    return pick.label;
+  }
+  function outButton() {
+    const b = $('sendOut'), lab = outLabel();
+    b.disabled = !lab || !canSend();
+    b.textContent = !pick ? 'Обери, що закінчилось' : !lab ? 'Напиши, що саме' : `Надіслати: ${lab} — ${LEVEL_TXT[level]}`;
+  }
+  document.querySelectorAll('#s-out [data-level]').forEach((b) => b.addEventListener('click', () => {
+    tick();
+    level = b.dataset.level;
+    document.querySelectorAll('#s-out [data-level]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    outButton();
+  }));
+  $('otherText').addEventListener('input', outButton);
+  $('goOut').addEventListener('click', () => { level = 'finished'; document.querySelectorAll('#s-out [data-level]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.level === 'finished'))); renderOut(); show('s-out'); });
+  $('sendOut').addEventListener('click', async () => {
+    const lab = outLabel();
+    if (!lab || !canSend()) return;
+    const data = pick.beer ? { beer: pick.beer, tap: pick.tap, level } : { item: lab, level };
+    const b = $('sendOut');
+    b.disabled = true;
+    b.textContent = 'Надсилаю…';
+    try {
+      await post('/zmina', { initData, kind: 'out', data });
+      haptic('success');
+      const m = kyivMin(), day = m >= 660 && m < 1320;
+      done('Передано', `${lab} — ${LEVEL_TXT[level]}. ` + (day ? 'За хвилину буде в групі.' : 'Записано. Вночі в групу не пишемо.'), true);
+    } catch (e) {
+      haptic('error');
+      $('outErr').textContent = 'Не вийшло надіслати. Перевір інтернет і натисни ще раз.';
+      $('outErr').hidden = false;
+      outButton();
+    }
+  });
+
+  // ---------- «Закрити зміну» ----------
+  let glint = 0, trMode = 'all', photoBlob = null, photoId = null, photoUrl = null, dirty = false;
+  const markDirty = () => { if (!dirty) { dirty = true; guard(true); } };
+  function trRow(val) {
+    const wrap = el('div', { className: 'tr' });
+    const inp = el('input', { inputMode: 'decimal', autocomplete: 'off', placeholder: '0', value: val || '' });
+    inp.setAttribute('aria-label', 'Сума переказу');
+    inp.addEventListener('input', () => { markDirty(); eosButton(); });
+    const box = el('span', { className: 'money' }, inp, el('i', { textContent: '₴' }));
+    const del = el('button', { type: 'button', textContent: '×' });
+    del.setAttribute('aria-label', 'Прибрати');
+    del.addEventListener('click', () => { wrap.remove(); if (!$('trList').children.length) $('trList').append(trRow('')); trAddState(); eosButton(); });
+    wrap.append(box, del);
+    return wrap;
+  }
+  const trInputs = () => [...$('trList').querySelectorAll('input')];
+  const trAddState = () => { $('trAdd').hidden = trMode !== 'more' || trInputs().length >= 8; };
+  function transfers() {
+    if (trMode === 'all') return { ok: true, list: [] };
+    const vals = trInputs().map((i) => i.value.trim()).filter(Boolean);
+    const list = vals.map(money);
+    return { ok: list.length > 0 && list.every((x) => x !== null && x >= 1), list };
+  }
+  function eosButton() {
+    const cash = money($('cash').value), tr = transfers();
+    const hint = $('cashHint');
+    if ($('cash').value.trim() && cash === null) { hint.textContent = 'Лише цифри, наприклад 4550 або 4550,50.'; hint.classList.add('bad'); }
+    else if (cash !== null && cash > 50000) { hint.textContent = 'Дуже велика сума — перевір, чи немає зайвого нуля.'; hint.classList.add('bad'); }
+    else { hint.textContent = 'Порахуй усі гроші в касі, разом з розміном.'; hint.classList.remove('bad'); }
+    const b = $('checkEos');
+    const missing = cash === null ? 'Впиши готівку' : !tr.ok ? 'Впиши суму переказу' : !photoBlob ? 'Додай фото звіту' : null;
+    b.disabled = !!missing || !canSend();
+    b.textContent = missing || 'Закрити зміну';
+  }
+  $('cash').addEventListener('input', () => { markDirty(); eosButton(); });
+  $('cash').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+  const setGlint = (v) => { glint = Math.max(0, Math.min(200, v)); $('glint').textContent = String(glint); };
+  $('gMinus').addEventListener('click', () => { tick(); setGlint(glint - 1); markDirty(); });
+  $('gPlus').addEventListener('click', () => { tick(); setGlint(glint + 1); markDirty(); });
+  document.querySelectorAll('#s-eos [data-tr]').forEach((b) => b.addEventListener('click', () => {
+    tick();
+    trMode = b.dataset.tr;
+    document.querySelectorAll('#s-eos [data-tr]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    $('trList').hidden = trMode !== 'more';
+    if (trMode === 'more' && !trInputs().length) $('trList').append(trRow(''));
+    if (trMode === 'more') setTimeout(() => { const i = trInputs()[0]; if (i && !i.value) i.focus(); }, 50);
+    trAddState();
+    markDirty();
+    eosButton();
+  }));
+  $('trAdd').addEventListener('click', () => { $('trList').append(trRow('')); trAddState(); const i = trInputs().pop(); if (i) i.focus(); eosButton(); });
+
+  async function shrink(file, max, q) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * s);
+      c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', q));
+      if (!blob) throw new Error('blob');
+      return blob;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  $('photo').addEventListener('change', async (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!f) return;
+    $('photoTxt').textContent = 'Готую фото…';
+    let blob = null;
+    try {
+      blob = await shrink(f, 2000, 0.85);
+      if (blob.size > 2.8e6) blob = await shrink(f, 1600, 0.75);
+    } catch (e) { blob = f.size <= 2.8e6 ? f : null; }
+    $('photoTxt').textContent = 'Сфотографувати звіт';
+    if (!blob) { $('photoHint').textContent = 'Фото не вийшло — спробуй ще раз.'; $('photoHint').hidden = false; $('photoHint').classList.add('bad'); return; }
+    photoBlob = blob;
+    photoId = null;
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = URL.createObjectURL(blob);
+    $('photoImg').src = photoUrl;
+    $('photoImg').hidden = false;
+    $('photoEmpty').hidden = true;
+    $('photoBox').classList.add('has');
+    $('photoHint').textContent = 'Не той кадр? Натисни на фото — і зроби новий.';
+    $('photoHint').classList.remove('bad');
+    $('photoHint').hidden = false;
+    markDirty();
+    eosButton();
+  });
+
+  $('goEos').addEventListener('click', () => { eosButton(); show('s-eos'); });
+  $('checkEos').addEventListener('click', () => {
+    const cash = money($('cash').value), tr = transfers();
+    if (cash === null || !tr.ok || !photoBlob) return;
+    const dl = $('sum');
+    dl.textContent = '';
+    const add = (k, v) => dl.append(el('dt', { textContent: k }), el('dd', {}, v));
+    add('Готівка в касі', fmt(cash) + ' ₴');
+    add('Глінтвейн', String(glint));
+    add('Перекази по QR', tr.list.length ? tr.list.map(fmt).join(' + ') + ' ₴' : 'усі вже в групі');
+    add('Фото звіту', el('img', { src: photoUrl, alt: 'Фото звіту' }));
+    $('eosErr').hidden = true;
+    $('sendEos').disabled = false;
+    $('sendEos').textContent = 'Усе вірно — надіслати';
+    $('confirm').hidden = false;
+  });
+  $('fixEos').addEventListener('click', () => { $('confirm').hidden = true; });
+  $('confirm').addEventListener('click', (e) => { if (e.target === $('confirm')) $('confirm').hidden = true; });
+  $('sendEos').addEventListener('click', async () => {
+    const cash = money($('cash').value), tr = transfers();
+    if (cash === null || !tr.ok || !photoBlob || !canSend()) return;
+    const b = $('sendEos');
+    b.disabled = true;
+    $('eosErr').hidden = true;
+    try {
+      if (!photoId) {
+        b.textContent = 'Надсилаю фото…';
+        photoId = (await post('/zphoto', photoBlob, { 'X-Init-Data': initData, 'Content-Type': 'image/jpeg' })).id;
+      }
+      b.textContent = 'Надсилаю звіт…';
+      await post('/zmina', { initData, kind: 'eos', data: { cash, glint, transfers: tr.list, photo: photoId } });
+      haptic('success');
+      dirty = false;
+      guard(false);
+      $('confirm').hidden = true;
+      const m = kyivMin(), day = m >= 660 && m <= 1350;
+      done('Зміну закрито', (day ? 'Звіт з фото за хвилину буде в групі.' : 'Звіт записано. Вночі в групу не пишемо.') + ' Дякую за зміну!', false);
+      resetEos();
+    } catch (e) {
+      haptic('error');
+      $('eosErr').textContent = 'Не вийшло надіслати. Перевір інтернет і натисни ще раз — нічого не загубиться.';
+      $('eosErr').hidden = false;
+      b.disabled = false;
+      b.textContent = 'Надіслати ще раз';
+    }
+  });
+  function resetEos() {
+    $('cash').value = '';
+    setGlint(0);
+    trMode = 'all';
+    document.querySelectorAll('#s-eos [data-tr]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.tr === 'all')));
+    $('trList').textContent = '';
+    $('trList').hidden = true;
+    $('trAdd').hidden = true;
+    photoBlob = null;
+    photoId = null;
+    $('photoImg').hidden = true;
+    $('photoImg').removeAttribute('src');
+    $('photoEmpty').hidden = false;
+    $('photoBox').classList.remove('has');
+    $('photoHint').hidden = true;
+  }
+
+  function done(title, text, more) {
+    $('doneTitle').textContent = title;
+    $('doneText').textContent = text;
+    $('doneMore').hidden = !more;
+    show('s-done');
+  }
+  $('doneMore').addEventListener('click', () => { level = 'finished'; document.querySelectorAll('#s-out [data-level]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.level === 'finished'))); renderOut(); show('s-out'); });
+
+  // ---------- старт ----------
+  async function start() {
+    show('s-load');
+    const k = await getKey();
+    if (!k) return message('Відкрий «Моя зміна» кнопкою в чаті з ботом ПивоБуму — там вона з ключем.', false);
+    try { D = await loadData(k); }
+    catch (e) {
+      if (e.kind === 'key') { lsSet(KEYN, null); return message('Ключ застарів. Закрий і відкрий «Моя зміна» кнопкою в чаті з ботом ще раз.', false); }
+      return message('Немає звʼязку з інтернетом. Перевір мережу і спробуй ще раз.', true);
+    }
+    renderHome();
+    show('s-home');
+  }
+  $('msgRetry').addEventListener('click', start);
+  start();
+})();
+</script>
+</body>
+</html>
