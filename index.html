@@ -1385,7 +1385,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           const why = (cr ? [fmt(drv) + ' водителю за № ' + cr.number] : []).concat(also.map((x) => String(x.label).replace(/^Зарплата/, 'зарплата') + ' ' + fmt(sumOf(x))));
           if (free < want && !hot.length) {
             waits.push({ id: 'wait-' + sid, kind: 'wait', supplier_id: sid, level: '', text: (f.to ? 'Заказ у ' + f.to : 'Заказ — ' + (f.supplier || sid)) + ' — когда хватит денег',
-              note: ['нужно ' + fmt(want) + ': ' + why.join(' + '), 'в кассе свободно ' + fmt(free), 'в заказе: ' + names.join(', ')], amount: null });
+              note: ['нужно ' + fmt(want) + ': ' + why.join(' + '), 'в кассе свободно ' + fmt(free), 'в заказе: ' + names.join(', ').replace(/(\d) (л|кг|г|шт)(?=$|[\s,.;·)])/g, '$1\u00a0$2')], amount: null });
             return;
           }
           note.push(free < want ? 'ждали денег: нужно ' + fmt(want) + ', свободно ' + fmt(free) : 'денег хватает: ' + why.join(' + ') + ' — можно заказывать');
