@@ -1916,14 +1916,14 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('paid_recent', {
     title: 'Уже оплачено (7 дней)',
-    description: 'Платежи с ФОП за последние 7 дней: строки fop_move с минусом в балансе, у которых есть название (label) — что оплачено, кому (payee), когда и сколько. Переводы в кассу без названия сюда не входят.',
+    description: 'Платежи за последние 7 дней: с ФОП — строки fop_move с минусом и названием (label); наличными из кассы — строки cash_move с минусом, названием и получателем (payee). Что оплачено, кому, когда, сколько и как. Переводы в кассу и деньги, взятые из кассы без получателя, сюда не входят.',
     inputs: ['balance'],
     fn: (bal) => {
       const now = new Date();
       const f = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
       const from = f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0');
-      return (bal || []).filter((b) => b.kind === 'fop_move' && b.label && Number(b.amount) < 0 && b.date && b.date >= from)
-        .map((b) => ({ date: b.date, time: b.time || '', label: String(b.label).slice(0, 80), amount: Math.round(-Number(b.amount) * 100) / 100, payee: b.payee || null, how: b.how || 'с ФОП' }))
+      return (bal || []).filter((b) => (b.kind === 'fop_move' || (b.kind === 'cash_move' && b.payee)) && b.label && Number(b.amount) < 0 && b.date && b.date >= from)
+        .map((b) => ({ date: b.date, time: b.time || '', label: String(b.label).slice(0, 80), amount: Math.round(-Number(b.amount) * 100) / 100, payee: b.payee || null, how: b.how || (b.kind === 'cash_move' ? 'наличными из кассы' : 'с ФОП') }))
         .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
     },
   });
