@@ -78,6 +78,14 @@ input.text:focus{outline:0;border-color:var(--amber)}
 .photo svg{width:34px;height:34px;fill:none;stroke:var(--amber);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .photo img{display:block;width:100%;max-height:260px;object-fit:cover}
 .photo.has{border-style:solid;border-color:var(--line)}
+.photo.slim{min-height:64px}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.shot{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.shot button{position:absolute;top:5px;right:5px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:19px;line-height:1}
+.lbl small{margin-left:6px;font-weight:500;font-size:13px;color:var(--muted)}
+.list.picked .row[aria-pressed="false"]{display:none}
+h2 .chg{margin-left:8px;padding:2px 0;color:var(--amber);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .sticky{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-18px - env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(18,17,15,0),var(--bg) 28%)}
 .err{margin:0;padding:10px 12px;border-radius:10px;background:rgba(239,91,79,.12);color:#ffb4ac;font-size:14px}
 .note{margin:0;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:13.5px}
@@ -105,6 +113,7 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
 <symbol id="bottle" viewBox="0 0 24 24"><path d="M10 2.5h4M10.5 2.5v4.2L8.3 10a3 3 0 0 0-.5 1.7V20a1.5 1.5 0 0 0 1.5 1.5h5.4a1.5 1.5 0 0 0 1.5-1.5v-8.3a3 3 0 0 0-.5-1.7l-2.2-3.3V2.5"/><path d="M7.8 13.5h8.4"/></symbol>
 <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/></symbol>
 <symbol id="cam" viewBox="0 0 24 24"><path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.5-2.2h5.6l1.5 2.2h2.2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+<symbol id="box" viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/><path d="m7.8 5.2 8.5 4.6"/></symbol>
 <symbol id="ok" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
 <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 </defs></svg>
@@ -128,6 +137,7 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     <p class="sub" id="planSub"></p>
   </div>
   <button class="tile" id="goOut"><svg><use href="#beer"/></svg><span><b>Закінчилось</b><span>пиво чи пляшки — одним дотиком</span></span><svg class="chev"><use href="#chev"/></svg></button>
+  <button class="tile" id="goIn"><svg><use href="#box"/></svg><span><b>Привезли товар</b><span>фото накладної — і все</span></span><svg class="chev"><use href="#chev"/></svg></button>
   <button class="cta" id="goEos">Закрити зміну<small>готівка, глінтвейн, фото звіту</small></button>
   <p class="note" id="noTg" hidden>Надсилати можна лише з Telegram: відкрий «Моя зміна» кнопкою в чаті з ботом.</p>
 </section>
@@ -171,6 +181,35 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     <span class="hint" id="photoHint" hidden>Не той кадр? Натисни на фото — і зроби новий.</span>
   </div>
   <div class="sticky"><button class="cta" id="checkEos" disabled>Закрити зміну</button></div>
+</section>
+
+<section id="s-in" hidden>
+  <div class="top"><button class="back" data-home>‹ Назад</button><h1>Привезли товар</h1></div>
+  <h2>Хто привіз<button class="chg" id="supChange" type="button" hidden>змінити</button></h2>
+  <div class="list" id="supList"></div>
+  <input class="text" id="supOther" maxlength="60" placeholder="Хто саме? Наприклад: сир, кабаноси" hidden>
+  <div class="card field"><span class="lbl">Фото накладної</span>
+    <div class="shots" id="shots" hidden></div>
+    <label class="photo" id="inPhotoBox"><input type="file" id="inPhoto" accept="image/*" hidden>
+      <span class="empty"><svg><use href="#cam"/></svg><span id="inPhotoTxt">Сфотографувати накладну</span></span></label>
+    <span class="hint" id="inPhotoHint">Уся накладна в кадрі, щоб було видно суму. Дві сторінки — додай ще фото.</span>
+  </div>
+  <label class="card field" for="inSum"><span class="lbl">Сума накладної<small>якщо видно</small></span>
+    <span class="money"><input id="inSum" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0"><i>₴</i></span>
+    <span class="hint" id="inSumHint">Внизу накладної: «Всього» або «Разом». Не видно — залиш порожнім.</span>
+  </label>
+  <div class="card field"><span class="lbl">Віддали водію гроші з каси?</span>
+    <div class="seg" role="radiogroup" aria-label="Гроші з каси">
+      <button role="radio" aria-checked="false" data-pay="no">Ні</button>
+      <button role="radio" aria-checked="false" data-pay="yes">Так, з каси</button>
+    </div>
+    <span class="money" id="inPaidBox" hidden><input id="inPaid" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" aria-label="Скільки віддали водію"><i>₴</i></span>
+    <span class="hint" id="inPaidHint" hidden>Скільки віддали водію. У касі — «Зняття готівки → Оплата за товар».</span>
+  </div>
+  <label class="card field" for="inNote"><span class="lbl">Щось не так?<small>необовʼязково</small></span>
+    <input class="text" id="inNote" maxlength="200" placeholder="Не довезли, бій, інша ціна…">
+  </label>
+  <div class="sticky"><button class="cta" id="checkIn" disabled>Обери, хто привіз</button></div>
 </section>
 
 <section id="s-done" class="done" hidden>
@@ -269,7 +308,7 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== id;
     screen = id;
     window.scrollTo(0, 0);
-    try { if (has('6.1') && tg.BackButton) { if (id === 's-out' || id === 's-eos' || id === 's-done') tg.BackButton.show(); else tg.BackButton.hide(); } } catch (e) {}
+    try { if (has('6.1') && tg.BackButton) { if (['s-out', 's-eos', 's-in', 's-done'].includes(id)) tg.BackButton.show(); else tg.BackButton.hide(); } } catch (e) {}
   };
   const home = () => { $('confirm').hidden = true; show('s-home'); };
   const sheetOpen = () => !$('confirm').hidden;
@@ -375,8 +414,10 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
   });
 
   // ---------- «Закрити зміну» ----------
-  let glint = 0, trMode = 'all', photoBlob = null, photoId = null, photoUrl = null, dirty = false;
-  const markDirty = () => { if (!dirty) { dirty = true; guard(true); } };
+  let glint = 0, trMode = 'all', photoBlob = null, photoId = null, photoUrl = null, dirty = false, dirtyIn = false, sheetMode = 'eos';
+  const updGuard = () => guard(dirty || dirtyIn);
+  const markDirty = () => { if (!dirty) { dirty = true; updGuard(); } };
+  const markIn = () => { if (!dirtyIn) { dirtyIn = true; updGuard(); } };
   function trRow(val) {
     const wrap = el('div', { className: 'tr' });
     const inp = el('input', { inputMode: 'decimal', autocomplete: 'off', placeholder: '0', value: val || '' });
@@ -478,6 +519,7 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     add('Глінтвейн', String(glint));
     add('Перекази по QR', tr.list.length ? tr.list.map(fmt).join(' + ') + ' ₴' : 'усі вже в групі');
     add('Фото звіту', el('img', { src: photoUrl, alt: 'Фото звіту' }));
+    sheetMode = 'eos';
     $('eosErr').hidden = true;
     $('sendEos').disabled = false;
     $('sendEos').textContent = 'Усе вірно — надіслати';
@@ -486,6 +528,7 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
   $('fixEos').addEventListener('click', () => { $('confirm').hidden = true; });
   $('confirm').addEventListener('click', (e) => { if (e.target === $('confirm')) $('confirm').hidden = true; });
   $('sendEos').addEventListener('click', async () => {
+    if (sheetMode === 'in') return sendIn();
     const cash = money($('cash').value), tr = transfers();
     if (cash === null || !tr.ok || !photoBlob || !canSend()) return;
     const b = $('sendEos');
@@ -500,7 +543,7 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
       await post('/zmina', { initData, kind: 'eos', data: { cash, glint, transfers: tr.list, photo: photoId } });
       haptic('success');
       dirty = false;
-      guard(false);
+      updGuard();
       $('confirm').hidden = true;
       const m = kyivMin(), day = m >= 660 && m <= 1350;
       done('Зміну закрито', (day ? 'Звіт з фото за хвилину буде в групі.' : 'Звіт записано. Вночі в групу не пишемо.') + ' Дякую за зміну!', false);
@@ -528,6 +571,177 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     $('photoEmpty').hidden = false;
     $('photoBox').classList.remove('has');
     $('photoHint').hidden = true;
+  }
+
+  // ---------- «Привезли» ----------
+  let sup = null, pay = null, shots = [];
+  const MAX_SHOTS = 3;
+  const SUM_HINT = 'Внизу накладної: «Всього» або «Разом». Не видно — залиш порожнім.';
+  const PHOTO_HINT = 'Уся накладна в кадрі, щоб було видно суму. Дві сторінки — додай ще фото.';
+  function renderIn() {
+    const list = $('supList');
+    list.textContent = '';
+    const items = (D.suppliers || []).map((s) => ({ id: s.id, label: s.name }));
+    items.push({ id: 'other', label: 'Інший — напишу сам(а)', other: true });
+    for (const s of items) {
+      const b = el('button', { className: 'row', type: 'button' });
+      b.setAttribute('aria-pressed', String(!!sup && sup.id === s.id));
+      const i = el('i');
+      if (s.other) i.append(svgUse('pen')); else i.textContent = s.label.trim().charAt(0);
+      b.append(i, el('b', { textContent: s.label }), svgUse('ok', 'tick'));
+      b.addEventListener('click', () => {
+        tick();
+        if (list.classList.contains('picked')) { pickedList(false); return; }  // свёрнуто — нажали на выбранного: показать всех
+        sup = s;
+        list.querySelectorAll('.row').forEach((r) => r.setAttribute('aria-pressed', String(r === b)));
+        pickedList(true);
+        $('supOther').hidden = !s.other;
+        if (s.other) setTimeout(() => $('supOther').focus(), 50);
+        markIn();
+        inButton();
+      });
+      list.append(b);
+    }
+    pickedList(!!sup);
+    $('supOther').hidden = !(sup && sup.other);
+    renderShots();
+    inButton();
+  }
+  function pickedList(on) {  // выбрали поставщика — список сворачивается до него, «змінити» разворачивает
+    $('supList').classList.toggle('picked', on);
+    $('supChange').hidden = !on;
+  }
+  $('supChange').addEventListener('click', () => { tick(); pickedList(false); });
+  function renderShots() {
+    const box = $('shots');
+    box.textContent = '';
+    shots.forEach((s, n) => {
+      const del = el('button', { type: 'button', textContent: '×' });
+      del.setAttribute('aria-label', 'Прибрати фото ' + (n + 1));
+      del.addEventListener('click', () => { URL.revokeObjectURL(s.url); shots.splice(n, 1); renderShots(); inButton(); });
+      box.append(el('div', { className: 'shot' }, el('img', { src: s.url, alt: 'Фото накладної ' + (n + 1) }), del));
+    });
+    box.hidden = !shots.length;
+    $('inPhotoBox').hidden = shots.length >= MAX_SHOTS;
+    $('inPhotoBox').classList.toggle('slim', shots.length > 0);
+    $('inPhotoTxt').textContent = shots.length ? '+ Ще сторінка накладної' : 'Сфотографувати накладну';
+  }
+  $('inPhoto').addEventListener('change', async (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!f || shots.length >= MAX_SHOTS) return;
+    $('inPhotoTxt').textContent = 'Готую фото…';
+    let blob = null;
+    try {
+      blob = await shrink(f, 2200, 0.85);
+      if (blob.size > 2.8e6) blob = await shrink(f, 1700, 0.75);
+    } catch (e) { blob = f.size <= 2.8e6 ? f : null; }
+    const h = $('inPhotoHint');
+    if (!blob) { renderShots(); h.textContent = 'Фото не вийшло — спробуй ще раз.'; h.classList.add('bad'); return; }
+    shots.push({ blob, url: URL.createObjectURL(blob), id: null });
+    h.textContent = PHOTO_HINT;
+    h.classList.remove('bad');
+    markIn();
+    renderShots();
+    inButton();
+  });
+  function inState() {
+    const name = sup ? (sup.other ? $('supOther').value.trim() : sup.label) : '';
+    const sumTxt = $('inSum').value.trim(), amount = sumTxt ? money(sumTxt) : null;
+    const paid = pay === 'yes' ? money($('inPaid').value) : 0;
+    let missing = null;
+    if (!sup) missing = 'Обери, хто привіз';
+    else if (sup.other && name.length < 2) missing = 'Напиши, хто привіз';
+    else if (!shots.length) missing = 'Додай фото накладної';
+    else if (sumTxt && (amount === null || amount < 1)) missing = 'Сума — лише цифри';
+    else if (!pay) missing = 'Віддали гроші з каси?';
+    else if (pay === 'yes' && (paid === null || paid < 1)) missing = 'Впиши, скільки віддали';
+    return { name, amount, paid, missing };
+  }
+  function inButton() {
+    const st = inState(), t = $('inSum').value.trim(), h = $('inSumHint');
+    if (t && (st.amount === null || st.amount < 1)) { h.textContent = 'Лише цифри, наприклад 8355 або 8355,05.'; h.classList.add('bad'); }
+    else if (st.amount !== null && st.amount > 100000) { h.textContent = 'Дуже велика сума — перевір, чи немає зайвого нуля.'; h.classList.add('bad'); }
+    else { h.textContent = SUM_HINT; h.classList.remove('bad'); }
+    const b = $('checkIn');
+    b.disabled = !!st.missing || !canSend();
+    b.textContent = st.missing || 'Надіслати накладну';
+  }
+  document.querySelectorAll('#s-in [data-pay]').forEach((b) => b.addEventListener('click', () => {
+    tick();
+    pay = b.dataset.pay;
+    document.querySelectorAll('#s-in [data-pay]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    $('inPaidBox').hidden = pay !== 'yes';
+    $('inPaidHint').hidden = pay !== 'yes';
+    if (pay === 'yes') setTimeout(() => { if (!$('inPaid').value) $('inPaid').focus(); }, 50);
+    markIn();
+    inButton();
+  }));
+  ['supOther', 'inSum', 'inPaid', 'inNote'].forEach((id) => $(id).addEventListener('input', () => { markIn(); inButton(); }));
+  ['inSum', 'inPaid'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); }));
+  $('goIn').addEventListener('click', () => { renderIn(); show('s-in'); });
+  $('checkIn').addEventListener('click', () => {
+    const st = inState();
+    if (st.missing) return;
+    const dl = $('sum');
+    dl.textContent = '';
+    const add = (k, v) => dl.append(el('dt', { textContent: k }), el('dd', {}, v));
+    add('Хто привіз', st.name);
+    const ph = el('span');
+    shots.forEach((s, n) => { if (n) ph.append(' '); ph.append(el('img', { src: s.url, alt: 'Фото ' + (n + 1) })); });
+    add('Фото накладної', ph);
+    add('Сума накладної', st.amount !== null ? fmt(st.amount) + ' ₴' : 'не вказана');
+    add('З каси водію', pay === 'yes' ? fmt(st.paid) + ' ₴' : 'нічого');
+    const note = $('inNote').value.trim();
+    if (note) add('Що не так', note);
+    sheetMode = 'in';
+    $('eosErr').hidden = true;
+    $('sendEos').disabled = false;
+    $('sendEos').textContent = 'Усе вірно — надіслати';
+    $('confirm').hidden = false;
+  });
+  async function sendIn() {
+    const st = inState();
+    if (st.missing || !canSend()) return;
+    const b = $('sendEos');
+    b.disabled = true;
+    $('eosErr').hidden = true;
+    try {
+      for (let n = 0; n < shots.length; n++) {
+        if (shots[n].id) continue;
+        b.textContent = shots.length > 1 ? `Надсилаю фото ${n + 1} з ${shots.length}…` : 'Надсилаю фото…';
+        shots[n].id = (await post('/zphoto', shots[n].blob, { 'X-Init-Data': initData, 'Content-Type': 'image/jpeg' })).id;
+      }
+      b.textContent = 'Надсилаю накладну…';
+      const data = { supplier: sup.id, photos: shots.map((s) => s.id), amount: st.amount, paid: pay === 'yes' ? st.paid : 0 };
+      if (sup.other) data.name = st.name;
+      const note = $('inNote').value.trim();
+      if (note) data.note = note;
+      await post('/zmina', { initData, kind: 'in', data });
+      haptic('success');
+      $('confirm').hidden = true;
+      const m = kyivMin(), day = m >= 660 && m < 1320;
+      done('Накладну передано', (day ? 'За хвилину буде в групі разом з фото.' : 'Записано. Вночі в групу не пишемо.') + ' Паперову накладну поклади в папку.', false);
+      resetIn();
+    } catch (e) {
+      haptic('error');
+      $('eosErr').textContent = 'Не вийшло надіслати. Перевір інтернет і натисни ще раз — нічого не загубиться.';
+      $('eosErr').hidden = false;
+      b.disabled = false;
+      b.textContent = 'Надіслати ще раз';
+    }
+  }
+  function resetIn() {
+    sup = null;
+    pay = null;
+    shots.forEach((s) => URL.revokeObjectURL(s.url));
+    shots = [];
+    ['supOther', 'inSum', 'inPaid', 'inNote'].forEach((id) => { $(id).value = ''; });
+    document.querySelectorAll('#s-in [data-pay]').forEach((x) => x.setAttribute('aria-checked', 'false'));
+    $('inPaidBox').hidden = true;
+    $('inPaidHint').hidden = true;
+    dirtyIn = false;
+    updGuard();
   }
 
   function done(title, text, more) {
