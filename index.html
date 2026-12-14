@@ -1617,7 +1617,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('need_list', {
     title: 'Нужно заказать',
-    description: 'Что заказать — по поставщикам. Пиво попадает само из учёта кег (раздел «Пиво»): ходовое (от 3 л в день) — как только осталась последняя кега (запасная должна стоять всегда; если его нет совсем — две кеги: на кран и про запас), остальное — когда хватит на 3 дня и меньше, «мало» или закончилось, если сорт не снят с заказа. Заказанное (запись «заказали» после последнего привоза) 5 дней второй раз не попадает; не привезли за 5 дней — снова в списке с пометкой. Остальное — новинки, снеки, стаканы — строки «need» в списке «Нужно заказать»: их ведёт Claude по сообщениям продавцов и словам Игоря, после заказа убирает. Сумма — цена кеги или закупка по прайсу/накладным, оценка. urgent — ходового пива на кране нет совсем.',
+    description: 'Что заказать — по поставщикам. Пиво попадает само из учёта кег (раздел «Пиво»): ходовое (от 3 л в день) — как только осталась последняя кега (запасная должна стоять всегда; если его нет совсем — две кеги: на кран и про запас), остальное — когда хватит на 3 дня и меньше, «мало» или закончилось, если сорт не снят с заказа. Заказанное (запись «заказали» после последнего привоза) 5 дней второй раз не попадает; не привезли за 5 дней — снова в списке с пометкой. У сорта с датой hold_until (решили взять позже по спросу или поставщик сказал ждать) до этой даты заказа нет. У пива в строке — сколько продаётся в день. Остальное — новинки, снеки, стаканы — строки «need» в списке «Нужно заказать»: их ведёт Claude по сообщениям продавцов и словам Игоря, после заказа убирает. Сумма — цена кеги или закупка по прайсу/накладным, оценка. urgent — ходового пива на кране нет совсем.',
     inputs: ['needs', 'beer_list', 'unpaid', 'suppliers'],
     fn: (needs, beers, unpaid, suppliers) => {
       // с просроченным долгом (или сроком в ближайшие 3 дня) эти поставщики новый заказ не отгружают
@@ -1627,7 +1627,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const byId = Object.fromEntries((beers || []).map((b) => [b.id, b]));
       const out = [];
       const dm = (iso) => iso.slice(8, 10) + '.' + iso.slice(5, 7);
+      const t0 = new Date(), td = t0.getFullYear() + '-' + String(t0.getMonth() + 1).padStart(2, '0') + '-' + String(t0.getDate()).padStart(2, '0');
       for (const b of beers || []) {
+        if (b.hold_until && b.hold_until >= td) continue;  // решили взять позже (по спросу или поставщик сказал ждать) — до этой даты не предлагать
         const lastSpare = b.fast && b.status === 'out' && b.spare_n === 1;  // ходовое кончилось, ставят последнюю запасную
         if (b.decision || b.ordered || !b.supplier_id || !(b.status === 'low' || b.status === 'out') || (b.status === 'out' && b.spare_n && !lastSpare)) continue;
         const kegs = b.fast && b.status === 'out' && !b.spare_n ? 2 : 1;  // ходового нет совсем — на кран и про запас
@@ -1635,7 +1637,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         out.push({ id: 'beer-' + b.id, beer: b.id, supplier_id: b.supplier_id, item: b.name, order_name: b.order_name || b.name,
           qty: (kegs > 1 ? kegs + ' кеги' : 'кега') + (b.keg_l ? (kegs > 1 ? ' по ' : ' ') + b.keg_l + ' л' : ''),
           est: b.keg_price == null ? null : Math.round(b.keg_price * kegs),
-          why: (b.ordered_late ? 'заказывали ' + dm(b.ordered_late) + ', не привезли · ' : '') + why + (kegs > 1 ? ' · одна на кран, одна про запас' : ''),
+          why: (b.ordered_late ? 'заказывали ' + dm(b.ordered_late) + ', не привезли · ' : '') + (b.lpd != null ? 'продаётся ≈ ' + String(b.lpd).replace('.', ',') + ' л в день · ' : '') + why + (kegs > 1 ? ' · одна на кран, одна про запас' : ''),
           src: 'beer', fast: !!b.fast, kegs, urgent: !!b.fast && b.status === 'out' && !b.spare_n, out_since: b.out_since || null, late: b.ordered_late || null });
       }
       for (const n of (needs || []).filter((x) => x.kind === 'need')) {
