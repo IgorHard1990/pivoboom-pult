@@ -266,6 +266,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-todo > li.pb-empty { display: block; }
   /* «Сделать сегодня»: номер дела в кружке цвета срочности; сделанное — зачёркнуто */
   .pb-todo.is-num { --td-mk: 22px; }
+  .pb-todo.is-num > li.is-wait .mk { background: transparent; color: var(--color-fg-muted); box-shadow: inset 0 0 0 1.5px var(--color-fg-muted); }
+  .pb-todo > li.is-wait .tx { font-weight: var(--cds-font-weight-regular, 400); color: var(--color-fg-muted); }
   .pb-todo.is-num .mk { width: 22px; height: 22px; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 700; line-height: 1; color: var(--color-bg, #111); }
   .pb-todo.is-num .bad .mk { color: #fff; }
   .pb-todo.is-num > li.has-pay .mk, .pb-todo.is-num > li.has-choices .mk { margin-top: 2px; }
@@ -1341,7 +1343,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('todo_now', {
     title: 'Сделать сегодня',
-    description: 'Первый блок «Сегодня» — что Игорю сделать сегодня, по порядку, с кнопками. Сначала поставщик, который с долгом не отгружает, если у него нет ходового пива: его оплата и заказ — первыми, даже если по плану денег оплата позже (без оплаты не привезут). Потом всё, что по плану денег платить сегодня (зарплата — в «Людях»). Потом заказы: одна строка на поставщика — что закончилось или кончается (из «Нужно заказать») с готовым текстом заказа; кому платят наличными при привозе — сколько отдать водителю. Потом ручные дела со сроком until (после срока пропадают) и «прислать остаток на ФОП», если ему больше трёх дней. Красное — первым: просрочено или ходового пива нет; жёлтое — сегодня.',
+    description: 'Первый блок «Сегодня» — что Игорю сделать сегодня, по порядку, с кнопками. Сначала поставщик, который с долгом не отгружает, если у него нет ходового пива: его оплата и заказ — первыми, даже если по плану денег оплата позже (без оплаты не привезут). Потом всё, что по плану денег платить сегодня (зарплата — в «Людях»). Потом заказы: одна строка на поставщика — что закончилось или кончается (из «Нужно заказать») с готовым текстом заказа; кому платят наличными при привозе — сколько отдать водителю. Потом ручные дела со сроком until (после срока пропадают) и «прислать остаток на ФОП», если ему больше трёх дней. Заказ, который Игорь отложил до денег (needs.json, строка hold: водителю за накладную + то, что он назвал в cash_for, например зарплата Влада), в дела не идёт, пока в кассе не хватит: он внизу строкой «когда хватит денег» без номера, а когда хватает — обычным делом «денег хватает — можно заказывать». Если у этого поставщика кончилось ходовое пиво, заказ в делах сразу. Красное — первым: просрочено или ходового пива нет; жёлтое — сегодня.',
     inputs: ['todo', 'need_list', 'cash_start', 'cash_pays', 'needs'],
     fn: (todo, need, cs, pays, needs) => {
       const n = new Date();
@@ -1358,6 +1360,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const short = (name) => String(name).split(' (')[0];
       // Заказы: одна строка на поставщика.
       const by = new Map();
+      const hold = Object.fromEntries((needs || []).filter((x) => x.kind === 'hold' && x.supplier_id).map((x) => [x.supplier_id, x]));
+      const waits = [];
       for (const x of need || []) by.set(x.supplier_id, (by.get(x.supplier_id) || []).concat(x));
       const orders = [];
       by.forEach((xs, sid) => {
@@ -1370,9 +1374,21 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         else note.push(xs.filter((x) => x.src === 'beer').slice(0, 2).map((x) => short(x.item) + (x.out_since ? ' нет с ' + dw(x.out_since) : ' — ' + x.why)).join(', '));
         // кому платят наличными при привозе: водитель заберёт за самую старую накладную
         const cr = P.filter((x) => x.supplier_id === sid && x.kind === 'supplier' && x.cash).sort((a, b) => String(a.due).localeCompare(String(b.due)))[0];
-        if (cr) {
-          const v = cr.exact != null ? cr.exact : cr.amount, free = c ? (c.cash_free != null ? c.cash_free : c.cash) : null;
-          note.push('водитель заберёт ' + fmt(v) + ' за № ' + cr.number + (free != null && free < v ? ', в кассе свободно ' + fmt(free) : ''));
+        const free = c ? (c.cash_free != null ? c.cash_free : c.cash) : null, drv = cr ? (cr.exact != null ? cr.exact : cr.amount) : 0;
+        if (cr) note.push('водитель заберёт ' + fmt(drv) + ' за № ' + cr.number + (free != null && free < drv ? ', в кассе свободно ' + fmt(free) : ''));
+        // Игорь отложил заказ до денег: водителю за накладную + то, что сказал оплатить раньше (cash_for — id из плана платежей)
+        const hd = hold[sid];
+        if (hd && free != null) {
+          const also = P.filter((x) => (hd.cash_for || []).includes(x.id));
+          const sumOf = (x) => (x.exact != null ? x.exact : x.amount);
+          const want = drv + also.reduce((a, x) => a + sumOf(x), 0);
+          const why = (cr ? [fmt(drv) + ' водителю за № ' + cr.number] : []).concat(also.map((x) => String(x.label).replace(/^Зарплата/, 'зарплата') + ' ' + fmt(sumOf(x))));
+          if (free < want && !hot.length) {
+            waits.push({ id: 'wait-' + sid, kind: 'wait', supplier_id: sid, level: '', text: (f.to ? 'Заказ у ' + f.to : 'Заказ — ' + (f.supplier || sid)) + ' — когда хватит денег',
+              note: ['нужно ' + fmt(want) + ': ' + why.join(' + '), 'в кассе свободно ' + fmt(free), 'в заказе: ' + names.join(', ')], amount: null });
+            return;
+          }
+          note.push(free < want ? 'ждали денег: нужно ' + fmt(want) + ', свободно ' + fmt(free) : 'денег хватает: ' + why.join(' + ') + ' — можно заказывать');
         }
         orders.push({ id: 'order-' + sid, kind: 'order', supplier_id: sid, level: hot.length ? 'bad' : xs.some((x) => x.src === 'beer') ? 'warn' : '',
           text: (late ? 'Напомнить ' + (f.dat || f.supplier || sid) : 'Заказать' + (f.to ? ' у ' + f.to : ' — ' + (f.supplier || sid))) + ': ' + names.slice(0, 3).join(', ') + (names.length > 3 ? ' и ещё ' + (names.length - 3) : ''),
@@ -1418,7 +1434,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         tasks.push({ id: 'fop-old', kind: 'fop', go: 'money', go_to: 'cash', level: 'warn', text: 'Прислать остаток на ФОП',
           note: c.fop_known ? 'последний раз — ' + c.fop_date.slice(8, 10) + '.' + c.fop_date.slice(5, 7) + ', план платежей мог сбиться' : 'без него план платежей неточный' });
       }
-      return tasks.map((x) => { const r = Object.assign({}, x, { note: Array.isArray(x.note) ? x.note.join(' · ') : x.note || '' }); delete r.done; return r; });
+      return tasks.concat(waits).map((x) => { const r = Object.assign({}, x, { note: Array.isArray(x.note) ? x.note.join(' · ') : x.note || '' }); delete r.done; return r; });
     },
   });
 
@@ -2716,11 +2732,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (ul.querySelector('.is-armed')) return;  // ждёт второго нажатия «Точно…?» — не сбрасывать
       ul.replaceChildren();
       if (!t.data.length) { ul.append(el('li', 'pb-empty', 'На сегодня дел нет: всё оплачено и заказано.')); return; }
+      if (t.data.every((x) => x.kind === 'wait')) ul.append(el('li', 'pb-empty', 'На сегодня дел нет.'));
       const cp = dash.data('cash_pays');
       t.data.forEach((x, i) => {
         const done = x.kind === 'pay' && justPaid.has(x.pay_id);
-        const li = el('li', (x.level === 'bad' ? 'bad' : x.level === 'warn' ? 'warn' : '') + (done ? ' is-done' : ''));
-        const no = el('i', 'mk', String(i + 1));
+        const li = el('li', (x.level === 'bad' ? 'bad' : x.level === 'warn' ? 'warn' : '') + (done ? ' is-done' : '') + (x.kind === 'wait' ? ' is-wait' : ''));
+        const no = el('i', 'mk', x.kind === 'wait' ? '…' : String(i + 1));
         const hasSum = x.amount != null && x.amount !== '';
         const parts = [el('span', 'tx', x.text || ''), done ? el('span', 'nt ok-t', 'отмечено: оплатил') : el('span', 'nt', x.note || '')];
         if (hasSum) parts.push(mark(el('span', 'sm pb-num', (x.approx ? '≈' + rub(Number(x.amount)) : rubX(Number(x.amount)))), 'todo_now', 'amount', i));
@@ -2764,14 +2781,14 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     });
     dash.draw('td-count', (n) => {
       const t = dash.data('todo_now');
-      const k = t.status === 'ok' ? t.data.filter((x) => !(x.kind === 'pay' && justPaid.has(x.pay_id))).length : 0;
+      const k = t.status === 'ok' ? t.data.filter((x) => x.kind !== 'wait' && !(x.kind === 'pay' && justPaid.has(x.pay_id))).length : 0;
       n.textContent = k ? k + NB + plural(k, 'дело', 'дела', 'дел') : '';
     });
     dash.draw('st-today', (n) => {
       const t = dash.data('todo_now');
       const c = first('cash');
       if (t.status !== 'ok') { n.textContent = '—'; return; }
-      const k = t.data.filter((x) => !(x.kind === 'pay' && justPaid.has(x.pay_id))).length;
+      const k = t.data.filter((x) => x.kind !== 'wait' && !(x.kind === 'pay' && justPaid.has(x.pay_id))).length;
       n.replaceChildren(document.createTextNode(k ? k + NB + plural(k, 'дело', 'дела', 'дел') : 'всё спокойно'));
       if (c) n.append(el('span', 'pb-mi-x', ' · касса ' + rub(c.cash)));
     });
