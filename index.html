@@ -845,10 +845,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('ordered', {
     title: 'Заказано, ещё не привезли',
-    description: 'Заказы, которых ещё нет в накладных: когда привезут и до какого числа оплатить.',
+    description: 'Заказы, которых ещё нет в накладных: когда привезут и до какого числа оплатить. Если день привоза примерный (в Накладные.csv дата с «≈»), пишем «привезут на днях», а когда он прошёл — «обещали на днях — пока не привезли».',
     inputs: ['invoices'],
     fn: (invoices) => invoices.filter((x) => x.state === 'заказано')
-      .map((x) => ({ id: x.id, supplier: x.supplier, supplier_id: x.supplier_id, amount: Math.round(Number(x.sum) || 0), approx: !!x.sum_approx, date: x.date, due: x.due, contents: x.contents }))
+      .map((x) => ({ id: x.id, supplier: x.supplier, supplier_id: x.supplier_id, amount: Math.round(Number(x.sum) || 0), approx: !!x.sum_approx, date: x.date, date_approx: !!x.date_approx, due: x.due, contents: x.contents }))
       .sort((a, b) => a.date.localeCompare(b.date)),
   });
 
@@ -997,7 +997,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const sm = el('summary');
         const n = diff(x.date);
         const late = n < 0;
-        const when = late ? 'ждём с ' + dWords(x.date) : 'привезут ' + rel(x.date);
+        const when = x.date_approx ? (late ? 'обещали на днях — пока не привезли' : 'привезут на днях') : late ? 'ждём с ' + dWords(x.date) : 'привезут ' + rel(x.date);
         const meta = el('span', 'pb-meta' + (late ? ' warn-t' : ''), when + (x.due ? ' · оплатить до ' + dWords(x.due) : ''));
         sm.append(el('span', 'pb-name', x.supplier), mark(el('span', 'pb-sum pb-num', (x.approx ? '≈' : '') + rub(x.amount)), 'ordered', 'amount', i), meta, chev());
         const body = el('div', 'pb-body');
@@ -1343,7 +1343,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('todo_now', {
     title: 'Сделать сегодня',
-    description: 'Первый блок «Сегодня» — что Игорю сделать сегодня, по порядку, с кнопками. Сначала поставщик, который с долгом не отгружает, если у него нет ходового пива: его оплата и заказ — первыми, даже если по плану денег оплата позже (без оплаты не привезут). Потом всё, что по плану денег платить сегодня (зарплата — в «Людях»). Потом заказы: одна строка на поставщика — что закончилось или кончается (из «Нужно заказать») с готовым текстом заказа; кому платят наличными при привозе — сколько отдать водителю. Потом ручные дела со сроком until (после срока пропадают) и «прислать остаток на ФОП», если ему больше трёх дней. Заказ, который Игорь отложил до денег (needs.json, строка hold: водителю за накладную + то, что он назвал в cash_for, например зарплата Влада), в дела не идёт, пока в кассе не хватит: он внизу строкой «когда хватит денег» без номера, а когда хватает — обычным делом «денег хватает — можно заказывать». Если у этого поставщика кончилось ходовое пиво, заказ в делах сразу. Красное — первым: просрочено или ходового пива нет; жёлтое — сегодня.',
+    description: 'Первый блок «Сегодня» — что Игорю сделать сегодня, по порядку, с кнопками. Сначала поставщик, который с долгом не отгружает, если у него нет ходового пива: его оплата и заказ — первыми, даже если по плану денег оплата позже (без оплаты не привезут). Потом всё, что по плану денег платить сегодня (зарплата — в «Людях»). Потом заказы: одна строка на поставщика — что закончилось или кончается (из «Нужно заказать») с готовым текстом заказа; кому платят наличными при привозе — сколько отдать водителю. Потом ручные дела со сроком until (после срока пропадают) и «прислать остаток на ФОП», если ему больше трёх дней. Заказ, который Игорь отложил до денег (needs.json, строка hold: водителю за накладную + то, что он назвал в cash_for, например зарплата Влада), в дела не идёт, пока в кассе не хватит: он внизу строкой «когда хватит денег» без номера, а когда хватает — обычным делом «денег хватает — можно заказывать». Если у этого поставщика кончилось ходовое пиво, заказ в делах сразу. Красное — первым: просрочено или ходового пива нет; жёлтое — сегодня. Оплата «при следующем привозе» — «отдать при привозе», не «просрочено»: если привоз задержался — «ждали …».',
     inputs: ['todo', 'need_list', 'cash_start', 'cash_pays', 'needs'],
     fn: (todo, need, cs, pays, needs) => {
       const n = new Date();
@@ -1401,14 +1401,15 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const v = x.exact != null ? x.exact : x.amount;
         const note = [];
         if (x.kind === 'supplier' && x.number) note.push('№ ' + x.number);
-        if (x.overdue) note.push('просрочено с ' + dw(x.due));
+        if (x.at_delivery) note.push('отдать при привозе' + (x.due < t ? ' — ждали ' + dw(x.due) : ''));
+        else if (x.overdue) note.push('просрочено с ' + dw(x.due));
         else if (x.due === t) note.push('срок сегодня');
         if (o) note.push('без оплаты не привезут ' + o.hot);
         if (x.plan && x.plan !== t) note.push('по плану ' + dw(x.plan));
-        if (x.cash) note.push('наличными' + (x.at_delivery ? ' при привозе' : ' водителю'));
-        else if (c && c.fop_now != null && c.fop_now < v) note.push('на ФОП ' + fmt(c.fop_now) + ' — не хватает');
+        if (x.cash) note.push(x.at_delivery ? 'наличными' : 'наличными водителю');
+        else if (!x.at_delivery && c && c.fop_now != null && c.fop_now < v) note.push('на ФОП ' + fmt(c.fop_now) + ' — не хватает');
         if (x.kind !== 'supplier' && x.note) note.push(x.note);
-        return { id: 'pay-' + x.id, kind: 'pay', pay_id: x.id, pay_i: x.pay_i, level: o || x.overdue ? 'bad' : 'warn',
+        return { id: 'pay-' + x.id, kind: 'pay', pay_id: x.id, pay_i: x.pay_i, level: o || (x.overdue && !x.at_delivery) ? 'bad' : 'warn',
           text: 'Оплатить ' + (x.kind === 'supplier' && ct.dat ? ct.dat + ' — ' : '') + x.label, note, amount: v, approx: !!x.approx };
       };
       // 1. Поставщик с долгом не отгружает, а ходового пива нет: оплата и заказ — первыми.
@@ -1825,7 +1826,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   dash.calc('cash_pays', {
     title: 'Платежи: когда платить',
-    description: 'Все платежи до конца плана. Регулярный платёж, у которого прошёл срок, не пропадает — стоит первым, пока не отмечен оплаченным. Накладные поставщиков, которым платим наличными водителю, ставлю на дни привоза: не в воскресенье и не на сегодня после 12:00. Обязательные — в свой день: зарплата, которую продавцы уже заработали (из «К выплате продавцам», в первый день), регулярные платежи (налоги, роялти, счета; роялти без суммы — ≈ процент роялти от выручки прошлого месяца: средняя в день × дни месяца), накладные, которые договорились отдать при привозе или для которых выбран день оплаты. Накладные со сроком до конца плана (просроченные — в первый день); отмеченные «Оплатил» и без срока не входят. Деньги утром = деньги сейчас + чистая выручка прошлых дней плана. «Когда платить»: накладные по очереди сроков (раньше срок — раньше очередь) ставлю в самый ранний день не раньше срока, когда после оплаты ни в один следующий день денег не станет меньше нуля; не помещается до конца плана — «после».',
+    description: 'Все платежи до конца плана. Регулярный платёж, у которого прошёл срок, не пропадает — стоит первым, пока не отмечен оплаченным. Накладные поставщиков, которым платим наличными водителю (в реквизитах method cash или в сроке накладной написано «наличными»), ставлю на дни привоза: не в воскресенье и не на сегодня после 12:00. Обязательные — в свой день: зарплата, которую продавцы уже заработали (из «К выплате продавцам», в первый день), регулярные платежи (налоги, роялти, счета; роялти без суммы — ≈ процент роялти от выручки прошлого месяца: средняя в день × дни месяца), накладные, которые договорились отдать при привозе или для которых выбран день оплаты. Накладные со сроком до конца плана (просроченные — в первый день); отмеченные «Оплатил» и без срока не входят. Деньги утром = деньги сейчас + чистая выручка прошлых дней плана. «Когда платить»: накладные по очереди сроков (раньше срок — раньше очередь) ставлю в самый ранний день не раньше срока, когда после оплаты ни в один следующий день денег не станет меньше нуля; не помещается до конца плана — «после».',
     inputs: ['calendar', 'unpaid', 'people_pay', 'paid_marks', 'cash_start', 'rev_fc', 'days', 'expenses', 'requisites'],
     fn: (calendar, unpaid, people_pay, paid_marks, cs, fc, days, expenses, requisites) => {
       const s = cs && cs[0];
@@ -1866,7 +1867,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const i = idx(u.due);
         if (i >= N) continue;
         const atDelivery = /при следующем привозе/.test(u.due_text || '');
-        pays.push({ id: u.id, kind: 'supplier', cash: cashIds.has(u.supplier_id), at_delivery: atDelivery, fixed: !!u.must || !!u.pay_on || atDelivery, must: !!u.must, fix_i: u.pay_on ? Math.min(N - 1, Math.max(0, idx(u.pay_on))) : null, label: u.supplier, note: /\d/.test(u.number || '') ? '№ ' + u.number : 'от ' + u.date.slice(8, 10) + '.' + u.date.slice(5, 7), amount: u.amount, exact: u.exact, approx: false, due: u.due, i: Math.max(0, i), supplier_id: u.supplier_id, number: u.number, inv_date: u.date, overdue: u.group === 'overdue' });
+        pays.push({ id: u.id, kind: 'supplier', cash: cashIds.has(u.supplier_id) || /наличными/.test(u.due_text || ''), at_delivery: atDelivery, fixed: !!u.must || !!u.pay_on || atDelivery, must: !!u.must, fix_i: u.pay_on ? Math.min(N - 1, Math.max(0, idx(u.pay_on))) : null, label: u.supplier, note: /\d/.test(u.number || '') ? '№ ' + u.number : 'от ' + u.date.slice(8, 10) + '.' + u.date.slice(5, 7), amount: u.amount, exact: u.exact, approx: false, due: u.due, i: Math.max(0, i), supplier_id: u.supplier_id, number: u.number, inv_date: u.date, overdue: u.group === 'overdue' });
       }
       const avail = [];
       let acc = s.start;
