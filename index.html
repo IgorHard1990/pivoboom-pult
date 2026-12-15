@@ -559,6 +559,23 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   @media (hover: hover) { .pb-stile > summary:hover, #payees .pb-payees > li > details > summary:hover { background-color: color-mix(in srgb, var(--color-fg) 3.5%, transparent); } }
   @media (prefers-reduced-motion: no-preference) { .pb-stile, #payees .pb-payees > li { transition: box-shadow .2s ease, background-color .2s ease; } }
   @container (min-width: 700px) { .pb-sgrid, #payees .pb-payees { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* 15.12: «Деньги» — касса и ФОП плитками, ввод ФОП и платежи по дням свёрнуты, у расходов пояснение в одну строку */
+  #cash > .pb-ktiles { gap: 8px; padding-top: 0; border-top: 0; }
+  .pb-ktiles > div { gap: 2px; padding: 11px 12px 12px; border-radius: 14px; background: color-mix(in srgb, var(--color-fg) 4.5%, var(--color-panel)); box-shadow: inset 0 0 0 1px var(--color-border-line); }
+  .pb-ktiles .pb-two-v { font-size: 22px; }
+  .pb-ktiles .pb-two-n { font-size: 11.5px; }
+  .pb-fopfix { margin-top: var(--cds-gap-sm); }
+  .pb-fopfix > .pb-fop { margin-top: 6px; }
+  .pb-fold { margin-top: var(--cds-gap-md); border-top: 1px solid var(--color-border-line); }
+  .pb-fold > summary { display: flex; align-items: center; gap: 10px; padding: 13px 2px 3px 0; list-style: none; cursor: pointer; font-weight: 700; -webkit-tap-highlight-color: transparent; }
+  .pb-fold > summary::-webkit-details-marker { display: none; }
+  .pb-fold > summary > span:first-child { flex: 1 1 auto; }
+  .pb-fold[open] > summary { padding-bottom: 6px; }
+  #m-ex .pb-rows .nt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+  #m-ex .pb-rows .nt.is-full { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  #m-ex .pb-rows > li { cursor: pointer; }
+  /* меню прилипает к верху — переходы к карточке не прячут её начало под меню */
+  .pb-card, .pb-stile, .pb-fold { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 76px); }
   /* «Нужно заказать»: длинные пояснения — две строки, нажал — целиком */
   #need .pb-rows .nt, #need .pb-need-how { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; cursor: pointer; }
   #need .pb-rows .nt.is-full, #need .pb-need-how.is-full { display: block; -webkit-line-clamp: unset; overflow: visible; }
@@ -678,11 +695,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <div class="pb-plaque">Деньги сейчас</div>
         <div class="pb-big pb-num dash-skeleton" data-draw="c-total" data-source="cash_start" data-field="total" data-row="0">—</div>
         <p class="pb-line2">всего: касса + ФОП</p>
-        <div class="pb-two">
-          <div><span class="pb-two-l">Наличные в кассе</span><b class="pb-two-v pb-num dash-skeleton" data-draw="c-sum" data-source="cash" data-field="cash" data-row="0">—</b><span class="pb-two-n">пересчёт вечером <span data-draw="c-date" data-source="cash" data-field="date" data-row="0">—</span></span></div>
-          <div><span class="pb-two-l">На ФОП</span><b class="pb-two-v pb-num" data-draw="c-fop" data-source="cash_start">—</b><span class="pb-two-n" data-draw="c-fop-n" data-source="cash_start"></span></div>
+        <div class="pb-two pb-ktiles">
+          <div><span class="pb-two-l">Касса</span><b class="pb-two-v pb-num dash-skeleton" data-draw="c-sum" data-source="cash" data-field="cash" data-row="0">—</b><span class="pb-two-n">пересчёт <span data-draw="c-date" data-source="cash" data-field="date" data-row="0">—</span></span></div>
+          <div><span class="pb-two-l">ФОП</span><b class="pb-two-v pb-num" data-draw="c-fop" data-source="cash_start">—</b><span class="pb-two-n" data-draw="c-fop-n" data-source="cash_start"></span></div>
         </div>
-        <div class="pb-fop" data-draw="cf-fop" data-source="cash_start"></div>
+        <details class="pb-how pb-fopfix"><summary>Остаток на ФОП другой?</summary><div class="pb-fop" data-draw="cf-fop" data-source="cash_start"></div></details>
       </section>
 
       <section class="pb-card" id="m-plan">
@@ -690,8 +707,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <div class="pb-big pb-num dash-skeleton" data-draw="cf-big" data-source="cash_sum" data-field="gap" data-row="0">—</div>
         <p class="pb-line2" data-draw="cf-head" data-source="cash_sum cash_start cash_pays"></p>
         <ul class="pb-calc" data-draw="cf-calc" data-source="cash_sum cash_start"></ul>
-        <h3 class="pb-h3">Платежи по дням</h3>
+        <details class="pb-fold" id="m-days" data-go-open><summary><span>Платежи по дням</span><i class="pb-chev"></i></summary>
         <ul class="pb-rows pb-cal pb-plan no-dt" data-draw="cf-plan" data-source="cash_pays pay_other cash_sum requisites"></ul>
+        </details>
         <details class="pb-how"><summary>Как считаю</summary><p data-draw="cf-basis" data-source="cash_sum cash_start"></p></details>
       </section>
 
@@ -2400,6 +2418,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const goTo = (tab, id) => {
       openScreen(tab);
       const m = id ? document.getElementById(id) : null;
+      if (m) m.querySelectorAll('details[data-go-open]').forEach((d) => { d.open = true; });
       if (m) setTimeout(() => m.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
     };
     const asGo = (li, tab, id) => {
@@ -3259,7 +3278,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       n.textContent = k ? String(k) : '';
     });
     // «Нужно заказать»: пояснение свёрнуто в две строки — нажал, раскрылось целиком
-    try { document.getElementById('need').addEventListener('click', (ev) => { const t = ev.target.closest('.nt, .pb-need-how'); if (t) t.classList.toggle('is-full'); }); } catch (e) { /* блока нет */ }
+    ['need', 'm-ex'].forEach((id) => { try { document.getElementById(id).addEventListener('click', (ev) => { const t = ev.target.closest('.nt, .pb-need-how') || (id === 'm-ex' && ev.target.closest('li') ? ev.target.closest('li').querySelector('.nt') : null); if (t) t.classList.toggle('is-full'); }); } catch (e) { /* блока нет */ } });
     dash.draw('dot-beer', (n) => {
       const need = dash.data('need_list');
       n.classList.toggle('on', need.status === 'ok' && need.data.some((x) => x.src === 'beer'));
@@ -3435,7 +3454,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (old && document.activeElement === old) return;
       const keep = old ? old.value : '';
       box.replaceChildren();
-      const lb = el('label', 'pb-fop-lb', c.fop_known ? 'Остаток на ФОП другой? Пришлите точный — пересчитаю:' : 'Сколько сейчас на ФОП? Пришлите — посчитаю план:');
+      const fd = box.closest('details');
+      if (fd) { fd.querySelector('summary').textContent = c.fop_known ? 'Остаток на ФОП другой?' : 'Сколько сейчас на ФОП?'; if (!c.fop_known) fd.open = true; }
+      const lb = el('label', 'pb-fop-lb', c.fop_known ? 'Точный остаток — пересчитаю:' : 'Пришлите остаток — посчитаю план:');
       lb.htmlFor = 'pb-fop-in';
       const row = el('div', 'pb-fop-row');
       const inp = el('input', 'pb-fop-in');
