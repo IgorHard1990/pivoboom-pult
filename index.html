@@ -768,8 +768,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <div class="pb-plaque"><span data-draw="y-when" data-source="yesterday" data-field="date" data-row="0">—</span> · <span data-draw="y-seller" data-source="yesterday" data-field="seller" data-row="0">—</span></div>
         <div class="pb-big pb-num dash-skeleton" data-draw="y-rev" data-source="yesterday" data-field="revenue" data-row="0">—</div>
         <div class="pb-meter" data-when-plan data-draw="y-meter" data-source="yesterday" aria-hidden="true"></div>
-        <p class="pb-line2" data-when-plan>План <b class="pb-num" data-draw="y-plan" data-source="yesterday" data-field="plan" data-row="0">—</b> · выполнен на <b class="pb-num" data-draw="y-pct" data-source="yesterday" data-field="pct" data-row="0">—</b> · чеков <b class="pb-num" data-draw="y-checks" data-source="yesterday" data-field="checks" data-row="0">—</b> · средний чек <b class="pb-num" data-draw="y-avg" data-source="yesterday" data-field="avg_check" data-row="0">—</b></p>
-        <p class="pb-line2" data-when-noplan hidden>Плана на этот день не было · чеков <b class="pb-num" data-draw="y-checks2" data-source="yesterday" data-field="checks" data-row="0">—</b> · средний чек <b class="pb-num" data-draw="y-avg2" data-source="yesterday" data-field="avg_check" data-row="0">—</b></p>
+        <p class="pb-line2" data-when-plan>План <b class="pb-num" data-draw="y-plan" data-source="yesterday" data-field="plan" data-row="0">—</b> · выполнен на <b class="pb-num" data-draw="y-pct" data-source="yesterday" data-field="pct" data-row="0">—</b> · чеков <b class="pb-num" data-draw="y-checks" data-source="yesterday" data-field="checks" data-row="0">—</b> · средний чек по кассе <b class="pb-num" data-draw="y-avg" data-source="yesterday" data-field="avg_check" data-row="0">—</b></p>
+        <p class="pb-line2" data-when-noplan hidden>Плана на этот день не было · чеков <b class="pb-num" data-draw="y-checks2" data-source="yesterday" data-field="checks" data-row="0">—</b> · средний чек по кассе <b class="pb-num" data-draw="y-avg2" data-source="yesterday" data-field="avg_check" data-row="0">—</b></p>
         <p class="pb-line2" data-draw="y-parts" data-source="yesterday" hidden></p>
       </section>
 
@@ -1287,6 +1287,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           : r.next_due ? 'срок ' + dueWord(r.next_due)
           : r.debt > 0 ? 'без срока'
           : r.ask > 0 ? 'накладной нет'
+          : r.last_payment && (!r.last_delivery || r.last_payment >= r.last_delivery) ? '✓ оплачено ' + dShort(r.last_payment)
           : r.last_delivery ? 'привоз ' + dShort(r.last_delivery) : 'привозов не было';
         const ft = el('span', 'pb-st-ft');
         ft.append(el('span', 'pb-st-tag', tag));
@@ -1628,7 +1629,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           const why = (cr ? [fmt(drv) + ' водителю за накладную'] : []).concat(also.map((x) => String(x.label).replace(/^Зарплата/, 'зарплата') + ' ' + fmt(sumOf(x))));
           if (free < want && !hot.length) {
             waits.push({ id: 'wait-' + sid, kind: 'wait', supplier_id: sid, level: '', text: (f.to ? 'Заказ у ' + f.to : 'Заказ — ' + (f.supplier || sid)) + ' — когда хватит денег',
-              note: ['нужно ' + fmt(want) + ': ' + why.join(' + '), 'в кассе свободно ' + fmt(free), 'в заказе: ' + names.join(', ').replace(/(\d) (л|кг|г|шт)(?=$|[\s,.;·)])/g, '$1\u00a0$2')], amount: null });
+              note: ['нужно ' + fmt(want) + ': ' + why.join(' + '), 'в кассе свободно ' + fmt(free)].concat(cr && cr.plan ? ['по плану денег — водителю ≈' + cr.plan.slice(8, 10) + '.' + cr.plan.slice(5, 7)] : []).concat(['в заказе: ' + names.join(', ').replace(/(\d) (л|кг|г|шт)(?=$|[\s,.;·)])/g, '$1\u00a0$2')]), amount: null });
             return;
           }
           note.push(free < want ? 'ждали денег: нужно ' + fmt(want) + ', свободно ' + fmt(free) : 'денег хватает: ' + why.join(' + ') + ' — можно заказывать');
@@ -2123,7 +2124,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       let acc = s.start;
       for (let i = 0; i < N; i++) { avail.push(acc); acc += fc[i].net; }
       const sched = new Array(N).fill(0);
-      pays.filter((p) => p.fixed).forEach((p) => { let k = p.fix_i == null ? p.i : p.fix_i; while (p.cash && k < N - 1 && noVan(k)) k += 1; sched[k] += p.amount; p.plan_i = k; });  // наличными водителю — не в воскресенье
+      const wkEnd = (i) => { const w = new Date(add(s.d0, i) + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; };  // банк в выходные не проводит: срок в сб/вс — платим в пятницу
+      pays.filter((p) => p.fixed).forEach((p) => { let k = p.fix_i == null ? p.i : p.fix_i;
+        if (p.kind === 'regular' && !p.auto && !/наличн/i.test((p.how || '') + ' ' + (p.note || ''))) while (k > 0 && wkEnd(k)) k -= 1;
+        while (p.cash && k < N - 1 && noVan(k)) k += 1; sched[k] += p.amount; p.plan_i = k; });  // наличными водителю — не в воскресенье
       const fits = (i, amt) => { let cum = 0; for (let j = 0; j < N; j++) { cum += sched[j] + (j === i ? amt : 0); if (j >= i && avail[j] - cum < 0) return false; } return true; };
       pays.filter((p) => !p.fixed).sort((a, b) => a.due.localeCompare(b.due) || b.amount - a.amount).forEach((p) => {
         p.plan_i = null;
@@ -2272,6 +2276,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (x.state === 'заказано' && atDel && sum > 0) { kind = 'order'; owed = sum; }
         else if (x.state === 'уточнить' && sum > 0) { kind = 'ask'; owed = sum; }
         else if (debt > 0.004) { kind = 'invoice'; owed = debt; }
+        else if (x.state === 'долг' && !(sum > 0)) { kind = 'ask'; owed = null; }  // «Моя зміна»: привезли, сумму сверяю по фото
         if (!kind) continue;
         const q = req[x.supplier_id];
         let due = x.due || null, due_kind = 'date';
@@ -2281,10 +2286,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         else if (/[~≈–]/.test(dt)) due_kind = 'approx';
         const p = plan[x.id] || null;
         const what = kind === 'order' ? 'заказ на ' + (x.sum_approx ? '≈' : '') + nf(owed)
-          : kind === 'ask' ? 'без накладной, уточнить'
+          : kind === 'ask' ? (owed == null ? 'привезли ' + (x.date ? dd(x.date) : '') : 'без накладной, уточнить')
           : 'накладная на ' + nf(sum) + (debt < sum - 0.5 ? ', долг ' + nf(debt) : '');
         rows.push({ id: x.id, src: 'invoice', kind, payee: PB_ALIAS[x.supplier_id] || x.supplier_id, supplier_id: x.supplier_id, name: pbShort(x.supplier_id, x.supplier), what,
-          amount: Math.round(owed), exact: r2(owed), approx: !!x.sum_approx || kind === 'ask', due, due_kind, plan: p ? p.plan : null, in_plan: !!p,
+          amount: owed == null ? null : Math.round(owed), exact: owed == null ? null : r2(owed), approx: !!x.sum_approx || kind === 'ask', due, due_kind, plan: p ? p.plan : null, in_plan: !!p,
+          ask: kind === 'ask' ? (owed == null ? 'nosum' : 'nobill') : null,
           how: (q && q.method === 'cash') || /наличн/i.test(dt) || kind === 'order' ? 'cash' : q ? q.method : null, strict: !!(sup[x.supplier_id] && sup[x.supplier_id].strict), auto: false, bill_from: null,
           number: x.number || '', inv_date: x.date || null, cash_short: p ? p.cash_short || 0 : 0, purpose: null, amount_note: null, note: '' });
       }
@@ -2312,8 +2318,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const d = r.due ? days(today, r.due) : null;
         r.days = d;
         r.status = r.kind === 'salary' ? 'earned' : r.kind === 'ask' ? 'ask' : r.auto ? 'auto'
-          : (r.bill_from && today < r.bill_from) || (r.src === 'calendar' && !r.due && r.approx) ? 'nobill'
-          : r.due_kind === 'delivery' ? 'delivery' : d == null ? 'nodue' : d < 0 ? 'overdue' : d === 0 ? 'today' : d <= 7 ? 'soon' : 'later';
+          : (r.bill_from && today < r.bill_from) || (r.bill_from && r.approx && !(d < 0)) || (r.src === 'calendar' && !r.due && r.approx) ? 'nobill'
+          : r.due_kind === 'delivery' ? (r.due && d <= -2 ? 'ask' : 'delivery') : d == null ? 'nodue' : d < 0 ? 'overdue' : d === 0 ? 'today' : d <= 7 ? 'soon' : 'later';
+        if (r.status === 'ask' && r.due_kind === 'delivery' && !r.ask) r.ask = 'late';  // ждали привоз 2+ дня назад — спросить, привезли ли
         r.late = r.plan && r.due && r.due_kind !== 'delivery' ? Math.max(0, days(r.due > today ? r.due : today, r.plan)) : 0;
       }
       return rows;
@@ -2508,15 +2515,15 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     };
     // Сервер кнопок (Cloudflare): отметка уходит без перехода в бот. В Telegram — с подписью Telegram,
     // с иконки на экране телефона — с подписью ключом пульта (PB_SIGN даёт приложение). Сервера нет или не ответил — как раньше, ссылкой в бот.
-    const sendMark = async (code, extra) => {
+    const postMark = async (code, extra) => {
       const srv = window.PB_SERVER;
-      if (!srv) return false;
+      if (!srv) return 'nokey';
       let body = null;
       try {
         if (inTelegram()) body = { code, initData: window.Telegram.WebApp.initData };
         else if (typeof window.PB_SIGN === 'function') { const s = await window.PB_SIGN(code); if (s && s.sig) body = { code, ts: s.ts, sig: s.sig }; }
       } catch (e) { body = null; }
-      if (!body) return false;
+      if (!body) return 'nokey';
       if (extra) Object.assign(body, extra);
       const ctl = typeof AbortController === 'function' ? new AbortController() : null;
       const t = ctl ? setTimeout(() => ctl.abort(), 7000) : 0;
@@ -2524,14 +2531,55 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const r = await fetch(String(srv).replace(/\/$/, '') + '/mark', { method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined });
         const j = await r.json().catch(() => ({}));
-        return !!(r.ok && j && j.ok);
+        if (r.ok && j && j.ok) return 'ok';
+        return r.status >= 500 || r.status === 429 ? 'net' : 'no';  // сервер занят — дошлю позже; отказал — через бота
       } catch (e) {
-        return false;
+        return 'net';  // нет связи или не ответил за 7 секунд
       } finally {
         if (t) clearTimeout(t);
       }
     };
     const okHaptic = () => { try { window.Telegram.WebApp.HapticFeedback.notificationOccurred('success'); } catch (e) { /* не в Telegram */ } };
+    const sendMark = async (code, extra) => (await postMark(code, extra)) === 'ok';
+    // Отметки — сначала в память телефона, потом на сервер. Закрыл приложение во время «Отменить» или нет связи —
+    // код уйдёт сам при следующем открытии. Бот открываем, только если сервера нет или он отказал.
+    const OUT_KEY = 'pult_outbox_v1';
+    const outLoad = () => { try { const a = JSON.parse(localStorage.getItem(OUT_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    const outSave = (a) => { try { localStorage.setItem(OUT_KEY, JSON.stringify(a)); } catch (e) { /* без памяти — только сейчас */ } };
+    const outAdd = (code, waitMs) => { const a = outLoad().filter((x) => x.code !== code); a.push({ code, at: Date.now() + (waitMs || 0) }); outSave(a); };
+    const outDel = (code) => outSave(outLoad().filter((x) => x.code !== code));
+    const liveCodes = new Set();  // идёт отсчёт «Отменить» на этой странице — такой код отправит таймер
+    const markSend = async (code) => {
+      liveCodes.delete(code);
+      outAdd(code, 0);
+      const r = await postMark(code);
+      if (r === 'ok') { outDel(code); return 'ok'; }
+      if (r === 'net') return 'queued';
+      outDel(code);
+      openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + code);
+      return 'bot';
+    };
+    let flushing = false, flushT = 0;
+    const flushOut = async () => {
+      if (flushing || !window.PB_SERVER) return;
+      flushing = true;
+      let next = 0;
+      try {
+        for (const x of outLoad()) {
+          if (liveCodes.has(x.code)) continue;
+          if (x.at > Date.now()) { next = next ? Math.min(next, x.at) : x.at; continue; }  // «Отменить» ещё не истёк — дошлю, когда истечёт
+          if (Date.now() - x.at > 7 * 86400000) { outDel(x.code); continue; }
+          const r = await postMark(x.code);
+          if (r === 'ok' || r === 'no') outDel(x.code);
+          else break;  // нет связи (или ключа ещё нет) — до следующего раза
+        }
+      } finally { flushing = false; }
+      if (next) { clearTimeout(flushT); flushT = setTimeout(flushOut, Math.max(300, next - Date.now() + 300)); }
+    };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(flushOut, 800); });
+    window.addEventListener('online', () => setTimeout(flushOut, 800));
+    setTimeout(flushOut, 2500);
+    const doneText = (r) => (r === 'queued' ? 'Отмечено ✓ — нет связи, дошлю сам' : r === 'bot' ? 'Отправил в бот ✓' : 'Отмечено ✓ — внесу в учёт');
     // Ключ monobank (только просмотр): шифруется на телефоне ключом пульта (PB_SEAL) и уходит на Мак; открытым текстом — никуда.
     // Блок один на всё время: Игорь уходит за ключом в monobank и возвращается — поле не должно обновиться под руками.
     let bankBox = null;
@@ -2582,13 +2630,13 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (viaBot()) {
           const code = 'paid_' + fnv(inv.id);
           b.disabled = true; b.textContent = 'Отмечаю…';
-          if (await sendMark(code)) {
-            b.textContent = 'Отмечено ✓'; okHaptic();
+          const r0 = await markSend(code);
+          if (r0 !== 'bot') {
+            b.textContent = r0 === 'queued' ? 'Отмечено ✓ — дошлю сам' : 'Отмечено ✓'; okHaptic();
             justPaid.add(inv.id);
             setTimeout(() => { dash.draw('topay'); dash.draw('tp-sum'); dash.draw('cf-plan'); dash.draw('st-today'); dash.draw('cnt-today'); dash.draw('payees'); dash.draw('todo'); dash.draw('td-count'); dash.draw('dot-today'); }, 900);
             return;
           }
-          openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + code);
           justPaid.add(inv.id);
           b.textContent = 'Отправил в бот ✓';
           return;
@@ -2654,14 +2702,20 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const saveMarks = (o) => { try { localStorage.setItem(MARK_KEY, JSON.stringify(o)); } catch (e) { /* без памяти — только до перезагрузки */ } };
     const marks = loadMarks();
     const isMarked = (id) => !!marks[id] || justPaid.has(id);
-    const markPaid = (id) => { marks[id] = Date.now(); saveMarks(marks); justPaid.add(id); };
+    const markPaid = (id, amt) => { marks[id] = { t: Date.now(), a: amt == null ? null : Math.round(amt) }; saveMarks(marks); justPaid.add(id); };
+    const unmarkPaid = (id) => { delete marks[id]; saveMarks(marks); justPaid.delete(id); };
+    const markAt = (m) => (typeof m === 'number' ? m : m && m.t) || 0;
     // отметки, которые уже внесены (платежа нет среди открытых) или старше 5 дней, — убрать
     dash.onData(() => {
       const r = dash.data('obl');
       if (r.status !== 'ok') return;
-      const open = new Set(r.data.map((o) => o.id));
+      const open = new Map(r.data.map((o) => [o.id, o]));
       let ch = false;
-      Object.keys(marks).forEach((id) => { if (!open.has(id) || Date.now() - marks[id] > 5 * 86400000) { delete marks[id]; ch = true; } });
+      Object.keys(marks).forEach((id) => {
+        const o = open.get(id), m = marks[id], a = m && typeof m === 'object' ? m.a : null;
+        // внесено (строки нет), сумма стала другой (у продавца новые смены) или отметке больше 5 дней — снять
+        if (!o || (a != null && o.amount != null && Math.round(o.amount) !== a) || Date.now() - markAt(m) > 5 * 86400000) { delete marks[id]; justPaid.delete(id); ch = true; }
+      });
       if (ch) saveMarks(marks);
     });
 
@@ -2682,7 +2736,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (st === 'nobill') return o.bill_from ? 'счёт придёт в ' + ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'][Number(o.bill_from.slice(5, 7)) - 1] : 'счёта ещё нет';
       if (st === 'earned') return 'можно выплатить';
       if (st === 'auto') return 'спишут сами ' + dd(o.due);
-      if (st === 'ask') return 'уточнить';
+      if (st === 'ask') return o.ask === 'late' ? 'привезли? ждали ' + dd(o.due) : o.ask === 'nosum' ? 'сумма уточняется' : 'уточнить';
       return '';
     };
     const planText = (o) => {
@@ -2705,7 +2759,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       return 'на ФОП ' + (c.fop_est ? '≈' : '') + rub(c.fop_now) + (c.fop_now >= v ? ' — хватит' : ' — не хватает ≈' + rub(r100(v - c.fop_now)));
     };
     const howText = (o) => (o.how === 'cash' ? (o.status === 'delivery' ? 'наличными' : 'наличными водителю') : o.how === 'auto' ? 'банк спишет сам' : '');
-    const money = (o) => (o.approx ? '≈' : '') + nf.format(o.amount) + NB + '₴';
+    const money = (o) => (o.amount == null ? 'сумма ?' : (o.approx ? '≈' : '') + nf.format(o.amount) + NB + '₴');
     // «накладная на 8 693» рядом с суммой 8 693 — повтор; «заказ на …» и «…, долг …» оставляю
     const shortWhat = (o) => String(o.what || '').replace(/^(накладная|заказ) на ≈?[\d\s\u00a0]+$/, '');
     // Строка платежа: имя · что · сумма · метка статуса. Нажатие — лист оплаты (или переход, если это зарплата).
@@ -2743,8 +2797,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     };
 
     // ───── Лист оплаты: снизу, поверх экрана ─────
-    let sheetEl = null;
-    const closeSheet = () => { if (!sheetEl) return; sheetEl.classList.remove('is-on'); const s = sheetEl; sheetEl = null; setTimeout(() => s.remove(), 220); document.documentElement.classList.remove('pb-noscroll'); };
+    let sheetEl = null, sheetKey = null, sheetHold = false;
+    const closeSheet = (quiet) => { sheetKey = null; if (!sheetEl) return; sheetEl.classList.remove('is-on'); const s = sheetEl; sheetEl = null; if (quiet === true) s.remove(); else setTimeout(() => s.remove(), 220); document.documentElement.classList.remove('pb-noscroll'); };
     const sheetField = (label, value, shown, copy) => {
       const row = el('div', 'pb-sf');
       const t = el('div', 'pb-sf-t');
@@ -2777,35 +2831,36 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       wrap.append(b);
       if (isMarked(o.id)) { b.textContent = 'Отмечено ✓ — внесу в учёт'; b.disabled = true; b.classList.add('is-done'); return wrap; }
       let t = 0, left = 0, tick = 0;
+      const code = 'paid_' + fnv(o.id);
       const undo = el('button', 'pb-btn-undo', 'Отменить');
       undo.type = 'button'; undo.hidden = true;
       wrap.append(undo);
       const send = async () => {
         undo.hidden = true;
         b.textContent = 'Отмечаю…';
-        const code = 'paid_' + fnv(o.id);
-        const ok = await sendMark(code);
-        if (!ok) openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + code);
-        markPaid(o.id);
-        b.textContent = 'Отмечено ✓ — внесу в учёт'; b.classList.add('is-done');
+        const r = await markSend(code);
+        sheetHold = false;
+        b.textContent = doneText(r); b.classList.add('is-done');
         okHaptic();
         if (onDone) onDone();
       };
       b.addEventListener('click', (ev) => {
         ev.preventDefault();
         if (b.disabled) return;
-        b.disabled = true; left = 5;
+        b.disabled = true; left = 5; sheetHold = true;
+        outAdd(code, 5000); liveCodes.add(code); markPaid(o.id, o.amount);  // закроет приложение — отметка не потеряется
         b.textContent = 'Отмечу через ' + left + '…';
         undo.hidden = false;
         try { window.Telegram.WebApp.HapticFeedback.impactOccurred('medium'); } catch (e) { /* не в Telegram */ }
         tick = setInterval(() => { left -= 1; if (left > 0) b.textContent = 'Отмечу через ' + left + '…'; }, 1000);
         t = setTimeout(() => { clearInterval(tick); send(); }, 5000);
       });
-      undo.addEventListener('click', (ev) => { ev.preventDefault(); clearTimeout(t); clearInterval(tick); undo.hidden = true; b.disabled = false; b.textContent = 'Я оплатил'; });
+      undo.addEventListener('click', (ev) => { ev.preventDefault(); clearTimeout(t); clearInterval(tick); outDel(code); liveCodes.delete(code); unmarkPaid(o.id); sheetHold = false; undo.hidden = true; b.disabled = false; b.textContent = 'Я оплатил'; });
       return wrap;
     };
-    function openSheet(o) {
-      closeSheet();
+    function openSheet(o, quiet) {
+      closeSheet(quiet);
+      sheetKey = { k: 'obl', id: o.id };
       const bg = el('div', 'pb-sheet-bg');
       const sh = el('div', 'pb-sheet');
       sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', o.name);
@@ -2819,7 +2874,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       sh.append(head);
       const sum = o.exact != null ? Number(o.exact) : o.amount;
       const amt = el('div', 'pb-sheet-sum');
-      amt.append(el('span', 'pb-sf-l', 'К оплате'), el('b', 'pb-num', (o.approx ? '≈' : '') + rubX(sum)));
+      amt.append(el('span', 'pb-sf-l', 'К оплате'), el('b', 'pb-num', sum == null ? 'сумма уточняется' : (o.approx ? '≈' : '') + rubX(sum)));
       const chip = el('span', 'pb-chip is-' + (ST_TONE[stOf(o)] || 'calm'), stText(o));
       amt.append(chip);
       sh.append(amt);
@@ -2828,12 +2883,14 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (fl) sh.append(el('p', 'pb-sheet-note' + (/не хватает/.test(fl) ? ' is-late' : ''), fl));
       const q = reqFor(o.payee);
       const body = el('div', 'pb-sheet-body');
+      const drv = o.src === 'invoice' && o.how === 'cash';  // наличными водителю: платит продавец из кассы, не Игорь
       if (o.how === 'cash') {
-        body.append(el('p', 'pb-sheet-cash', o.kind === 'order' || o.due_kind === 'delivery' ? 'Наличными при привозе — отдаёт продавец из кассы.' : 'Наличными водителю — отдаёт продавец из кассы.'));
+        body.append(el('p', 'pb-sheet-cash', drv ? (o.kind === 'order' || o.due_kind === 'delivery' ? 'Наличными при привозе' : 'Наличными водителю') + ' — отдаёт продавец из кассы и отмечает в приложении «Моя зміна». ✓ появится сам.'
+          : 'Наличными — отдаёт продавец из кассы.'));
       } else if (o.status === 'nobill') {
         body.append(el('p', 'pb-sheet-cash', o.amount_note || 'Точная сумма придёт в счёте.'));
       } else if (q) {
-        if (!o.approx) body.append(sheetField('Сумма', Number.isInteger(sum) ? String(sum) : sum.toFixed(2), rubX(sum)));
+        if (!o.approx && sum != null) body.append(sheetField('Сумма', Number.isInteger(sum) ? String(sum) : sum.toFixed(2), rubX(sum)));
         if (q.method === 'bank') {
           body.append(sheetField('Получатель', q.recipient), sheetField('ЄДРПОУ', q.code), sheetField('IBAN', q.iban, ibanGroups(q.iban)));
           if (q.pay_code) body.append(sheetField('Код платежа', String(q.pay_code)));
@@ -2848,18 +2905,39 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         body.append(el('p', 'pb-sheet-cash', o.note || 'Как платить, пока не записано.'));
       }
       sh.append(body);
-      if (o.status !== 'nobill' && o.how !== 'auto') sh.append(paidAction(o, () => { setTimeout(redrawPays, 300); setTimeout(closeSheet, 1300); }));
+      if (o.status !== 'nobill' && o.status !== 'ask' && o.how !== 'auto' && !drv && o.amount != null) sh.append(paidAction(o, () => { setTimeout(redrawPays, 300); setTimeout(closeSheet, 1300); }));
       bg.addEventListener('click', closeSheet);
       const root = el('div', 'pb-sheet-root');
       root.append(bg, sh);
       document.querySelector('.pb').append(root);
       document.documentElement.classList.add('pb-noscroll');
       sheetEl = root;
-      requestAnimationFrame(() => root.classList.add('is-on'));
-      try { window.Telegram.WebApp.HapticFeedback.selectionChanged(); } catch (e) { /* не в Telegram */ }
+      if (quiet === true) root.classList.add('is-on');
+      else {
+        requestAnimationFrame(() => root.classList.add('is-on'));
+        try { window.Telegram.WebApp.HapticFeedback.selectionChanged(); } catch (e) { /* не в Telegram */ }
+      }
     }
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeSheet(); });
     const redrawPays = () => ['pp-list', 'todo', 'td-count', 'topay', 'tp-sum', 'tp-head', 'payees', 'cf-plan', 'sup', 'st-today', 'cnt-today', 'dot-today', 'dot-money', 'dot-sup'].forEach((d) => { try { dash.draw(d); } catch (e) { /* блока нет */ } });
+    // Вернулся в приложение через 5+ минут — данные обновились: открытое окно — заново, с новыми цифрами; платёж уже внесён — окно закрыть.
+    // Пока идёт отсчёт «Отменить» — не трогать.
+    dash.onData(() => {
+      if (!sheetEl || !sheetKey || sheetHold) return;
+      const d = dash.data('obl');
+      if (d.status !== 'ok') return;
+      const key = sheetKey;
+      try {
+        if (key.k === 'obl') {
+          const o = d.data.find((x) => x.id === key.id);
+          if (o) openSheet(o, true); else closeSheet(true);
+        } else if (key.k === 'payee') {
+          const r = dash.data('requisites');
+          const i = r.status === 'ok' ? r.data.findIndex((q) => q.supplier_id === key.sid) : -1;
+          if (i >= 0) openPayeeSheet(payeeInfo(r.data[i], i, d.data, paidLog()), true); else closeSheet(true);
+        }
+      } catch (e) { closeSheet(true); }
+    });
     window.pbPay.st = (o) => ({ text: stText(o), tone: ST_TONE[stOf(o)] || 'calm' });
     window.pbPay.row = (o, opt) => oRow(o, opt);
     window.pbPay.sheet = (id) => { const d = dash.data('obl'); const o = d.status === 'ok' ? d.data.find((x) => x.id === id) : null; if (o) openSheet(o); return !!o; };
@@ -2887,10 +2965,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const lock = () => { if (o.group) o.group.querySelectorAll('button').forEach((x) => { if (x !== b) x.disabled = true; }); };
         if (viaBot()) {
           b.disabled = true; b.textContent = 'Отмечаю…';
-          const viaSrv = await sendMark(o.payload);
+          const r = await markSend(o.payload);
           sentActs.add(o.payload); if (o.groupKey) sentActs.add(o.groupKey);
-          if (viaSrv) okHaptic(); else openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + o.payload);
-          done(viaSrv ? 'Отмечено ✓' : 'Отправил в бот ✓'); lock();
+          if (r !== 'bot') okHaptic();
+          done(r === 'bot' ? 'Отправил в бот ✓' : r === 'queued' ? 'Отмечено ✓ — нет связи, дошлю сам' : 'Отмечено ✓'); lock();
           return;
         }
         b.disabled = true; b.textContent = 'Сохраняю…';
@@ -2997,13 +3075,13 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const planList = (ul, rows, src, pfx) => {
       const byDay = new Map(), sal = rows.filter(([x]) => x.kind === 'salary');
       if (sal.length) {
-        ul.append(headRow('Продавцам — уже заработали', sal.length > 1 ? rub(sal.reduce((a, [x]) => a + x.amount, 0)) : ''));
+        ul.append(headRow('Продавцам — уже заработали', sal.length > 1 ? rubX(Math.round(sal.reduce((a, [x]) => a + (x.exact != null ? Number(x.exact) : x.amount), 0) * 100) / 100) : ''));
         sal.forEach(([x, i]) => ul.append(planRow(x, i, src, pfx)));
       }
       rows.filter(([x]) => x.kind !== 'salary').forEach((p) => { const k = p[0].plan; byDay.set(k, (byDay.get(k) || []).concat([p])); });
       byDay.forEach((ps, day) => {
-        const sum = ps.reduce((a, [x]) => a + x.amount, 0);
-        ul.append(headRow(dayHead(day), ps.length > 1 ? (ps.some(([x]) => x.approx) ? '≈' : '') + rub(sum) : '', diff(day) === 0 ? 'is-now' : ''));
+        const apx = ps.some(([x]) => x.approx), sum = apx ? ps.reduce((a, [x]) => a + x.amount, 0) : Math.round(ps.reduce((a, [x]) => a + (x.exact != null ? Number(x.exact) : x.amount), 0) * 100) / 100;
+        ul.append(headRow(dayHead(day), ps.length > 1 ? (apx ? '≈' + rub(sum) : rubX(sum)) : '', diff(day) === 0 ? 'is-now' : ''));
         const items = [];
         ps.forEach((p) => {
           const g = p[0].grp ? items.find((y) => y.grp === p[0].grp) : null;
@@ -3066,11 +3144,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const kop = Math.round(v * 100);
         const code = 'payto_' + String(sid).replace(/[^A-Za-z0-9_]/g, '') + '_' + kop;
         btn.disabled = true; inp.disabled = true; btn.textContent = 'Отмечаю…';
-        const viaSrv = await sendMark(code);
-        if (viaSrv) okHaptic(); else openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + code);
+        const r = await markSend(code);
+        if (r !== 'bot') okHaptic();
         localPaid.unshift({ date: todayISO(), time: '', label: name, amount: kop / 100, payee: sid, local: true });
         payToVal.delete(sid);
-        btn.textContent = viaSrv ? 'Отмечено ✓' : 'Отправил в бот ✓'; btn.classList.add('is-done');
+        btn.textContent = doneText(r); btn.classList.add('is-done');
         setTimeout(() => { dash.draw('topay'); dash.draw('payees'); }, 900);
       });
       const row = el('div', 'pb-fop-row');
@@ -3098,7 +3176,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       ['earned', 'Продавцам — уже заработали', ''],
       ['auto', 'Спишут сами', ''],
     ];
-    const openSum = (rows) => rows.filter((o) => !isMarked(o.id)).reduce((a, o) => a + (o.exact != null && !o.approx ? Number(o.exact) : o.amount), 0);
+    const openSum = (rows) => rows.filter((o) => !isMarked(o.id)).reduce((a, o) => a + (o.amount || 0), 0);
     const approxIn = (rows) => rows.some((o) => o.approx && !isMarked(o.id));
     const paidLog = () => { const p = dash.data('paid_log'); return localPaid.concat(p.status === 'ok' ? p.data : []); };
     const grpHead = (text, sum, cls) => { const li = el('li', 'pb-ogrp' + (cls ? ' ' + cls : '')); li.append(el('span', null, text), el('b', 'pb-num', sum || '')); return li; };
@@ -3137,7 +3215,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (cs && cs.total != null && fc.status === 'ok' && need > 0) {
         const we = weekEnd();
         const inc = fc.data.filter((r) => r.date < we).reduce((a, r) => a + (r.net || 0), 0);
-        const base = cs.start != null ? cs.start : cs.total;
+        const gone = ob.filter((o) => stOf(o) === 'marked').reduce((a, o) => a + (o.amount || 0), 0);
+        const base = (cs.start != null ? cs.start : cs.total) - gone;
         const have = base + inc, gap = need - have;
         const p = el('p', 'pb-oline');
         p.append(document.createTextNode('Есть ' + (cs.fop_est ? '≈' : '') + rub(base) + (cs.razmen ? ' без размена' : '') + ' + придёт с выручки ≈' + rub(r100(inc)) + ' → '));
@@ -3154,6 +3233,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       });
       const nd = ob.filter(noDate);
       if (nd.length) { ul.append(grpHead('Без даты — не в сумме', '')); nd.forEach((o) => ul.append(oRow(o))); }
+      const ak = ob.filter((o) => o.status === 'ask' && (o.ask === 'late' || o.ask === 'nosum'));
+      if (ak.length) { ul.append(grpHead('Уточнить — не в сумме', '')); ak.forEach((o) => ul.append(oRow(o))); }
       const done3 = paidLog().filter((p) => p.local || diff(p.date) >= -2);
       if (done3.length) { ul.append(grpHead('Уже оплачено', '', 'is-ok')); done3.forEach((p) => ul.append(paidRowV2(p))); }
       if (!w.length) {
@@ -3183,8 +3264,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       return { q, sid, name: pbShort(sid, payeeName(q)), now, next, marked, paid, ask: askO, key: now.length ? [0, RANK[now[0].status], now[0].due || '9999'] : [1, k < 0 ? 99 : k, String(n).padStart(3, '0')] };
     };
     const cmpKey = (a, b) => { for (let i = 0; i < 3; i++) { if (a.key[i] < b.key[i]) return -1; if (a.key[i] > b.key[i]) return 1; } return 0; };
-    function openPayeeSheet(t) {
-      closeSheet();
+    function openPayeeSheet(t, quiet) {
+      closeSheet(quiet);
+      sheetKey = { k: 'payee', sid: t.sid };
       const q = t.q;
       const bg = el('div', 'pb-sheet-bg'), sh = el('div', 'pb-sheet');
       sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', t.name);
@@ -3223,29 +3305,31 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const b = el('button', 'pb-btn-main', 'Я оплатил'); b.type = 'button';
       const undo = el('button', 'pb-btn-undo', 'Отменить'); undo.type = 'button'; undo.hidden = true;
       act.append(b, undo);
-      let tm = 0, tick = 0, v = 0;
+      let tm = 0, tick = 0, v = 0, pend = '';
       b.addEventListener('click', (ev) => {
         ev.preventDefault();
         v = Math.round(Number(String(inp.value).replace(/[\s  ₴]/g, '').replace(',', '.')) * 100) / 100;
         if (!(v >= 1 && v <= 500000)) { msg.textContent = String(inp.value).trim() ? 'Сумма — числом, например 2500.' : 'Сначала впишите, сколько заплатили.'; inp.focus(); return; }
         msg.textContent = '';
         b.disabled = true; inp.disabled = true; undo.hidden = false;
+        pend = 'payto_' + String(t.sid).replace(/[^A-Za-z0-9_]/g, '') + '_' + Math.round(v * 100);
+        outAdd(pend, 5000); liveCodes.add(pend); sheetHold = true;
         let left = 5;
         b.textContent = 'Отмечу ' + rubX(v) + ' через ' + left + '…';
         tick = setInterval(() => { left -= 1; if (left > 0) b.textContent = 'Отмечу ' + rubX(v) + ' через ' + left + '…'; }, 1000);
         tm = setTimeout(async () => {
           clearInterval(tick); undo.hidden = true; b.textContent = 'Отмечаю…';
           const kop = Math.round(v * 100);
-          const code = 'payto_' + String(t.sid).replace(/[^A-Za-z0-9_]/g, '') + '_' + kop;
-          const ok = await sendMark(code);
-          if (ok) okHaptic(); else openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + code);
+          const r = await markSend(pend);
+          pend = ''; sheetHold = false;
+          if (r !== 'bot') okHaptic();
           localPaid.unshift({ date: todayISO(), time: '', label: t.name, name: t.name, amount: kop / 100, payee: t.sid, local: true });
           payToVal.delete(t.sid);
-          b.textContent = 'Отмечено ✓ — внесу в учёт'; b.classList.add('is-done');
+          b.textContent = doneText(r); b.classList.add('is-done');
           setTimeout(redrawPays, 600);
         }, 5000);
       });
-      undo.addEventListener('click', (ev) => { ev.preventDefault(); clearTimeout(tm); clearInterval(tick); undo.hidden = true; b.disabled = false; inp.disabled = false; b.textContent = 'Я оплатил'; });
+      undo.addEventListener('click', (ev) => { ev.preventDefault(); clearTimeout(tm); clearInterval(tick); if (pend) { outDel(pend); liveCodes.delete(pend); pend = ''; } sheetHold = false; undo.hidden = true; b.disabled = false; inp.disabled = false; b.textContent = 'Я оплатил'; });
       wrap.append(lab, inp, msg, act);
       sh.append(wrap);
       bg.addEventListener('click', closeSheet);
@@ -3254,7 +3338,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       document.querySelector('.pb').append(root);
       document.documentElement.classList.add('pb-noscroll');
       sheetEl = root;
-      requestAnimationFrame(() => root.classList.add('is-on'));
+      if (quiet === true) root.classList.add('is-on'); else requestAnimationFrame(() => root.classList.add('is-on'));
     }
     dash.draw('payees', (ul) => {
       const r = dash.data('requisites'), ob = oblRows();
@@ -3275,10 +3359,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           li.dataset.obl = o.id; li.dataset.st = stOf(o);
           sub.append(el('span', 'pb-chip is-' + (ST_TONE[stOf(o)] || 'calm'), stText(o) + (t.now.length > 1 ? ' · ещё ' + (t.now.length - 1) : '')));
         } else if (t.marked.length) sub.append(el('span', 'pb-chip is-ok', 'отмечено ✓'));
-        else if (p0) sub.append(el('span', 'pb-chip is-ok', p0.local ? 'отмечено ✓' : '✓ ' + dd(p0.date) + ' · ' + rub(p0.amount)));
+        else if (p0) sub.append(el('span', 'pb-chip is-ok', p0.local ? 'отмечено ✓' : '✓ оплачено ' + dd(p0.date) + ' · ' + rub(p0.amount)));
         li.append(top, sub);
         const l3 = [];
-        if (t.now.length && p0) l3.push('оплачено ' + (p0.local ? 'сейчас' : dd(p0.date)) + ' · ' + rub(p0.amount));
+        if (t.now.length && p0) l3.push('✓ оплачено ' + (p0.local ? 'сейчас' : dd(p0.date)) + ' · ' + rub(p0.amount));
         if (t.next.length) { const nx = t.next[0]; l3.push('дальше: ' + (nx.what || nx.name) + ' ' + money(nx) + ' · ' + stText(nx)); }
         if (l3.length) li.append(el('div', 'pb-orow-pl', l3.join(' · ')));
         li.tabIndex = 0; li.setAttribute('role', 'button');
@@ -3600,7 +3684,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       unskel(n, 'people_total');
       const t = first('people_total');
       if (!t) { n.textContent = failedText('people_total'); return; }
-      big(n, Math.round(t.total));
+      const v = Math.round(t.total * 100) / 100;
+      n.replaceChildren(document.createTextNode(Number.isInteger(v) ? nf.format(v) : nf2.format(v)), el('small', null, '₴'));
     });
     dash.draw('pp-rule', (n) => { const r = ppl('rule')[0]; n.textContent = r && r.text ? r.text.charAt(0).toUpperCase() + r.text.slice(1) + '.' : ''; });
     const MGu = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
@@ -3633,12 +3718,14 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     function salButton(label, code, sid, group) {
       const b = el('button', 'pb-btn-main pb-sal-b', label);
       b.type = 'button';
-      if (sentSal.has(sid)) { b.disabled = true; b.classList.add('is-done'); b.textContent = 'Отмечено ✓'; return b; }
+      if (sentSal.has(sid) || isMarked('salary-' + sid)) { b.disabled = true; b.classList.add('is-done'); b.textContent = 'Отмечено ✓ — внесу в учёт'; return b; }
       b.addEventListener('click', (ev) => {
         ev.preventDefault(); ev.stopPropagation();
         const btns = [...group.querySelectorAll('.pb-sal-b')];
         btns.forEach((x) => { x.disabled = true; if (x !== b) x.hidden = true; });
         b.classList.add('is-run');
+        const so = (() => { const ob = dash.data('obl'); return ob.status === 'ok' ? ob.data.find((x) => x.id === 'salary-' + sid) : null; })();
+        outAdd(code, 5000); liveCodes.add(code); sentSal.add(sid); markPaid('salary-' + sid, so ? so.amount : null);
         let left = 5;
         const undo = el('button', 'pb-btn-undo', 'Отменить');
         undo.type = 'button';
@@ -3648,13 +3735,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const tick = setInterval(() => { left -= 1; if (left > 0) b.textContent = label + ' · через ' + left + '…'; }, 1000);
         const tm = setTimeout(async () => {
           clearInterval(tick); undo.remove(); b.textContent = 'Отмечаю…';
-          const ok = await sendMark(code);
-          if (ok) okHaptic(); else openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + code);
-          sentSal.add(sid); markPaid('salary-' + sid);
-          b.classList.remove('is-run'); b.classList.add('is-done'); b.textContent = 'Отмечено ✓ — внесу в учёт';
+          const r = await markSend(code);
+          if (r !== 'bot') okHaptic();
+          b.classList.remove('is-run'); b.classList.add('is-done'); b.textContent = doneText(r);
           setTimeout(redrawPays, 300);
         }, 5000);
-        undo.addEventListener('click', (e2) => { e2.preventDefault(); e2.stopPropagation(); clearTimeout(tm); clearInterval(tick); undo.remove(); b.classList.remove('is-run'); btns.forEach((x) => { x.disabled = false; x.hidden = false; }); b.textContent = label; });
+        undo.addEventListener('click', (e2) => { e2.preventDefault(); e2.stopPropagation(); clearTimeout(tm); clearInterval(tick); undo.remove(); outDel(code); liveCodes.delete(code); sentSal.delete(sid); unmarkPaid('salary-' + sid); b.classList.remove('is-run'); btns.forEach((x) => { x.disabled = false; x.hidden = false; }); b.textContent = label; });
       });
       return b;
     }
@@ -3721,7 +3807,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           const base = 'sal_' + safeId(s.id).replace(/-/g, '') + '_' + String(s.last).replace(/-/g, '') + '_' + Math.round(s.to_pay * 100);
           const q = el('p', 'pb-sal-q', 'Выплатил ' + rubX(s.to_pay) + ' — откуда?');
           const row = el('div', 'pb-sal-row');
-          row.append(salButton('Из кассы', base + '_cash', s.id, row), salButton('С ФОП', base + '_fop', s.id, row));
+          if (sentSal.has(s.id) || isMarked('salary-' + s.id)) row.append(salButton('', base, s.id, row));  // уже отмечено — одна кнопка «Отмечено»
+          else row.append(salButton('Из кассы', base + '_cash', s.id, row), salButton('С ФОП', base + '_fop', s.id, row));
           acts.append(q, row, cb);
           w.append(acts);
         }
@@ -3953,9 +4040,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const on = d.data.filter((b) => b.on_tap).length;
       n.textContent = k ? 'заказать ' + k : on ? on + NB + 'на кранах' : 'нет записей';
     });
+    // значок «Пиво» = строки «Кончается» и «Нет на кране» (как на вкладке)
     dash.draw('cnt-beer', (n) => {
-      const need = dash.data('need_list');
-      const k = need.status === 'ok' ? need.data.filter((x) => x.src === 'beer').length : 0;
+      const bl = dash.data('beer_list');
+      const k = bl.status === 'ok' ? bl.data.filter((b) => (b.on_tap && b.days_left != null && b.days_left <= 5) || (!b.on_tap && !/не дозаказ/i.test(b.decision || ''))).length : 0;
       n.textContent = k ? String(k) : '';
     });
     // «Нужно заказать»: пояснение свёрнуто в две строки — нажал, раскрылось целиком
@@ -4154,9 +4242,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         msg.textContent = '';
         if (viaBot()) {
           btn.disabled = true; btn.textContent = 'Отправляю…';
-          const viaSrv = await sendMark('fop_' + v);
-          if (viaSrv) okHaptic(); else openBot('https://t.me/pivoboom_pomichnyk_bot?start=fop_' + v);
-          fopSent = String(v); done(viaSrv ? 'Отправлено ✓ — пересчитаю' : 'Отправил в бот ✓');
+          const r = await markSend('fop_' + v);
+          if (r !== 'bot') okHaptic();
+          fopSent = String(v); done(r === 'bot' ? 'Отправил в бот ✓' : r === 'queued' ? 'Отправлено ✓ — нет связи, дошлю сам' : 'Отправлено ✓ — пересчитаю');
           return;
         }
         btn.disabled = true; btn.textContent = 'Сохраняю…';
