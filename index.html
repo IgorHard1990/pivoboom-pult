@@ -221,38 +221,49 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   @media (hover: hover) { .pb-btn:not(:disabled):hover { border-color: transparent; filter: brightness(1.06); } }
   .pb-key-be { border-top-color: var(--pb-red); }
   @container (max-width: 520px) {
-    .pb-hero { padding: var(--cds-pad-md); }
-    .pb-logo { height: 32px; }
-    .pb-hero .pb-title { font-size: var(--cds-font-size-body); }
+    .pb-hero { padding: 11px 14px; }
+    .pb-logo { height: 28px; }
+    .pb-hero .pb-title { padding-left: 10px; font-size: 12.5px; letter-spacing: .18em; }
+    .pb-hero .pb-date { font-size: 13px; }
     .pb-tab { padding: 4px 12px; }
   }
-  /* Меню: 5 разделов-плиток на тёмной шапке; на телефоне значок над названием, на широком экране — слева. */
+  /* Меню (15.12, Игорь: «красивое, стильное и компактное»): одна панель из 5 разделов — значок и название;
+     дело в разделе — красная цифра или точка. Панель прилипает к верху экрана, на широком экране рядом с названием — цифры. */
   .pb-icons { position: absolute; width: 0; height: 0; overflow: hidden; }
-  .pb-menu { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .95fr); gap: 5px; }
-  .pb-mi { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 9px 2px 8px; border: 0; border-radius: 12px; background: rgba(255, 246, 220, .07); color: rgba(255, 246, 220, .86); font: inherit; text-align: center; cursor: pointer; }
+  .pb-hero { gap: 0; }
+  .pb-menu {
+    position: sticky; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 30;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.32fr) minmax(0, 1fr) minmax(0, .86fr); gap: 2px;
+    margin-top: calc(8px - var(--cds-gap-xl)); padding: 4px; border-radius: 16px;
+    background: rgba(22, 16, 9, .9); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+    box-shadow: 0 0 0 1px rgba(255, 246, 220, .08), 0 10px 24px -12px rgba(0, 0, 0, .7);
+  }
+  .pb-mi { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 50px; padding: 6px 2px 5px; border: 0; border-radius: 12px; background: none; color: rgba(255, 246, 220, .64); font: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .pb-mi-ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .pb-mi-tx { display: grid; gap: 1px; min-width: 0; }
-  .pb-mi-nm { font-size: 11.5px; font-weight: 650; line-height: 1.15; letter-spacing: -.01em; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
-  .pb-mi-st { font-size: 10.5px; font-weight: 600; line-height: 1.2; color: var(--pb-amber); font-variant-numeric: tabular-nums; }
-  .pb-mi-x { display: none; }
-  .pb-mi[aria-selected="true"] { background: var(--pb-yellow); color: var(--pb-ink); }
-  .pb-mi[aria-selected="true"] .pb-mi-st { color: #5c4300; }
-  .pb-mi.is-soon { cursor: default; background: rgba(255, 246, 220, .035); color: rgba(255, 246, 220, .45); }
-  .pb-mi.is-soon .pb-mi-st { color: rgba(255, 246, 220, .45); font-size: 9.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
-  .pb-mi:focus-visible { outline: 2px solid var(--pb-yellow); outline-offset: 2px; }
-  @media (hover: hover) { .pb-mi:not(:disabled):not([aria-selected="true"]):hover { background: rgba(255, 246, 220, .13); color: var(--pb-cream); } }
-  .pb-alert { position: absolute; top: 6px; right: 7px; display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pb-red); box-shadow: 0 0 0 2px var(--pb-night2); }
+  .pb-mi-tx { display: block; min-width: 0; max-width: 100%; }
+  .pb-mi-nm { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 650; line-height: 1.2; letter-spacing: .01em; }
+  .pb-mi-st, .pb-mi-x { display: none; }
+  .pb-mi[aria-selected="true"] { background: var(--pb-yellow); color: var(--pb-ink); box-shadow: 0 3px 12px -4px rgba(245, 194, 20, .55); }
+  .pb-mi:focus-visible { outline: 2px solid var(--pb-yellow); outline-offset: 1px; }
+  @media (hover: hover) { .pb-mi:not([aria-selected="true"]):hover { background: rgba(255, 246, 220, .08); color: var(--pb-cream); } }
+  @media (prefers-reduced-motion: no-preference) { .pb-mi { transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; } }
+  .pb-alert { position: absolute; top: 7px; left: calc(50% + 8px); display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pb-red); box-shadow: 0 0 0 2px rgb(22, 16, 9); }
   .pb-alert.on { display: block; }
-  .pb-mi[aria-selected="true"] .pb-alert { box-shadow: 0 0 0 2px var(--pb-yellow); }
+  .pb-cnt { position: absolute; top: 3px; left: calc(50% + 5px); min-width: 17px; height: 17px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--pb-red); color: #fff; font-size: 10.5px; font-style: normal; font-weight: 700; line-height: 17px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px rgb(22, 16, 9); }
+  .pb-cnt.is-calm { background: var(--pb-amber); color: var(--pb-ink); }
+  .pb-mi[aria-selected="true"] .pb-cnt.is-calm { background: var(--pb-ink); color: var(--pb-yellow); }
+  .pb-cnt:empty { display: none; }
+  .pb-mi:has(.pb-cnt:not(:empty)) .pb-alert { display: none; }
+  .pb-mi[aria-selected="true"] .pb-alert, .pb-mi[aria-selected="true"] .pb-cnt { box-shadow: 0 0 0 2px var(--pb-yellow); }
   @container (min-width: 700px) {
-    .pb-menu { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-    .pb-mi { flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; }
-    .pb-mi-ic { width: 26px; height: 26px; }
+    .pb-menu { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 5px; gap: 4px; }
+    .pb-mi { grid-auto-flow: column; justify-content: center; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; text-align: left; }
+    .pb-mi-tx { display: grid; gap: 1px; }
     .pb-mi-nm { font-size: var(--cds-font-size-body); }
-    .pb-mi-st { font-size: var(--cds-font-size-caption); }
-    .pb-mi.is-soon .pb-mi-st { font-size: 10.5px; }
-    .pb-mi-x { display: inline; }
-    .pb-alert { top: 10px; right: 10px; }
+    .pb-mi-st { display: block; font-size: var(--cds-font-size-caption); font-weight: 600; color: var(--pb-amber); font-variant-numeric: tabular-nums; }
+    .pb-mi[aria-selected="true"] .pb-mi-st { color: #5c4300; }
+    .pb-alert { top: 8px; left: auto; right: 10px; }
+    .pb-cnt { top: 6px; left: auto; right: 8px; }
   }
   .pb-todo { list-style: none; margin: 0; padding: 0; }
   .pb-todo > li { display: grid; grid-template-columns: var(--td-mk, 10px) minmax(0, 1fr) auto; grid-template-areas: "mk tx sm" "mk nt sm"; gap: 2px var(--cds-gap-sm); align-items: baseline; padding: var(--cds-pad-sm) var(--pb-pad); }
@@ -504,6 +515,53 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     .pb-money { grid-template-areas: "cash cash" "plan plan" "fc ex" "tr tr"; }
     #m-plan { grid-area: plan; }
   }
+  /* 15.12: «Поставщики» и «Карты и счета» — плитки по 2 в ряд; раскрытая плитка — на всю ширину */
+  .pb-sgrid, #payees .pb-payees { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 var(--pb-pad); }
+  .pb-sgrp { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; margin: 6px 0 -2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-fg-muted); }
+  .pb-stile, #payees .pb-payees > li { position: relative; display: block; min-width: 0; padding: 0; border-radius: 14px; background: color-mix(in srgb, var(--color-fg) 4.5%, var(--color-panel)); box-shadow: inset 0 0 0 1px var(--color-border-line); }
+  .pb-stile::before { content: ""; position: absolute; top: 12px; bottom: 12px; left: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--st-c, transparent); }
+  .pb-stile.is-bad { --st-c: var(--pb-red); } .pb-stile.is-warn { --st-c: var(--pb-amber); } .pb-stile.is-due { --st-c: var(--pb-later); }
+  .pb-stile > summary { position: relative; display: grid; align-content: start; gap: 2px; min-height: 66px; padding: 10px 12px 10px 14px; border-radius: 14px; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .pb-stile > summary::-webkit-details-marker { display: none; }
+  .pb-stile.is-ok > summary { min-height: 0; gap: 3px; }
+  .pb-stile > summary > .pb-chev { position: absolute; grid-area: auto; top: 18px; right: 14px; }
+  .pb-st-nm { min-width: 0; padding-right: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; }
+  .pb-st-v { font-size: 16px; font-weight: 750; line-height: 1.25; letter-spacing: -.01em; }
+  .pb-stile.is-bad .pb-st-v { color: var(--pb-bad-t); } .pb-stile.is-warn .pb-st-v { color: var(--pb-warn-t); }
+  .pb-st-v.is-soft { font-size: 13px; font-weight: 600; color: var(--color-fg-muted); }
+  .pb-st-v.is-ok { color: var(--pb-ok-t); }
+  .pb-st-ft { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-width: 0; }
+  .pb-st-tag { font-size: 11.5px; line-height: 1.35; color: var(--color-fg-muted); }
+  .pb-stile.is-bad .pb-st-tag { color: var(--pb-bad-t); } .pb-stile.is-warn .pb-st-tag { color: var(--pb-warn-t); }
+  .pb-chip { padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; line-height: 1.6; white-space: nowrap; }
+  .pb-chip.is-ord { background: color-mix(in srgb, var(--color-ok) 16%, transparent); color: var(--pb-ok-t); }
+  .pb-chip.is-need { background: color-mix(in srgb, var(--pb-yellow) 24%, transparent); color: var(--pb-warn-t); }
+  .pb-stile[open], #payees .pb-payees > li:has(> details[open]) { grid-column: 1 / -1; background: var(--color-panel); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pb-yellow) 50%, var(--color-border-line)); }
+  .pb-stile[open] > summary { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nm v" "ft ft"; align-items: baseline; column-gap: 10px; min-height: 0; padding-right: 34px; }
+  .pb-stile[open] .pb-st-nm { grid-area: nm; padding-right: 0; white-space: normal; font-size: 17px; }
+  .pb-stile[open] .pb-st-v { grid-area: v; } .pb-stile[open] .pb-st-ft { grid-area: ft; }
+  .pb-st-body { gap: var(--cds-gap-sm); padding: 0 14px 14px; }
+  .pb-st-body > * { grid-area: auto; min-width: 0; }
+  .pb-st-body > .pb-cap { margin-top: 4px; }
+  .pb-st-what { margin: 0; font-size: var(--cds-font-size-caption); line-height: 1.4; color: var(--color-fg-muted); }
+  /* «Карты и счета»: та же плитка — имя, сумма к оплате, карта или счёт и срок */
+  #payees .pb-payees > li + li { background-image: none; }
+  #payees .pb-payees > li > details > summary { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lb" "am" "nt"; gap: 2px; align-content: start; min-height: 66px; padding: 10px 12px; border-radius: 14px; }
+  #payees .pb-payees > li > details > summary > .lb { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; font-weight: 700; line-height: 1.3; }
+  #payees .pb-payees > li > details > summary > .am { text-align: left; font-size: 16px; }
+  #payees .pb-payees > li > details > summary > .am:empty { display: none; }
+  #payees .pb-payees > li > details > summary > .nt { font-size: 11.5px; line-height: 1.35; }
+  #payees .pb-payees > li > details > summary > .pb-chev { display: none; }
+  #payees .pb-payees > li > details[open] > summary { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lb am" "nt nt"; min-height: 0; }
+  #payees .pb-payees > li > details[open] > summary > .lb { display: block; font-size: 16px; }
+  #payees .pb-payees > li > details > .pb-paybox { margin: 0 12px 12px; }
+  #payees .pb-payees > li > details > .pb-sub { margin: 0 0 8px; }
+  @media (hover: hover) { .pb-stile > summary:hover, #payees .pb-payees > li > details > summary:hover { background-color: color-mix(in srgb, var(--color-fg) 3.5%, transparent); } }
+  @media (prefers-reduced-motion: no-preference) { .pb-stile, #payees .pb-payees > li { transition: box-shadow .2s ease, background-color .2s ease; } }
+  @container (min-width: 700px) { .pb-sgrid, #payees .pb-payees { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* «Нужно заказать»: длинные пояснения — две строки, нажал — целиком */
+  #need .pb-rows .nt, #need .pb-need-how { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; cursor: pointer; }
+  #need .pb-rows .nt.is-full, #need .pb-need-how.is-full { display: block; -webkit-line-clamp: unset; overflow: visible; }
 </style>
 </head>
 <body>
@@ -523,9 +581,14 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       </div>
       <span class="pb-date" data-draw="today">—</span>
     </div>
+  </header>
+  <section class="pb-card" id="lock" hidden><div class="pb-plaque">Пульт закрыт</div><p class="pb-line2">Открой «Пульт» кнопкой в чате с ботом ПивоБум Помічник — один раз, дальше он откроется и отсюда.</p></section>
+  <section class="pb-card" id="loaderr" hidden><div class="pb-plaque">Не загрузилось</div><p class="pb-line2">Проверь интернет и нажми «Обновить» внизу.</p></section>
+  <section class="pb-card" id="stale" hidden><div class="pb-plaque">Данные старые</div><p class="pb-line2" id="stale-tx"></p></section>
+  <section class="pb-card pb-a2hs" id="a2hs" hidden><div class="pb-plaque">Иконка на экран</div><p class="pb-line2">Внизу Safari нажми «Поделиться» → «Показать больше» → «На экран „Домой“» → «Добавить». Пульт будет открываться с иконки ПивоБум сразу, без Telegram. Старую иконку Telegram можно удалить.</p></section>
     <nav class="pb-menu" role="tablist" aria-label="Разделы пульта">
       <button type="button" class="pb-mi" role="tab" id="tab-today" data-tab="today" aria-controls="today" aria-selected="true">
-        <span class="pb-alert" data-draw="dot-today" aria-hidden="true"></span>
+        <span class="pb-alert" data-draw="dot-today" aria-hidden="true"></span><i class="pb-cnt" data-draw="cnt-today" data-source="todo_now" aria-hidden="true"></i>
         <svg class="pb-mi-ic" aria-hidden="true"><use href="#pb-i-today"></use></svg>
         <span class="pb-mi-tx"><span class="pb-mi-nm">Сегодня</span><span class="pb-mi-st" data-draw="st-today" data-source="todo_now cash cash_pays">—</span></span>
       </button>
@@ -545,16 +608,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <span class="pb-mi-tx"><span class="pb-mi-nm">Люди</span><span class="pb-mi-st" data-draw="st-people" data-source="people_total">—</span></span>
       </button>
       <button type="button" class="pb-mi" role="tab" id="tab-beer" data-tab="beer" aria-controls="beer" aria-selected="false">
-        <span class="pb-alert" data-draw="dot-beer" aria-hidden="true"></span>
+        <span class="pb-alert" data-draw="dot-beer" aria-hidden="true"></span><i class="pb-cnt" data-draw="cnt-beer" data-source="need_list" aria-hidden="true"></i>
         <svg class="pb-mi-ic" aria-hidden="true"><use href="#pb-i-goods"></use></svg>
         <span class="pb-mi-tx"><span class="pb-mi-nm">Пиво</span><span class="pb-mi-st" data-draw="st-beer" data-source="beer_list need_list">—</span></span>
       </button>
     </nav>
-  </header>
-  <section class="pb-card" id="lock" hidden><div class="pb-plaque">Пульт закрыт</div><p class="pb-line2">Открой «Пульт» кнопкой в чате с ботом ПивоБум Помічник — один раз, дальше он откроется и отсюда.</p></section>
-  <section class="pb-card" id="loaderr" hidden><div class="pb-plaque">Не загрузилось</div><p class="pb-line2">Проверь интернет и нажми «Обновить» внизу.</p></section>
-  <section class="pb-card" id="stale" hidden><div class="pb-plaque">Данные старые</div><p class="pb-line2" id="stale-tx"></p></section>
-  <section class="pb-card pb-a2hs" id="a2hs" hidden><div class="pb-plaque">Иконка на экран</div><p class="pb-line2">Внизу Safari нажми «Поделиться» → «Показать больше» → «На экран „Домой“» → «Добавить». Пульт будет открываться с иконки ПивоБум сразу, без Telegram. Старую иконку Telegram можно удалить.</p></section>
 
   <section class="pb-screen" id="today" role="tabpanel" aria-labelledby="tab-today">
     <div class="pb-today">
@@ -576,12 +634,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <h2 class="pb-h2"><span class="pb-plaque" data-draw="tp-head" data-source="cash_pays totals">Оплатить на неделе</span> <span class="pb-num" data-draw="tp-sum" data-source="cash_pays to_pay_total">—</span></h2>
         <div data-draw="topay" data-source="cash_pays cash_sum to_pay paid_marks requisites paid_recent"></div>
         <p class="pb-empty pb-note bad-t" id="unsaved" hidden>Отметка не сохранилась. Нажмите ещё раз.</p>
-        <p class="pb-empty pb-note">Нажали «Я оплатил» — внесу в учёт, платёж перейдёт в «Уже оплачено». За накладную скажу Карине подписать.</p>
       </section>
 
       <section class="pb-card is-list" id="payees">
         <h2 class="pb-h2"><span class="pb-plaque">Карты и счета</span></h2>
-        <p class="pb-line2">Нажмите на получателя: карта или счёт, кнопка «Скопировать», потом «Я оплатил».</p>
         <ul class="pb-rows pb-cal pb-plan no-dt pb-payees" data-draw="payees" data-source="requisites cash_pays pay_other paid_recent suppliers"></ul>
       </section>
 
@@ -724,8 +780,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     </section>
 
     <section class="pb-card is-list" id="pay">
-      <h2 class="pb-h2"><span class="pb-plaque">Долг по поставщикам</span></h2>
-      <div data-draw="sup" data-source="by_supplier unpaid invoices cash_pays"></div>
+      <h2 class="pb-h2"><span class="pb-plaque">Поставщики</span> <span class="pb-label" data-draw="sup-n" data-source="by_supplier"></span></h2>
+      <div data-draw="sup" data-source="by_supplier unpaid invoices cash_pays ordered need_list"></div>
     </section>
 
     <section class="pb-card is-list" id="ordered">
@@ -857,7 +913,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     description: 'По каждому поставщику: полный долг, из него просрочено, ближайший срок, долг без срока, сумма «уточнить», последний привоз и оплата. Порядок: сначала у кого просрочено, потом по ближайшему сроку, потом без срока, в конце — без долга.',
     inputs: ['unpaid', 'invoices', 'suppliers'],
     fn: (unpaid, invoices, suppliers) => {
-      const rows = suppliers.map((s) => ({ supplier_id: s.id, name: s.name, rank: Number(s.rank) || 99, terms: s.terms || '', contact: s.contact || '', tara: s.tara || '',
+      const rows = suppliers.map((s) => ({ supplier_id: s.id, name: s.name, rank: Number(s.rank) || 99, what: s.what || '', terms: s.terms || '', contact: s.contact || '', tara: s.tara || '',
         debt: 0, overdue: 0, nodue: 0, ask: 0, next_due: null, n: 0, last_delivery: null, last_payment: null, last_payment_text: '' }));
       const by = Object.fromEntries(rows.map((r) => [r.supplier_id, r]));
       for (const u of unpaid) {
@@ -1038,6 +1094,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     };
     const fact = (k, v) => { const d = el('div'); d.append(el('dt', null, k), el('dd', null, v)); return d; };
 
+    // 15.12 (Игорь: «наведи порядок… компактное меню по поставщикам»): все поставщики — плитки по 2 в ряд:
+    // имя, долг, срок; «везут» — заказ в пути, «заказать» — есть в «Нужно заказать». Нажал — карточка на всю ширину.
+    const supShort = (n) => String(n || '').replace(/\s*\([^)]*\)\s*$/, '');
+    const dueWord = (iso) => { const k = diff(iso); return k === 0 ? 'сегодня' : k === 1 ? 'завтра' : dShort(iso); };
+    dash.draw('sup-n', (n) => { const s = dash.data('by_supplier'); n.textContent = s.status === 'ok' && s.data.length ? String(s.data.length) : ''; });
     dash.draw('sup', (box) => {
       const s = dash.data('by_supplier');
       const u = dash.data('unpaid');
@@ -1048,50 +1109,67 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const today = todayISO();
       const all = inv.status === 'ok' ? inv.data.map((x, i) => [x, i]) : [];
       const open = u.data.map((x, i) => [x, i]);
+      const od = dash.data('ordered'), nd = dash.data('need_list');
+      const ords = od.status === 'ok' ? od.data : [], needs = nd.status === 'ok' ? nd.data : [];
+      const grid = el('div', 'pb-sgrid');
+      const nOk = s.data.filter((x) => !(x.debt > 0 || x.ask > 0)).length;
+      const cap = (txt, cls) => { const h = el('p', 'pb-sgrp'); h.append(el('i', 'pb-dot ' + cls), document.createTextNode(txt)); return h; };
+      if (nOk && nOk < s.data.length) grid.append(cap('С долгом · ' + (s.data.length - nOk), 'bad-bg'));
       let sep = false;
       s.data.forEach((r, i) => {
         const owes = r.debt > 0 || r.ask > 0;
-        if (!owes && !sep) {
-          sep = true;
-          const nOk = s.data.filter((x) => !(x.debt > 0 || x.ask > 0)).length;
-          const h = el('h3', 'pb-group pb-sep');
-          h.append(el('i', 'pb-dot ok-bg'), document.createTextNode('Без долга · ' + nOk));
-          if (!showAll.has('__nodebt')) {
-            const b = el('button', 'pb-more', 'показать');
-            b.type = 'button';
-            b.addEventListener('click', () => { showAll.add('__nodebt'); box.querySelectorAll('.pb-sup.is-nodebt').forEach((n) => { n.hidden = false; }); b.remove(); });
-            h.append(b);
-          }
-          box.append(h);
-        }
-        const det = el('details', 'pb-row pb-sup' + (owes ? '' : ' is-nodebt'));
-        if (!owes && !showAll.has('__nodebt')) det.hidden = true;
+        if (!owes && !sep && nOk < s.data.length) { sep = true; grid.append(cap('Без долга · ' + nOk, 'ok-bg')); }
+        const myOrd = ords.filter((o) => o.supplier_id === r.supplier_id);
+        const myNeed = needs.filter((x) => x.supplier_id === r.supplier_id);
+        const tier = r.overdue > 0 ? 'bad' : r.next_due && diff(r.next_due) <= 7 ? 'warn' : r.debt > 0 ? 'due' : r.ask > 0 ? 'ask' : 'ok';
+        const det = el('details', 'pb-stile is-' + tier);
         const sm = el('summary');
-        let sum;
-        if (r.debt > 0) sum = mark(el('span', 'pb-sum pb-num', rub(r.debt)), 'by_supplier', 'debt', i);
+        let v;
+        if (r.debt > 0) v = mark(el('span', 'pb-st-v pb-num', rub(r.debt)), 'by_supplier', 'debt', i);
         else if (r.ask > 0) {
-          sum = el('span', 'pb-sum pb-num muted-t');
-          sum.append(document.createTextNode('уточнить '), mark(el('span', null, rub(r.ask)), 'by_supplier', 'ask', i));
-        } else sum = mark(el('span', 'pb-sum ok-t', 'долга нет'), 'by_supplier', 'debt', i);
-        sm.append(el('span', 'pb-name', r.name), sum);
+          v = el('span', 'pb-st-v pb-num is-soft');
+          v.append(document.createTextNode('уточнить '), mark(el('span', null, rub(r.ask)), 'by_supplier', 'ask', i));
+        } else v = null;  // без долга — под заголовком «Без долга», повторять в каждой плитке незачем
+        const tag = r.overdue > 0 ? (r.overdue < r.debt ? 'просрочено ' + rub(r.overdue) : 'просрочено')
+          : r.next_due ? 'срок ' + dueWord(r.next_due)
+          : r.debt > 0 ? 'без срока'
+          : r.ask > 0 ? 'накладной нет'
+          : r.last_delivery ? 'привоз ' + dShort(r.last_delivery) : 'привозов не было';
+        const ft = el('span', 'pb-st-ft');
+        ft.append(el('span', 'pb-st-tag', tag));
+        if (myOrd.length) ft.append(el('span', 'pb-chip is-ord', 'везут'));
+        if (myNeed.length) ft.append(el('span', 'pb-chip is-need', 'заказать'));
+        sm.append(el('span', 'pb-st-nm', supShort(r.name)));
+        if (v) sm.append(v);
+        sm.append(ft, chev());
+        const body = el('div', 'pb-body pb-st-body');
+        if (r.what) body.append(el('p', 'pb-st-what', r.what));
         if (owes) {
           const mine = open.filter(([x]) => x.supplier_id === r.supplier_id && (x.group !== 'ask' || !(r.debt > 0)));
+          body.append(el('p', 'pb-cap', 'Долг'));
           const ul = el('ul', 'pb-split');
           mine.forEach(([x, j]) => {
             const [label, cls] = splitLine(x);
             const li = el('li', cls);
-            li.append(el('span', null, label));
-            if (mine.length > 1) li.append(mark(el('b', 'pb-num', rub(x.amount)), 'unpaid', 'amount', j));
+            li.append(el('span', null, label), mark(el('b', 'pb-num', rub(x.amount)), 'unpaid', 'amount', j));
             ul.append(li);
           });
-          sm.append(ul);
-        } else {
-          sm.append(el('span', 'pb-meta', 'привоз ' + (r.last_delivery ? dShort(r.last_delivery) : '—') + ' · оплата ' + (r.last_payment ? r.last_payment_text : '—')));
+          body.append(ul);
         }
-        sm.append(chev());
-        const body = el('div', 'pb-body');
+        if (myOrd.length) {
+          body.append(el('p', 'pb-cap', 'Заказано, ещё не привезли'));
+          const ul = el('ul', 'pb-split');
+          myOrd.forEach((o) => {
+            const late = diff(o.date) < 0;
+            const when = o.date_approx ? 'привезут на днях' : late ? 'ждём с ' + dWords(o.date) : 'привезут ' + rel(o.date);
+            const li = el('li', late ? 'warn-t' : '');
+            li.append(el('span', null, when + (o.due ? ' · оплатить до ' + dWords(o.due) : '')), el('b', 'pb-num', (o.approx ? '≈' : '') + rub(o.amount)));
+            ul.append(li);
+          });
+          body.append(ul);
+        }
         const facts = el('dl', 'pb-facts');
-        [['Как платим', r.terms], ['Как заказать', r.contact], ['Тара', r.tara]].forEach(([k, v]) => { if (v) facts.append(fact(k, v)); });
+        [['Как платим', r.terms], ['Как заказать', r.contact], ['Тара', r.tara]].forEach(([k, val]) => { if (val) facts.append(fact(k, val)); });
         facts.append(fact('Последний привоз', r.last_delivery ? dWords(r.last_delivery) : '—'), fact('Последняя оплата', r.last_payment ? r.last_payment_text : 'не записана'));
         body.append(facts);
         const hist = all.filter(([x]) => x.supplier_id === r.supplier_id);
@@ -1131,8 +1209,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         }
         det.append(sm, body);
         remember(det, 'sup:' + r.supplier_id);
-        box.append(det);
+        // открыл плитку справа — карточка уходит на новую строку: подвинуть экран к ней (только по нажатию, не при обновлении)
+        sm.addEventListener('click', () => { if (!det.open) setTimeout(() => { try { det.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* старый браузер */ } }, 80); });
+        grid.append(det);
       });
+      box.append(grid);
     });
 
     dash.draw('months', (ul) => {
@@ -2210,7 +2291,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           if (await sendMark(code)) {
             b.textContent = 'Отмечено ✓'; okHaptic();
             justPaid.add(inv.id);
-            setTimeout(() => { dash.draw('topay'); dash.draw('tp-sum'); dash.draw('cf-plan'); dash.draw('st-today'); dash.draw('payees'); dash.draw('todo'); dash.draw('td-count'); dash.draw('dot-today'); }, 900);
+            setTimeout(() => { dash.draw('topay'); dash.draw('tp-sum'); dash.draw('cf-plan'); dash.draw('st-today'); dash.draw('cnt-today'); dash.draw('payees'); dash.draw('todo'); dash.draw('td-count'); dash.draw('dot-today'); }, 900);
             return;
           }
           openBot('https://t.me/pivoboom_pomichnyk_bot?start=' + code);
@@ -2793,6 +2874,14 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       n.replaceChildren(document.createTextNode(k ? k + NB + plural(k, 'дело', 'дела', 'дел') : 'всё спокойно'));
       if (c) n.append(el('span', 'pb-mi-x', ' · касса ' + rub(c.cash)));
     });
+    // 15.12: цифра на «Сегодня» в меню — сколько дел; красная, если есть срочное
+    dash.draw('cnt-today', (n) => {
+      const t = dash.data('todo_now');
+      if (t.status !== 'ok') { n.textContent = ''; return; }
+      const act = t.data.filter((x) => x.kind !== 'wait' && !(x.kind === 'pay' && justPaid.has(x.pay_id)));
+      n.textContent = act.length ? String(act.length) : '';
+      n.classList.toggle('is-calm', !act.some((x) => x.level === 'bad' || x.level === 'warn'));
+    });
     dash.draw('st-sup', (n) => {
       const t = first('totals');
       if (!t) { n.textContent = '—'; return; }
@@ -3164,6 +3253,13 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const on = d.data.filter((b) => b.on_tap).length;
       n.textContent = k ? 'заказать ' + k : on ? on + NB + 'на кранах' : 'нет записей';
     });
+    dash.draw('cnt-beer', (n) => {
+      const need = dash.data('need_list');
+      const k = need.status === 'ok' ? need.data.filter((x) => x.src === 'beer').length : 0;
+      n.textContent = k ? String(k) : '';
+    });
+    // «Нужно заказать»: пояснение свёрнуто в две строки — нажал, раскрылось целиком
+    try { document.getElementById('need').addEventListener('click', (ev) => { const t = ev.target.closest('.nt, .pb-need-how'); if (t) t.classList.toggle('is-full'); }); } catch (e) { /* блока нет */ }
     dash.draw('dot-beer', (n) => {
       const need = dash.data('need_list');
       n.classList.toggle('on', need.status === 'ok' && need.data.some((x) => x.src === 'beer'));
