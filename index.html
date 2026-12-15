@@ -677,7 +677,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
       <section class="pb-card is-list" id="payees">
         <h2 class="pb-h2"><span class="pb-plaque">Карты и счета</span></h2>
-        <ul class="pb-rows pb-cal pb-plan no-dt pb-payees" data-draw="payees" data-source="requisites cash_pays pay_other paid_recent suppliers"></ul>
+        <ul class="pb-rows pb-cal pb-plan no-dt pb-payees" data-draw="payees" data-source="requisites cash_pays pay_other paid_recent paid_all suppliers"></ul>
       </section>
 
       <section class="pb-card" id="buyers">
@@ -2049,6 +2049,16 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     },
   });
 
+  // 15.12: все оплаты с получателем — у плитки в «Карты и счета» видна последняя, даже старше недели
+  dash.calc('paid_all', {
+    title: 'Все оплаты по получателям',
+    description: 'Строки fop_move и cash_move с минусом, названием (label) и получателем (payee), от новых к старым.',
+    inputs: ['balance'],
+    fn: (bal) => (bal || []).filter((b) => (b.kind === 'fop_move' || b.kind === 'cash_move') && b.payee && b.label && Number(b.amount) < 0 && b.date)
+      .map((b) => ({ date: b.date, time: b.time || '', label: String(b.label).slice(0, 80), amount: Math.round(-Number(b.amount) * 100) / 100, payee: b.payee, how: b.how || (b.kind === 'cash_move' ? 'наличными из кассы' : 'с ФОП') }))
+      .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)),
+  });
+
   dash.calc('cash_days', {
     title: 'Деньги по дням',
     description: 'На каждый день плана: выручка (ожидаемая), деньги утром (деньги сейчас + чистая выручка прошлых дней плана) и сколько останется после платежей этого дня. «По сроку» — если платить всем в срок (просроченное — в первый день), «по плану» — если накладные платить в день из «Платежи: когда платить».',
@@ -2612,12 +2622,18 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const src = [];
       ['cash_pays', 'pay_other'].forEach((id) => { const d = dash.data(id); if (d.status === 'ok') d.data.forEach((x, i) => src.push({ x, i, id })); });
       const paidAll = recentPaid();
+      const everPaid = (() => { const d = dash.data('paid_all'); return d.status === 'ok' ? d.data : []; })();
       list.forEach((q) => {
         const sid = q.supplier_id, name = payeeName(q), ids = new Set();
         const mine = src.filter((e) => (e.x.payee === sid || e.x.supplier_id === sid) && e.x.kind !== 'salary' && !e.x.auto && !ids.has(e.x.id) && ids.add(e.x.id));
-        const open = mine.filter((e) => !justPaid.has(e.x.id));
+        const open0 = mine.filter((e) => !justPaid.has(e.x.id));
+        // 15.12: счёта ещё нет и срок дальше двух недель (роялти за декабрь) — не «к оплате», а «дальше» внутри плитки
+        const later = open0.filter((e) => e.x.approx && e.x.due && diff(e.x.due) > 14);
+        const open = open0.filter((e) => !later.includes(e));
         const paid = mine.filter((e) => justPaid.has(e.x.id)).map((e) => ({ date: todayISO(), label: e.x.label, amount: e.x.exact != null ? e.x.exact : e.x.amount, local: true }))
           .concat(paidAll.filter((p) => p.payee === sid));
+        // 15.12: последняя оплата видна, даже если ей больше недели (Ягер оплачен 06.12, «✓» не было)
+        if (!paid.length) { const last = everPaid.find((p) => p.payee === sid); if (last) paid.push(last); }
         const li = el('li', 'has-pay is-fix');
         const det = el('details'), sm = el('summary');
         const hint = q.method === 'card' ? 'карта …' + tail4(q.card) : 'счёт …' + tail4(q.iban);
@@ -2639,6 +2655,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           const sub = el('ul', 'pb-rows pb-cal pb-plan no-dt pb-sub');
           paid.forEach((p) => { const pl = el('li', 'pb-gnote'); pl.append(paidLine(p)); sub.append(pl); });
           open.forEach((e) => sub.append(planRow(e.x, e.i, e.id, 'payee:')));
+          det.append(sub);
+        } else if (later.length) {
+          const sub = el('ul', 'pb-rows pb-cal pb-plan no-dt pb-sub');
+          paid.forEach((p) => { const pl = el('li', 'pb-gnote'); pl.append(paidLine(p)); sub.append(pl); });
+          later.forEach((e) => sub.append(planRow(e.x, e.i, e.id, 'payee:')));
           det.append(sub);
         } else {
           const box = payToBox(q, name, sid);
