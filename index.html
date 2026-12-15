@@ -574,6 +574,28 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   #m-ex .pb-rows .nt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
   #m-ex .pb-rows .nt.is-full { display: block; -webkit-line-clamp: unset; overflow: visible; }
   #m-ex .pb-rows > li { cursor: pointer; }
+  /* 15.12: «Люди» — продавцы плитками (в карточке с отступами — сетка без своих полей); «Пиво» — сорта плитками */
+  .pb-sellgrid { padding: 0; }
+  .pb-sell .pb-st-v.is-ok { font-size: 13px; }
+  .pb-sell .pb-st-body .pb-calc { margin-top: 0; }
+  .pb-sell .pb-seller-acts { margin-top: var(--cds-gap-sm); }
+  .pb-bgrid { list-style: none; margin: 0; }
+  .pb-bgrid > li { min-width: 0; }
+  .pb-bgrid > li:has(> details[open]) { grid-column: 1 / -1; }
+  .pb-bgrid > li.pb-sgrp:first-child { margin-top: 0; }
+  .pb-btile .pb-stile > summary { gap: 4px; }
+  .pb-btile .pb-st-ft { margin-top: 1px; }
+  .pb-btile .pb-bst { padding: 1px 8px; font-size: 11.5px; line-height: 1.5; }
+  .pb-bmeta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .pb-btile.is-out .pb-st-nm { color: var(--color-fg-muted); }
+  .pb-bgrid > li.pb-btile { display: grid; }
+  .pb-btile .pb-st-nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.25; }
+  .pb-btile .pb-stile[open] .pb-st-nm { display: block; -webkit-line-clamp: unset; }
+  .pb-btile .pb-stile[open] > summary { grid-template-areas: "nm ft" "mt mt"; }
+  .pb-btile .pb-stile[open] .pb-bmeta { grid-area: mt; }
+  #p-payouts .pb-rows .nt, #b-log .pb-rows .nt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+  #p-payouts .pb-rows .nt.is-full, #b-log .pb-rows .nt.is-full { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  #p-payouts .pb-rows > li, #b-log .pb-rows > li { cursor: pointer; }
   /* меню прилипает к верху — переходы к карточке не прячут её начало под меню */
   .pb-card, .pb-stile, .pb-fold { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 76px); }
   /* «Нужно заказать»: длинные пояснения — две строки, нажал — целиком */
@@ -766,7 +788,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     <div class="pb-beerwrap">
       <section class="pb-card is-list" id="b-taps">
         <h2 class="pb-h2"><span class="pb-plaque">Пиво</span> <span class="pb-label">сначала на кранах · по ходовости</span></h2>
-        <ul class="pb-rows pb-beer" data-draw="bl-list" data-source="beer_list"></ul>
+        <ul class="pb-sgrid pb-bgrid" data-draw="bl-list" data-source="beer_list"></ul>
         <details class="pb-how"><summary>Как ведётся учёт</summary><p>Продавцы пишут в группу «закінчився…», «підключив…», «мало лишилось», «половина кеги» — записываю. Привозы — по накладным. «Хватит ≈ дней» — оценка: сколько литров уходило в день по кассе за октябрь–ноябрь, вместе с запасными кегами.</p></details>
       </section>
       <section class="pb-card is-list" id="b-log">
@@ -3036,11 +3058,20 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (d.status !== 'ok') return;
       box.replaceChildren();
       const R = ruleOf();
+      // 15.12: продавец — плитка: имя, сколько к выплате, за какие смены; нажал — расчёт, карта, «Выплатил»
+      const grid = el('div', 'pb-sgrid pb-sellgrid');
+      const rs = (a, b) => { if (!a) return ''; if (a === b) return dShort(a); const [, ma, da] = a.split('-'), [, mb, db] = b.split('-'); return ma === mb ? Number(da) + '–' + Number(db) + '.' + mb : Number(da) + '.' + ma + '–' + Number(db) + '.' + mb; };
       d.data.forEach((s, i) => {
-        const w = el('div', 'pb-seller');
-        const head = el('div', 'pb-seller-head');
-        head.append(el('b', null, s.name), el('span', null, s.status + (s.paid_until ? ' · оплачено по ' + dWords(s.paid_until) : '')));
-        w.append(head);
+        const tile = el('details', 'pb-stile pb-sell ' + (s.to_pay > 0 ? 'is-warn' : 'is-ok'));
+        const tsm = el('summary');
+        const tft = el('span', 'pb-st-ft');
+        tft.append(el('span', 'pb-st-tag', s.shifts_n ? s.shifts_n + NB + plural(s.shifts_n, 'смена', 'смены', 'смен') + ' · ' + rs(s.first, s.last) : 'новых смен нет'));
+        if (ppl('shift_note').some((x) => x.seller === s.id)) tft.append(el('span', 'pb-chip is-need', 'заметка'));
+        tsm.append(el('span', 'pb-st-nm', s.name),
+          s.to_pay > 0 ? mark(el('span', 'pb-st-v pb-num', rubX(s.to_pay)), 'people_pay', 'to_pay', i) : el('span', 'pb-st-v is-soft is-ok', 'всё выплачено'),
+          tft, el('i', 'pb-chev'));
+        const w = el('div', 'pb-body pb-st-body pb-seller');
+        w.append(el('p', 'pb-st-what', s.status + (s.paid_until ? ' · оплачено по ' + dWords(s.paid_until) : '')));
         const ul = el('ul', 'pb-calc');
         const line = (txt, val, cls) => { const x = el('li', cls || ''); x.append(el('span', null, txt), val); ul.append(x); };
         const deds = ppl('deduction').filter((x) => x.seller === s.id && x.date > (s.paid_until || ''));
@@ -3085,8 +3116,13 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
             db: { path: 'data/shop/payouts/s' + fnv(s.id + ':' + s.last), doc: { seller: s.id, until: s.last, amount: s.to_pay } } }), cb);
           w.append(acts);
         }
-        box.append(w);
+        tile.append(tsm, w);
+        const tkey = 'sell:' + s.id;
+        tile.open = openPay.has(tkey);
+        tile.addEventListener('toggle', (ev) => { if (ev.target !== tile) return; if (tile.open) openPay.add(tkey); else openPay.delete(tkey); });
+        grid.append(tile);
       });
+      box.append(grid);
     });
     // Смены подряд у одного продавца: блок — сколько заработал и выплачено ли; внутри — по дням.
     const WDb = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
@@ -3134,6 +3170,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         li.append(det);
         ul.append(li);
       });
+      clampList(ul, 4);
     });
     dash.draw('po-list', (ul) => {
       if (errLi(ul, 'people_payouts')) return;
@@ -3178,17 +3215,17 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       ul.replaceChildren();
       if (!d.data.length) { ul.append(el('li', 'pb-empty', 'Сортов пока нет.')); return; }
       const nTap = d.data.filter((b) => b.on_tap).length;
-      let grp = null, k = 0;
+      let grp = null;
+      // 15.12: сорт — плитка (имя, хватит ли, сколько в день и цена); нажал — всё про кегу и кран
       d.data.forEach((b) => {
         if (b.on_tap !== grp) {
           grp = b.on_tap;
-          ul.append(el('li', 'pb-bgrp', b.on_tap ? 'На кранах · ' + nTap : 'Нет на кране · ' + (d.data.length - nTap)));
+          const g = el('li', 'pb-sgrp');
+          g.append(el('i', 'pb-dot ' + (b.on_tap ? 'ok-bg' : 'bad-bg')), document.createTextNode(b.on_tap ? 'На кранах · ' + nTap : 'Нет на кране · ' + (d.data.length - nTap)));
+          ul.append(g);
         }
-        const li = el('li', b.status === 'out' ? 'is-out' : '');
-        const nm = el('span', 'nm', b.name);
-        if (b.price != null) nm.append(el('small', null, ' · ' + b.price + NB + '₴'));
+        const li = el('li', 'pb-btile' + (b.status === 'out' ? ' is-out' : ''));
         const parts = [];
-        if (b.lpd != null) parts.push((b.lpd_est ? '≈' : '') + String(b.lpd).replace('.', ',') + ' л в день');
         if (b.stock != null) parts.push('осталось ≈' + b.stock + ' л');
         if (b.spare_n && !b.spare_open) parts.push('в запасе ' + b.spare_n + ' ' + plural(b.spare_n, 'кега', 'кеги', 'кег'));
         else if (b.since && b.on_tap && !b.spare_open) parts.push('кега с ' + ddmm(b.since));
@@ -3196,8 +3233,21 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (b.ordered) { const n = b.eta ? diff(b.eta) : null; parts.push('заказано ' + ddmm(b.ordered) + (n == null ? '' : n === 0 ? ', привезут сегодня' : n === 1 ? ', привезут завтра' : n > 1 ? ', привезут ' + ddmm(b.eta) : ', ждали ' + ddmm(b.eta))); }
         if (b.decision) parts.push(b.decision);
         if (b.note) parts.push(b.note);
-        li.append(el('span', 'rk', b.on_tap ? String(++k) : ''), nm, el('span', 'st'), el('span', 'dt', parts.join(' · ')));
-        li.querySelector('.st').append(el('span', 'pb-bst ' + b.status, b.status_text));
+        const det = el('details', 'pb-stile' + (b.status === 'low' ? ' is-warn' : ''));
+        const sm = el('summary');
+        const meta = [];
+        if (b.lpd != null) meta.push((b.lpd_est ? '≈' : '') + String(b.lpd).replace('.', ',') + ' л/день');
+        if (b.price != null) meta.push(b.price + NB + '₴');
+        const ft = el('span', 'pb-st-ft');
+        ft.append(el('span', 'pb-bst ' + b.status, b.status_text));
+        sm.append(el('span', 'pb-st-nm', b.name), ft, el('span', 'pb-bmeta', meta.join(' · ')), el('i', 'pb-chev'));
+        const body = el('div', 'pb-body pb-st-body');
+        body.append(el('p', 'pb-st-what', parts.join(' · ') || 'Других записей нет.'));
+        det.append(sm, body);
+        const bkey = 'beer:' + (b.id || b.name);
+        det.open = openPay.has(bkey);
+        det.addEventListener('toggle', (ev) => { if (ev.target !== det) return; if (det.open) openPay.add(bkey); else openPay.delete(bkey); });
+        li.append(det);
         ul.append(li);
       });
     });
@@ -3212,7 +3262,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         li.append(el('span', 'lb', x.beer + ' — ' + (BEER_T[x.type] || x.type) + (x.type === 'level' && x.liters != null ? ' ≈' + x.liters + ' л' : '')), el('span', 'am', ddmm(x.date)), el('span', 'nt', x.text));
         ul.append(li);
       });
-      clampList(ul, 5);
+      clampList(ul, 4);
     });
     // «Нужно заказать»: по поставщикам, у каждого — готовый текст заказа (отправляет Игорь сам), внизу — хватает ли денег.
     dash.draw('nd-total', (n) => {
@@ -3278,7 +3328,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       n.textContent = k ? String(k) : '';
     });
     // «Нужно заказать»: пояснение свёрнуто в две строки — нажал, раскрылось целиком
-    ['need', 'm-ex'].forEach((id) => { try { document.getElementById(id).addEventListener('click', (ev) => { const t = ev.target.closest('.nt, .pb-need-how') || (id === 'm-ex' && ev.target.closest('li') ? ev.target.closest('li').querySelector('.nt') : null); if (t) t.classList.toggle('is-full'); }); } catch (e) { /* блока нет */ } });
+    ['need', 'm-ex', 'p-payouts', 'b-log'].forEach((id) => { try { document.getElementById(id).addEventListener('click', (ev) => { if (ev.target.closest('button')) return; const li = ev.target.closest('li'); const t = ev.target.closest('.nt, .pb-need-how') || (id !== 'need' && li ? li.querySelector('.nt') : null); if (t) t.classList.toggle('is-full'); }); } catch (e) { /* блока нет */ } });
     dash.draw('dot-beer', (n) => {
       const need = dash.data('need_list');
       n.classList.toggle('on', need.status === 'ok' && need.data.some((x) => x.src === 'beer'));
