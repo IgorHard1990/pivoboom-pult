@@ -1840,13 +1840,15 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         }
         flow(td);
         const left = on && stock != null && lpd ? Math.round(stock / lpd) : null;
+        // 16.12: запасная по расчёту уже открыта (остаток меньше её объёма) — значит, это последняя кега (Микулин 16.12: ≈19 л, «запасная» от 04.12 уже на кране)
+        const noSpare = !spares.length || !!(on && stock != null && stock < spareL());
         const tail = b.decision ? '' : ' — заказать';
         let status = 'unk', text = 'нет записей';
         if (on === false) { status = 'out'; text = (sour ? 'скисло ' : 'закончилось ') + dm(out) + (spares.length ? ', запасная есть' : ''); }
         else if (on) {
           if (low && !spares.length) { status = 'low'; text = 'мало' + tail; }
           else if (left != null && left <= thr) { status = 'low'; text = (left <= 0 ? 'заканчивается' : 'осталось ≈ ' + left + ' дн.') + tail; }
-          else if (fast && !spares.length) { status = 'low'; text = 'последняя кега' + (left != null ? ', хватит ≈ ' + left + ' дн.' : '') + ' — заказать запасную'; }
+          else if (fast && noSpare) { status = 'low'; text = 'последняя кега' + (left != null ? ', хватит ≈ ' + left + ' дн.' : '') + ' — заказать запасную'; }
           else { status = 'on'; text = left == null ? 'на кране' : left > 30 ? 'больше месяца' : 'хватит ≈ ' + left + ' дн.'; }
         }
         const al = e.filter((x) => (x.type === 'connected' || x.type === 'level' || x.type === 'seen') && x.tap && x.tap !== b.tap).pop();  // кега стоит на чужом кране
