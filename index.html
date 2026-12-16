@@ -1616,8 +1616,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (hot.length) note.push(hot.map((x) => short(x.item) + ' нет с ' + dw(x.out_since || t)).join(', '));
         else if (late) note.push('заказывали ' + dw(xs[0].late) + ' — не привезли');
         else note.push(xs.filter((x) => x.src === 'beer').slice(0, 2).map((x) => short(x.item) + (x.out_since ? ' нет с ' + dw(x.out_since) : ' — ' + x.why)).join(', '));
-        // кому платят наличными при привозе: водитель заберёт за самую старую накладную
-        const cr = P.filter((x) => x.supplier_id === sid && x.kind === 'supplier' && x.cash).sort((a, b) => String(a.due).localeCompare(String(b.due)))[0];
+        // кому платят наличными при привозе: водитель заберёт за ту накладную, которую план денег платит первой («платим ДД.ММ» в статусе её закрепляет), иначе — за самую старую
+        // (16.12: правило ПД — платим № 15876 22.12, хотя № 15430 старше)
+        const cr = P.filter((x) => x.supplier_id === sid && x.kind === 'supplier' && x.cash).sort((a, b) => String(a.plan || '9999').localeCompare(String(b.plan || '9999')) || String(a.due).localeCompare(String(b.due)))[0];
         const free = c ? (c.cash_free != null ? c.cash_free : c.cash) : null, drv = cr ? (cr.exact != null ? cr.exact : cr.amount) : 0;
         if (cr) note.push('водитель заберёт ' + fmt(drv) + (free != null && free < drv ? ', в кассе свободно ' + fmt(free) : ''));
         // Игорь отложил заказ до денег: водителю за накладную + то, что сказал оплатить раньше (cash_for — id из плана платежей)
