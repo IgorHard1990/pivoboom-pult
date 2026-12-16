@@ -585,7 +585,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-bgrid > li.pb-sgrp:first-child { margin-top: 0; }
   .pb-btile .pb-stile > summary { gap: 4px; }
   .pb-btile .pb-st-ft { margin-top: 1px; }
-  .pb-btile .pb-bst { padding: 1px 8px; font-size: 11.5px; line-height: 1.5; }
+  .pb-btile .pb-bst { padding: 1px 8px; font-size: 11.5px; line-height: 1.5; white-space: normal; }
   .pb-bmeta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
   .pb-btile.is-out .pb-st-nm { color: var(--color-fg-muted); }
   .pb-bgrid > li.pb-btile { display: grid; }
@@ -3959,7 +3959,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (b.price != null) meta.push(b.price + NB + '₴');
         if (b.price != null && Number(b.keg_price) > 0 && Number(b.keg_l) > 0) meta.push('наценка ≈' + Math.round(b.price - Number(b.keg_price) / Number(b.keg_l)) + NB + '₴/л');
         const ft = el('span', 'pb-st-ft');
-        ft.append(el('span', 'pb-bst ' + (lowB(b) && b.status === 'on' ? 'low' : b.status), b.status_text));
+        ft.append(el('span', 'pb-bst ' + (lowB(b) && b.status === 'on' ? 'low' : b.status), b.status_text.replace(' — заказать запасную', '')));  // 16.12: плитка узкая (2 в ряд) — хвост «заказать запасную» не влезал; заказ и так в «Нужно заказать»
         sm.append(el('span', 'pb-st-nm', b.name), ft, el('span', 'pb-bmeta', meta.join(' · ')), el('i', 'pb-chev'));
         const body = el('div', 'pb-body pb-st-body');
         body.append(el('p', 'pb-st-what', parts.join(' · ') || 'Других записей нет.'));
