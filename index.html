@@ -2167,7 +2167,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const nod = calendar.filter((c) => !c.date && c.amount != null).map((c) => row(c, 'nodate'));
       const sup = unpaid.filter((u) => u.group === 'nodue').map((u) => ({ id: u.id, kind: 'supplier', other: 'nodate', label: u.supplier, note: 'от ' + u.date.slice(8, 10) + '.' + u.date.slice(5, 7) + ' · срок не назвали',
         amount: u.amount, exact: u.exact, approx: false, due: null, supplier_id: u.supplier_id, number: u.number, inv_date: u.date }));
-      return sup.concat(nod, later);
+      // накладные со сроком позже конца плана (новая на 14 дней во второй половине месяца) — в «Дальше», а не мимо всех списков
+      const supLater = unpaid.filter((u) => u.due && u.due > s.d_end && u.due <= lim && !['overdue', 'nodue'].includes(u.group)).map((u) => ({ id: u.id, kind: 'supplier', other: 'later', label: u.supplier,
+        note: 'накладная от ' + u.date.slice(8, 10) + '.' + u.date.slice(5, 7), amount: u.amount, exact: u.exact, approx: false, due: u.due, supplier_id: u.supplier_id, number: u.number, inv_date: u.date }));
+      return sup.concat(nod, supLater.concat(later).sort((a, b) => a.due.localeCompare(b.due)));
     },
   });
 
@@ -3012,7 +3015,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       t.push(x.note);
       if (x.overdue) t.push('просрочено, срок был ' + dWords(x.due));
       else if (x.at_delivery) t.push('отдать при привозе');
-      else if (x.due && x.plan !== x.due) t.push('срок ' + (diff(x.due) === 0 ? 'сегодня' : dWords(x.due)));
+      else if (x.due && x.plan !== x.due && x.other !== 'later') t.push('срок ' + (diff(x.due) === 0 ? 'сегодня' : dWords(x.due)));
       if (x.cash && x.plan && !x.at_delivery) t.push('наличными водителю' + (x.cash_short > 300 ? ', в кассе не хватит ≈' + rub(r100(x.cash_short)) + ' — снять с ФОП' : ''));
       return t.filter(Boolean).join(' · ');
     };
