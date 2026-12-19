@@ -1854,7 +1854,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           const L = Number(x.liters) || keg;
           if (x.type === 'delivered') {
             ld = x.date;
-            if ((on && !(stock != null && stock <= 0)) || (on === false && spares.length)) { spares.push({ date: x.date, l: L }); if (stock != null) stock += L; }
+            if (on && !(stock != null && stock <= 0)) { spares.push({ date: x.date, l: L }); if (stock != null) stock += L; }
+            else if (on === false && spares.length) {
+              // 20.12: кран пустой, а запасная по записям есть — после привоза на кране точно кега (продавец ставит старую запасную, новая — в запас)
+              spares.push({ date: x.date, l: L }); const tk = spares.shift(); stock = (Number(tk.l) || keg) + spareL() || null; on = true; since = x.date; low = false;
+            }
             else { on = true; since = x.date; spares = []; stock = L || null; low = false; }
           } else if (x.type === 'connected') {
             if (spares.length) { stock = spareL() || null; spares.shift(); } else stock = keg || null;
@@ -1868,6 +1872,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
             else if (on === false || (stock != null && stock <= 0)) stock = null;
             on = true; low = false; seen = x.date;
           } else if (x.type === 'finished' || x.type === 'sour') {
+            // 20.12 (Микулин: кегу от 04.12 поставили без отметки, 18.12 «закінчилось» — Пульт решил, что запасная ещё стоит):
+            // по расчёту запасная уже открыта (остаток меньше её объёма) — значит, кончилась именно она
+            if (on && stock != null) while (spares.length && stock < spareL()) spares.shift();
             on = false; out = x.date; sour = x.type === 'sour'; since = null; low = false; stock = spareL(); seen = x.date;
           }
         }
