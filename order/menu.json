@@ -29,7 +29,8 @@
    "price": 89,
    "unit": "л",
    "step": 0.5,
-   "min": 1
+   "min": 1,
+   "low": true
   },
   {
    "id": "dusha",
@@ -72,7 +73,8 @@
    "price": 110,
    "unit": "л",
    "step": 0.5,
-   "min": 1
+   "min": 1,
+   "low": true
   },
   {
    "id": "dunkel",
@@ -204,6 +206,34 @@
     "кукурудза BBQ",
     "кукурудза мед-гірчиця"
    ]
+  }
+ ],
+ "off": [
+  {
+   "id": "batiar",
+   "name": "Веселий Батяр",
+   "note": "світле, м'яке",
+   "style": "light",
+   "price": 96,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1,
+   "pos": 2,
+   "off_since": "2026-12-19",
+   "why": "закончилось 19.12"
+  },
+  {
+   "id": "waissburg",
+   "name": "Waissburg Blanche",
+   "note": "пшеничне нефільтроване",
+   "style": "wheat",
+   "price": 104,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1,
+   "pos": 5,
+   "off_since": "2026-12-11",
+   "why": "закончилось 11.12"
   }
  ]
 }
