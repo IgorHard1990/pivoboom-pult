@@ -425,7 +425,9 @@ label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 
     // час — обов'язково (Игорь 20.12: «нажал, не увидев, что внизу есть еще поля»)
     var slot = $('slot').value;
     var sumTxt = t.approx ? (t.rough ? '≈ ' : '') + nf.format(t.approx) + ' ₴' : 'оплата на касі';
-    var label = !t.n ? 'Оберіть пиво чи снеки' : !slot ? 'Далі — оберіть час ↓' : 'Замовити · ' + slotShort(slot) + ' · ' + sumTxt;
+    // сума — на кнопці завжди, і поки час не обрано (Игорь 20.12: «А примерную сумму почему не показывает?» — у Telegram кнопка
+    // писала тільки «Далі — оберіть час ↓», а сума була лише внизу форми)
+    var label = !t.n ? 'Оберіть пиво чи снеки' : !slot ? (t.approx ? 'Разом ' + sumTxt : 'Оплата на касі') + ' · оберіть час ↓' : 'Замовити · ' + slotShort(slot) + ' · ' + sumTxt;
     if (inTg && tg.MainButton) {
       try { tg.MainButton.setText(label); if (t.n) { tg.MainButton.enable(); tg.MainButton.show(); } else tg.MainButton.hide(); } catch (e) {}
     } else { $('send').textContent = label; $('send').disabled = !t.n; }
