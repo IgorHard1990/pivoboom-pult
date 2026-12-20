@@ -93,6 +93,8 @@ img { max-width: 100%; display: block; }
 .snack .row.opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; }
 .snack .row.opt select.kind, .snack .row.opt .chosen { grid-column: 1 / -1; }
 .snack.noimg { grid-template-columns: minmax(0, 1fr); }
+.snack .hint { font-size: 12px; line-height: 1.3; color: var(--muted); }
+.snack .row.opt .hint { grid-column: 1 / -1; margin-top: -2px; }
 /* пачки — плитки с фото упаковки, по марке лента вбок */
 .packs { display: grid; gap: 14px; }
 .pk { display: grid; gap: 8px; min-width: 0; }
@@ -128,6 +130,13 @@ textarea { min-height: 70px; resize: vertical; }
 .sum .ln span { color: var(--muted); }
 .sum .tot { font: 700 22px var(--head); }
 .sum .ok { color: var(--ok); }
+.sum .ln.sub b { font-weight: 600; font-size: 13.5px; color: var(--cream); white-space: nowrap; }
+.sum .ln.big { margin-top: 2px; padding-top: 7px; border-top: 1px solid var(--line); align-items: baseline; }
+.sum .ln.big span { color: var(--cream); font-weight: 700; font-size: 15px; }
+.sum .ln.more span { color: var(--yellow); }
+#sum-lines:empty + .ln.big { margin-top: 0; padding-top: 0; border-top: 0; }
+label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 70, 60, .28); }
+.need-msg { color: #ff8a80; font-size: 12.5px; font-weight: 600; }
 .err { color: #ff8a80; font-size: 13px; margin: 0; }
 .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: 10px max(12px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(14, 10, 6, 0), rgba(14, 10, 6, .96) 30%); }
 .bar button { display: block; width: 100%; max-width: 560px; margin: 0 auto; min-height: 54px; border: 0; border-radius: 16px; background: var(--yellow); color: var(--ink); font: 700 17px var(--text); cursor: pointer; box-shadow: 0 10px 30px rgba(245, 194, 20, .25); }
@@ -173,14 +182,16 @@ textarea { min-height: 70px; resize: vertical; }
   <div class="snacks" id="snacks"></div>
   <div class="sec-h" id="packs-h" hidden><h2>Пачками</h2><small>ціна — на касі</small></div>
   <div class="packs" id="packs"></div>
-  <p class="note" id="snacks-note" hidden>Вагове — оберіть вид і скільки грамів, пачки — натисніть «+» під потрібною. Оплата на касі: вагове — за вагою, пачки — за цінами каси. Якщо чогось не буде — продавець запропонує заміну.</p>
+  <p class="note" id="snacks-note" hidden>Вагове — оберіть вид і скільки грамів, цілу рибу — скільки рибок, пачки — «+» під потрібною. Вагове зважимо при вас: сума орієнтовна, точну покаже каса. Якщо чогось не буде — продавець запропонує заміну.</p>
 
   <div class="sec-h" id="when-h" hidden><h2>Коли заберете</h2></div>
   <section class="card form" id="when" hidden>
-    <label class="f">Час<select id="slot"></select></label>
+    <label class="f" id="slot-f">На котру годину приготувати<select id="slot" required></select><small class="need-msg" id="slot-need" hidden>Оберіть час — без нього замовлення не надішлемо</small></label>
     <label class="f">Коментар, якщо треба<textarea id="comment" maxlength="200" placeholder="Наприклад: своя тара · 2 пляшки по 1 л"></textarea></label>
     <div class="sum">
-      <div class="ln"><span id="sum-items">Разом</span><b class="tot" id="sum">0 ₴</b></div>
+      <div id="sum-lines"></div>
+      <div class="ln big"><span id="sum-items">До оплати</span><b class="tot" id="sum">0 ₴</b></div>
+      <div class="ln more" id="sum-more" hidden><span></span></div>
       <div class="ln ok" id="sum-save" hidden></div>
       <div class="ln"><span id="sum-note">Оплата в магазині — готівкою або карткою.</span></div>
     </div>
@@ -213,7 +224,13 @@ textarea { min-height: 70px; resize: vertical; }
   var pad = function (n) { return String(n).padStart(2, '0'); };
   var cups = function (q) { var n = Math.round(q), d = n % 10, h = n % 100; return n + (d === 1 && h !== 11 ? ' стакан' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? ' стакани' : ' стаканів'); };
   var packsTxt = function (q) { var n = Math.round(q), d = n % 10, h = n % 100; return n + (d === 1 && h !== 11 ? ' пачка' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? ' пачки' : ' пачок'); };
-  var amount = function (q, unit) { return unit === 'шт' ? cups(q) : unit === 'пач' ? packsTxt(q) : unit === 'г' ? q + ' г' : String(q).replace('.', ',') + ' л'; };
+  var fishTxt = function (q) { var n = Math.round(q), d = n % 10, h = n % 100; return n + (d === 1 && h !== 11 ? ' рибка' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? ' рибки' : ' рибок'); };
+  var amount = function (q, unit) { return unit === 'шт' ? cups(q) : unit === 'пач' ? packsTxt(q) : unit === 'риб' ? fishTxt(q) : unit === 'г' ? q + ' г' : String(q).replace('.', ',') + ' л'; };
+  var maxFor = function (unit) { return unit === 'г' ? 1000 : unit === 'шт' || unit === 'пач' || unit === 'риб' ? 10 : 20; };
+  var money = function (v) { var r = Math.round(v * 100) / 100; return r % 1 ? r.toFixed(2).replace('.', ',') : String(r); };
+  // вагове: ціна каси за кг (kgs у menu.json) — орієнтовна сума; ціла риба й вагове без ціни — «за вагою» (Игорь 20.12)
+  var estOf = function (it, q) { return it.kg && it.unit === 'г' ? Math.round(q * it.kg / 1000) : 0; };
+  var hintFor = function (it) { return it.unit === 'риб' ? 'ціла рибка — зважимо при вас, ціна за вагою' : it.kg ? money(it.kg * it.step / 1000) + ' ₴ за ' + it.step + ' г' : 'ціна — на касі'; };
   if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#0E0A06'); tg.setBackgroundColor('#0E0A06'); } catch (e) {} }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function haptic() { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} }
@@ -225,16 +242,24 @@ textarea { min-height: 70px; resize: vertical; }
     if (it.promo === '3for2') return Math.floor(q / 3) * it.price;
     return 0;
   }
+  // «До оплати ≈»: напої — точно, вагове — за ціною каси за кг, пачки й вагове без ціни — на касі (Игорь 20.12: «не видят конечную сумму»)
   function totals() {
-    var sum = 0, save = 0, liters = 0, cupsN = 0, n = 0, snacks = 0, packsN = 0;
+    var sum = 0, save = 0, liters = 0, cupsN = 0, n = 0, est = 0, estN = 0, packsQ = 0, loose = [], drinks = 0;
     Object.keys(qty).forEach(function (id) {
       var q = qty[id], it = ALL[id]; if (!q || !it) return; n++;
-      if (it.price == null) { snacks++; if (it.unit === 'пач') packsN++; return; }
-      var d = discount(it, q); sum += q * it.price - d; save += d;
+      if (it.price == null) {
+        if (it.unit === 'пач') { packsQ += q; return; }
+        var e = estOf(it, q);
+        if (e) { est += e; estN++; } else loose.push(it.kind || it.name);
+        return;
+      }
+      var d = discount(it, q); sum += q * it.price - d; save += d; drinks++;
       if (it.unit === 'л') liters += q;
       if (it.unit === 'шт') cupsN += q;
     });
-    return { sum: Math.round(sum), save: Math.round(save), liters: liters, cups: cupsN, n: n, snacks: snacks, packs: packsN };
+    sum = Math.round(sum);
+    return { sum: sum, save: Math.round(save), liters: liters, cups: cupsN, n: n, est: est, estN: estN, packs: packsQ, loose: loose, drinks: drinks,
+      approx: sum + est, rough: estN > 0 || packsQ > 0 || loose.length > 0 };
   }
 
   function stepper(it, onChange, cls, short) {
@@ -242,7 +267,7 @@ textarea { min-height: 70px; resize: vertical; }
     var minus = el('button', null, '−'); minus.type = 'button'; minus.setAttribute('aria-label', 'Менше: ' + it.name);
     var out = el('output');
     var plus = el('button', 'plus', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Більше: ' + it.name);
-    var max = it.unit === 'г' ? 1000 : it.unit === 'шт' || it.unit === 'пач' ? 10 : 20;
+    var max = maxFor(it.unit);
     function show() { var q = qty[it.id] || 0; out.textContent = q ? (short ? String(q) : amount(q, it.unit)) : '0'; out.classList.toggle('zero', !q); minus.disabled = !q; if (onChange) onChange(q); }
     plus.addEventListener('click', function () { var q = qty[it.id] || 0; qty[it.id] = q ? Math.min(q + it.step, max) : it.min; show(); update(); haptic(); });
     minus.addEventListener('click', function () { var q = (qty[it.id] || 0) - it.step; qty[it.id] = q < it.min ? 0 : q; show(); update(); haptic(); });
@@ -304,23 +329,28 @@ textarea { min-height: 70px; resize: vertical; }
       var row = el('div', 'row'), info = el('div', 'info');
       info.append(el('b', null, s.name));
       var opts = s.options || [];
-      if (!opts.length) { ALL[s.id] = s; row.append(info, stepper(s, null, 'solo')); if (s.img) c.append(ph); c.append(row); grid.append(c); return; }
+      if (!opts.length) { ALL[s.id] = s; info.append(el('small', 'hint', hintFor(s))); row.append(info, stepper(s, null, 'solo')); if (s.img) c.append(ph); c.append(row); grid.append(c); return; }
       var ids = opts.map(function (o, k) {
         var id = s.id + '~' + (s.ids && s.ids[k] != null ? s.ids[k] : k);
-        ALL[id] = { id: id, name: s.name + ' · ' + o, kind: o, unit: s.unit, step: s.step, min: s.min, price: null };
+        var u = (s.units && s.units[k]) || s.unit, whole = u === 'риб';   // ціла риба — рибками, а не грамами (Игорь 20.12)
+        ALL[id] = { id: id, name: s.name + ' · ' + o, kind: o, unit: u, step: whole ? 1 : s.step, min: whole ? 1 : s.min, price: null,
+          kg: whole ? null : (s.kgs && s.kgs[k]) || null };
         return id;
       });
       var sel = el('select', 'kind'); sel.setAttribute('aria-label', 'Вид: ' + s.name);
       opts.forEach(function (o, k) { var op = el('option', null, o); op.value = String(k); sel.append(op); });
       var first = ids.findIndex(function (id) { return qty[id]; }); sel.value = String(first < 0 ? 0 : first);
-      var chosen = el('small', 'chosen');
+      var chosen = el('small', 'chosen'), hint = el('small', 'hint');
       function note() {
-        var picked = ids.filter(function (id) { return qty[id]; }).map(function (id) { return ALL[id].kind + ' ' + amount(qty[id], s.unit); });
+        var picked = ids.filter(function (id) { return qty[id]; }).map(function (id) {
+          var it = ALL[id], e = estOf(it, qty[id]); return it.kind + ' ' + amount(qty[id], it.unit) + (e ? ' ≈ ' + nf.format(e) + ' ₴' : '');
+        });
         chosen.textContent = picked.length ? 'Обрано: ' + picked.join(', ') : ''; chosen.hidden = !picked.length;
       }
       var st = stepper(ALL[ids[+sel.value]], note, 'solo');
-      sel.addEventListener('change', function () { var nst = stepper(ALL[ids[+sel.value]], note, 'solo'); row.replaceChild(nst, st); st = nst; haptic(); });
-      row.className = 'row opt'; row.append(el('b', null, s.name), st, sel, chosen); note();
+      hint.textContent = hintFor(ALL[ids[+sel.value]]);
+      sel.addEventListener('change', function () { var it = ALL[ids[+sel.value]], nst = stepper(it, note, 'solo'); row.replaceChild(nst, st); st = nst; hint.textContent = hintFor(it); haptic(); });
+      row.className = 'row opt'; row.append(el('b', null, s.name), st, sel, hint, chosen); note();
       if (s.img) c.append(ph); c.append(row); grid.append(c);
     });
   }
@@ -370,29 +400,54 @@ textarea { min-height: 70px; resize: vertical; }
     return out;
   }
 
+  function slotShort(v) {   // «15:30» або «завтра 15:30» — для кнопки
+    var p = String(v).split('T'); if (p.length < 2) return '';
+    var d = new Date(), today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    return (p[0] === today ? '' : 'завтра ') + p[1].slice(0, 5);
+  }
   function update() {
     var t = totals();
     $('when').hidden = $('when-h').hidden = !t.n;
-    $('sum').textContent = nf.format(t.sum) + ' ₴';
+    // розбивка — коли в замовленні не тільки напої з точною ціною
+    var box = $('sum-lines'); box.replaceChildren();
     var what = []; if (t.liters) what.push(amount(t.liters, 'л')); if (t.cups) what.push(cups(t.cups));
-    $('sum-items').textContent = 'Разом' + (what.length ? ' · ' + what.join(' + ') : '');
+    var ln = function (a, b) { var d = el('div', 'ln sub'); d.append(el('span', null, a), el('b', null, b)); box.append(d); };
+    var split = t.drinks && t.estN;   // над підсумком — лише те, що в нього входить: напої точно + вагове орієнтовно
+    if (split) { ln((t.cups ? 'Напої' : 'Пиво') + (what.length ? ' · ' + what.join(' + ') : ''), nf.format(t.sum) + ' ₴'); ln('Снеки на вагу', '≈ ' + nf.format(t.est) + ' ₴'); }
+    $('sum-items').textContent = 'До оплати' + (!split && t.drinks && what.length ? ' · ' + what.join(' + ') : '');
+    $('sum').textContent = t.approx ? (t.rough ? '≈ ' : '') + nf.format(t.approx) + ' ₴' : 'на касі';
+    // під підсумком — що порахує каса окремо: ціла риба й вагове без ціни (за вагою), пачки
+    var more = []; if (t.loose.length) more.push(t.loose.join(', ') + ' (за вагою)'); if (t.packs) more.push(packsTxt(t.packs));
+    $('sum-more').hidden = !more.length;
+    $('sum-more').firstChild.textContent = more.length ? (t.approx ? '+ на касі: ' : '') + more.join(', ') : '';
     $('sum-save').hidden = !t.save; $('sum-save').textContent = t.save ? 'Знижка за акціями: −' + nf.format(t.save) + ' ₴' : '';
-    $('sum-note').textContent = (!t.snacks ? '' : !t.packs ? 'Снеки — за вагою на касі. ' : t.packs < t.snacks ? 'Снеки — на касі: вагові зважимо, пачки за цінами каси. ' : 'Пачки — за цінами каси. ') + 'Оплата в магазині — готівкою або карткою.';
-    // только снеки/пачки — суммы нет (платят на касі): не «0 ₴ + снеки»
-    var label = !t.n ? 'Оберіть пиво' : t.sum ? 'Замовити · ' + nf.format(t.sum) + ' ₴' + (t.snacks ? ' + снеки' : '') : 'Замовити · оплата на касі';
+    $('sum-note').textContent = (t.estN || t.loose.length ? 'Вагове зважимо при вас — точну суму покаже каса. ' : '') + 'Оплата в магазині — готівкою або карткою.';
+    // час — обов'язково (Игорь 20.12: «нажал, не увидев, что внизу есть еще поля»)
+    var slot = $('slot').value;
+    var sumTxt = t.approx ? (t.rough ? '≈ ' : '') + nf.format(t.approx) + ' ₴' : 'оплата на касі';
+    var label = !t.n ? 'Оберіть пиво чи снеки' : !slot ? 'Далі — оберіть час ↓' : 'Замовити · ' + slotShort(slot) + ' · ' + sumTxt;
     if (inTg && tg.MainButton) {
       try { tg.MainButton.setText(label); if (t.n) { tg.MainButton.enable(); tg.MainButton.show(); } else tg.MainButton.hide(); } catch (e) {}
     } else { $('send').textContent = label; $('send').disabled = !t.n; }
+  }
+
+  function needTime() {   // нажали «Замовити» без часу — ведём до поля і підсвічуємо
+    $('when').hidden = $('when-h').hidden = false;
+    $('slot-f').classList.add('need'); $('slot-need').hidden = false;
+    $('when-h').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try { tg.HapticFeedback.notificationOccurred('warning'); } catch (e) {}
+    setTimeout(function () { try { $('slot').focus({ preventScroll: true }); if ($('slot').showPicker) $('slot').showPicker(); } catch (e) {} }, 500);
   }
 
   function payloadItems() { return Object.keys(qty).filter(function (id) { return qty[id] && ALL[id]; }).map(function (id) { return [id, qty[id]]; }); }
 
   function send() {
     var t = totals(); if (!t.n) return;
+    if (!$('slot').value) { needTime(); return; }   // без часу не надсилаємо
     var name = '';  // имя бот берёт из Telegram
     $('err').hidden = true;
     var items = payloadItems();
-    var p = { v: 3, items: items, when: $('slot').value, name: name.slice(0, 40), comment: $('comment').value.trim().slice(0, 200), menu: M.updated };
+    var p = { v: 4, items: items, when: $('slot').value, name: name.slice(0, 40), comment: $('comment').value.trim().slice(0, 200), menu: M.updated };
     store('pb_last', JSON.stringify(items));
     if (inTg) {
       try { tg.sendData(JSON.stringify(p)); return; } catch (e) {
@@ -405,7 +460,7 @@ textarea { min-height: 70px; resize: vertical; }
   function offerAgain() {
     var last = null; try { last = JSON.parse(store('pb_last') || 'null'); } catch (e) {}
     if (!Array.isArray(last)) return;
-    var ok = last.filter(function (r) { return ALL[r[0]]; });
+    var ok = last.filter(function (r) { return ALL[r[0]] && r[1] > 0 && r[1] <= maxFor(ALL[r[0]].unit); });
     if (!ok.length) return;
     $('again-txt').textContent = ok.map(function (r) { return ALL[r[0]].name + ' ' + amount(r[1], ALL[r[0]].unit); }).join(', ');
     $('again').hidden = false;
@@ -418,7 +473,9 @@ textarea { min-height: 70px; resize: vertical; }
 
   function start() {
     render();
+    var ph = el('option', null, 'Оберіть час'); ph.value = ''; ph.disabled = true; ph.selected = true; $('slot').append(ph);   // без часу за замовчуванням
     slots().forEach(function (s) { var o = el('option', null, s.t); o.value = s.v; $('slot').append(o); });
+    $('slot').addEventListener('change', function () { $('slot-f').classList.remove('need'); $('slot-need').hidden = true; update(); haptic(); });
     if (inTg && tg.MainButton) { try { tg.MainButton.setParams({ color: '#F5C214', text_color: '#141414' }); tg.MainButton.onClick(send); } catch (e) {} }
     else { $('bar').hidden = false; $('send').addEventListener('click', send); }
     offerAgain();

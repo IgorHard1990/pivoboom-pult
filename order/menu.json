@@ -171,6 +171,12 @@
     "kalmar-krab",
     "kalmar-kiltsia",
     "kalmar-peru"
+   ],
+   "kgs": [
+    1690,
+    1690,
+    1690,
+    1690
    ]
   },
   {
@@ -198,6 +204,24 @@
     "plotva-potr",
     "okun-potr",
     "sudak"
+   ],
+   "kgs": [
+    1690,
+    1490,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "units": [
+    null,
+    null,
+    null,
+    "риб",
+    "риб",
+    "риб",
+    "риб"
    ]
   },
   {
@@ -215,6 +239,10 @@
    "ids": [
     "kurka-chasnyk",
     "dzherky-klasychni"
+   ],
+   "kgs": [
+    1690,
+    1790
    ]
   },
   {
@@ -234,6 +262,11 @@
     "syr-suluguni",
     "syr-bila",
     "syr-kopchena"
+   ],
+   "kgs": [
+    790,
+    790,
+    790
    ]
   },
   {
@@ -265,6 +298,17 @@
     "kranch-vasabi",
     "kranch-syr",
     "kukurudza-bbq"
+   ],
+   "kgs": [
+    1990,
+    1790,
+    450,
+    450,
+    450,
+    450,
+    450,
+    450,
+    450
    ]
   },
   {
@@ -274,7 +318,8 @@
    "unit": "г",
    "step": 100,
    "min": 100,
-   "price": null
+   "price": null,
+   "kg": 600
   }
  ],
  "off": [
