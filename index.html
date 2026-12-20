@@ -1900,7 +1900,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           } else if (x.type === 'level') {
             stock = Number(x.liters) + spareL(); on = true; low = false; seen = x.date;
           } else if (x.type === 'low') {
-            stock = Math.min(stock == null ? Infinity : stock, keg * 0.1 + spareL()); on = true; low = true; seen = x.date;
+            // 20.12 (Різдвяне: по расчёту кега пустая, а Влад «майже пуста кега»): продавец видит пиво — значит, ещё есть; расчёт ушёл в ноль — ставлю 5 % кеги
+            stock = stock != null && stock <= 0 ? keg * 0.05 + spareL() : Math.min(stock == null ? Infinity : stock, keg * 0.1 + spareL()); on = true; low = true; seen = x.date;
           } else if (x.type === 'seen') {  // продавец видит на кране то, что по записям кончилось: сколько осталось — неизвестно
             if (on === false && spares.length) { stock = spareL() || null; spares.shift(); }
             else if (on === false || (stock != null && stock <= 0)) stock = null;
