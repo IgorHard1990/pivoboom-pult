@@ -150,7 +150,9 @@ textarea { min-height: 70px; resize: vertical; }
 
   <div class="sec-h" id="snacks-h" hidden><h2>До пива</h2><small>зважимо в магазині</small></div>
   <div class="snacks" id="snacks"></div>
-  <p class="note" id="snacks-note" hidden>Оберіть вид і скільки грамів — покладемо до замовлення. Оплата за вагою на касі. Якщо чогось не буде — продавець запропонує заміну.</p>
+  <div class="sec-h" id="packs-h" hidden><h2>Пачками</h2><small>ціна — на касі</small></div>
+  <div class="snacks" id="packs"></div>
+  <p class="note" id="snacks-note" hidden>Оберіть вид і скільки — покладемо до замовлення. Оплата на касі: вагове — за вагою, пачки — за цінами каси. Якщо чогось не буде — продавець запропонує заміну.</p>
 
   <div class="sec-h" id="when-h" hidden><h2>Коли заберете</h2></div>
   <section class="card form" id="when" hidden>
@@ -189,7 +191,8 @@ textarea { min-height: 70px; resize: vertical; }
   var M = null, ALL = {}, qty = Object.create(null);
   var pad = function (n) { return String(n).padStart(2, '0'); };
   var cups = function (q) { var n = Math.round(q), d = n % 10, h = n % 100; return n + (d === 1 && h !== 11 ? ' стакан' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? ' стакани' : ' стаканів'); };
-  var amount = function (q, unit) { return unit === 'шт' ? cups(q) : unit === 'г' ? q + ' г' : String(q).replace('.', ',') + ' л'; };
+  var packsTxt = function (q) { var n = Math.round(q), d = n % 10, h = n % 100; return n + (d === 1 && h !== 11 ? ' пачка' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? ' пачки' : ' пачок'); };
+  var amount = function (q, unit) { return unit === 'шт' ? cups(q) : unit === 'пач' ? packsTxt(q) : unit === 'г' ? q + ' г' : String(q).replace('.', ',') + ' л'; };
   if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#0E0A06'); tg.setBackgroundColor('#0E0A06'); } catch (e) {} }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function haptic() { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} }
@@ -202,15 +205,15 @@ textarea { min-height: 70px; resize: vertical; }
     return 0;
   }
   function totals() {
-    var sum = 0, save = 0, liters = 0, cupsN = 0, n = 0, snacks = 0;
+    var sum = 0, save = 0, liters = 0, cupsN = 0, n = 0, snacks = 0, packsN = 0;
     Object.keys(qty).forEach(function (id) {
       var q = qty[id], it = ALL[id]; if (!q || !it) return; n++;
-      if (it.price == null) { snacks++; return; }
+      if (it.price == null) { snacks++; if (it.unit === 'пач') packsN++; return; }
       var d = discount(it, q); sum += q * it.price - d; save += d;
       if (it.unit === 'л') liters += q;
       if (it.unit === 'шт') cupsN += q;
     });
-    return { sum: Math.round(sum), save: Math.round(save), liters: liters, cups: cupsN, n: n, snacks: snacks };
+    return { sum: Math.round(sum), save: Math.round(save), liters: liters, cups: cupsN, n: n, snacks: snacks, packs: packsN };
   }
 
   function stepper(it, onChange, cls) {
@@ -218,7 +221,7 @@ textarea { min-height: 70px; resize: vertical; }
     var minus = el('button', null, '−'); minus.type = 'button'; minus.setAttribute('aria-label', 'Менше: ' + it.name);
     var out = el('output');
     var plus = el('button', 'plus', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Більше: ' + it.name);
-    var max = it.unit === 'г' ? 1000 : it.unit === 'шт' ? 10 : 20;
+    var max = it.unit === 'г' ? 1000 : it.unit === 'шт' || it.unit === 'пач' ? 10 : 20;
     function show() { var q = qty[it.id] || 0; out.textContent = q ? amount(q, it.unit) : '0'; out.classList.toggle('zero', !q); minus.disabled = !q; if (onChange) onChange(q); }
     plus.addEventListener('click', function () { var q = qty[it.id] || 0; qty[it.id] = q ? Math.min(q + it.step, max) : it.min; show(); update(); haptic(); });
     minus.addEventListener('click', function () { var q = (qty[it.id] || 0) - it.step; qty[it.id] = q < it.min ? 0 : q; show(); update(); haptic(); });
@@ -264,11 +267,16 @@ textarea { min-height: 70px; resize: vertical; }
       li.append(glass(it.style), nm, st, nt, save);
       ul.append(li);
     });
-    var sn = M.snacks || [];
-    $('snacks-h').hidden = $('snacks-note').hidden = !sn.length;
-    var grid = $('snacks'); grid.replaceChildren();
-    // Снеки: категория (кальмар, риба…) + выбор вида; у каждого вида свои граммы — можно взять несколько видов
-    sn.forEach(function (s) {
+    var sn = M.snacks || [], pk = M.packs || [];
+    $('snacks-h').hidden = !sn.length; $('packs-h').hidden = !pk.length; $('snacks-note').hidden = !sn.length && !pk.length;
+    snackCards(sn, $('snacks')); snackCards(pk, $('packs'));
+  }
+
+  // Снеки: категория (кальмар, риба, Lay's…) + выбор вида; у каждого вида свои граммы или пачки — можно взять несколько видов.
+  // Вид шлём постоянным id из menu.json (ids), а не номером: что закончилось — пропадает из списка (menu_sync.py, Игорь 20.12)
+  function snackCards(list, grid) {
+    grid.replaceChildren();
+    list.forEach(function (s) {
       var c = el('div', 'snack');
       var ph = el('div', 'ph' + (s.img ? '' : ' emo'));
       if (s.img) { var im = el('img'); im.src = s.img; im.alt = s.name; im.loading = 'lazy'; im.onerror = function () { im.remove(); }; ph.append(im); }
@@ -278,7 +286,7 @@ textarea { min-height: 70px; resize: vertical; }
       var opts = s.options || [];
       if (!opts.length) { ALL[s.id] = s; row.append(info, stepper(s, null, 'solo')); c.append(ph, row); grid.append(c); return; }
       var ids = opts.map(function (o, k) {
-        var id = s.id + '~' + k;
+        var id = s.id + '~' + (s.ids && s.ids[k] != null ? s.ids[k] : k);
         ALL[id] = { id: id, name: s.name + ' · ' + o, kind: o, unit: s.unit, step: s.step, min: s.min, price: null };
         return id;
       });
@@ -320,7 +328,7 @@ textarea { min-height: 70px; resize: vertical; }
     var what = []; if (t.liters) what.push(amount(t.liters, 'л')); if (t.cups) what.push(cups(t.cups));
     $('sum-items').textContent = 'Разом' + (what.length ? ' · ' + what.join(' + ') : '');
     $('sum-save').hidden = !t.save; $('sum-save').textContent = t.save ? 'Знижка за акціями: −' + nf.format(t.save) + ' ₴' : '';
-    $('sum-note').textContent = (t.snacks ? 'Снеки — за вагою на касі. ' : '') + 'Оплата в магазині — готівкою або карткою.';
+    $('sum-note').textContent = (!t.snacks ? '' : !t.packs ? 'Снеки — за вагою на касі. ' : t.packs < t.snacks ? 'Снеки — на касі: вагові зважимо, пачки за цінами каси. ' : 'Пачки — за цінами каси. ') + 'Оплата в магазині — готівкою або карткою.';
     var label = t.n ? 'Замовити · ' + nf.format(t.sum) + ' ₴' + (t.snacks ? ' + снеки' : '') : 'Оберіть пиво';
     if (inTg && tg.MainButton) {
       try { tg.MainButton.setText(label); if (t.n) { tg.MainButton.enable(); tg.MainButton.show(); } else tg.MainButton.hide(); } catch (e) {}
@@ -334,7 +342,7 @@ textarea { min-height: 70px; resize: vertical; }
     var name = '';  // имя бот берёт из Telegram
     $('err').hidden = true;
     var items = payloadItems();
-    var p = { v: 2, items: items, when: $('slot').value, name: name.slice(0, 40), comment: $('comment').value.trim().slice(0, 200), menu: M.updated };
+    var p = { v: 3, items: items, when: $('slot').value, name: name.slice(0, 40), comment: $('comment').value.trim().slice(0, 200), menu: M.updated };
     store('pb_last', JSON.stringify(items));
     if (inTg) {
       try { tg.sendData(JSON.stringify(p)); return; } catch (e) {
