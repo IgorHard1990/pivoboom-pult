@@ -64,6 +64,29 @@
    "min": 1
   },
   {
+   "id": "kronenbourg",
+   "name": "Kronenbourg 1664 Blanc",
+   "note": "пшеничне, з цитрусом",
+   "style": "wheat",
+   "tag": "2-й літр −50%",
+   "promo": "second_half",
+   "promo_until": "2026-12-31",
+   "price": 135,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "khmelevus",
+   "name": "Хмелевус Weiss",
+   "note": "пшеничне",
+   "style": "wheat",
+   "price": 130,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
    "id": "rizdviane",
    "name": "Львівське Різдвяне",
    "note": "сезонне, зимове",
@@ -74,7 +97,8 @@
    "unit": "л",
    "step": 0.5,
    "min": 1,
-   "low": true
+   "low": true,
+   "promo_until": "2027-01-15"
   },
   {
    "id": "dunkel",
@@ -82,6 +106,16 @@
    "note": "темне, карамельне",
    "style": "dark",
    "price": 108,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "kaban",
+   "name": "Жашківський Кабан",
+   "note": "темне",
+   "style": "dark",
+   "price": 89,
    "unit": "л",
    "step": 0.5,
    "min": 1
