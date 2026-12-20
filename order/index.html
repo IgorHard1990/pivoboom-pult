@@ -275,7 +275,7 @@ label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 
     return st;
   }
 
-  var GLASS = { light: ['#F6C445', '#E9A91E'], wheat: ['#F4D98B', '#E7BF5A'], amber: ['#E79A2B', '#C2701A'], dark: ['#5A3420', '#2E1A10'], cider: ['#F0C25C', '#D99A2B'] };
+  var GLASS = { light: ['#F6C445', '#E9A91E'], wheat: ['#F4D98B', '#E7BF5A'], amber: ['#E79A2B', '#C2701A'], dark: ['#5A3420', '#2E1A10'], cider: ['#F0C25C', '#D99A2B'], red: ['#E0603E', '#A8321F'] };
   function glass(style) {
     var c = GLASS[style] || GLASS.light, id = 'g' + Math.random().toString(36).slice(2, 7);
     var s = '<svg class="glass" viewBox="0 0 34 44" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs>' +

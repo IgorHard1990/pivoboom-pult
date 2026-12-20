@@ -86,6 +86,16 @@
    "min": 1
   },
   {
+   "id": "mykulyn_blanche",
+   "name": "Микулин Бланш",
+   "note": "пшеничне нефільтроване",
+   "style": "wheat",
+   "price": 104,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
    "id": "rizdviane",
    "name": "Львівське Різдвяне",
    "note": "сезонне, зимове",
@@ -139,6 +149,17 @@
    "unit": "л",
    "step": 0.5,
    "min": 1
+  },
+  {
+   "id": "tomato",
+   "name": "Томатне Red Mexican",
+   "note": "пікантне · нотки лечо, легка гострота",
+   "style": "red",
+   "price": 210,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1,
+   "low": true
   },
   {
    "id": "cider",
