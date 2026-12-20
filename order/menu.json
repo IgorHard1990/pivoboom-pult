@@ -366,8 +366,7 @@
  "packs": [
   {
    "id": "lays",
-   "name": "Lay's 120 г",
-   "emoji": "🥔",
+   "name": "Lay's",
    "unit": "пач",
    "step": 1,
    "min": 1,
@@ -389,12 +388,29 @@
     "lays-smetana",
     "lays-sil",
     "lays-lobster"
+   ],
+   "imgs": [
+    "img/packs/lays-krab.jpg",
+    "img/packs/lays-bekon.jpg",
+    "img/packs/lays-papryka.jpg",
+    "img/packs/lays-rebertsia.jpg",
+    "img/packs/lays-smetana.jpg",
+    "img/packs/lays-sil.jpg",
+    "img/packs/lays-lobster.jpg"
+   ],
+   "ws": [
+    "120 г",
+    "120 г",
+    "120 г",
+    "120 г",
+    "120 г",
+    "120 г",
+    "95 г"
    ]
   },
   {
    "id": "chipsters",
-   "name": "Chipster's 60 г",
-   "emoji": "🥔",
+   "name": "Chipster's",
    "unit": "пач",
    "step": 1,
    "min": 1,
@@ -410,68 +426,168 @@
     "chipsters-krab",
     "chipsters-syr",
     "chipsters-smetana"
+   ],
+   "imgs": [
+    "img/packs/chipsters-bekon.jpg",
+    "img/packs/chipsters-krab.jpg",
+    "img/packs/chipsters-syr.jpg",
+    "img/packs/chipsters-smetana.jpg"
+   ],
+   "ws": [
+    "60 г",
+    "60 г",
+    "60 г",
+    "60 г"
+   ]
+  },
+  {
+   "id": "hroom",
+   "name": "HROOM",
+   "unit": "пач",
+   "step": 1,
+   "min": 1,
+   "price": null,
+   "options": [
+    "бекон",
+    "краб",
+    "сир",
+    "сметана й зелень"
+   ],
+   "ids": [
+    "hroom-bekon",
+    "hroom-krab",
+    "hroom-syr",
+    "hroom-smetana"
+   ],
+   "imgs": [
+    "img/packs/hroom-bekon.jpg",
+    "img/packs/hroom-krab.jpg",
+    "img/packs/hroom-syr.jpg",
+    "img/packs/hroom-smetana.jpg"
+   ],
+   "ws": [
+    "50 г",
+    "50 г",
+    "50 г",
+    "50 г"
+   ]
+  },
+  {
+   "id": "crunchips",
+   "name": "Crunchips",
+   "unit": "пач",
+   "step": 1,
+   "min": 1,
+   "price": null,
+   "options": [
+    "сир «Фромаж»",
+    "X-Cut паприка",
+    "X-Cut «Чакалака»",
+    "X-Cut сир і цибуля",
+    "X-Cut з сіллю"
+   ],
+   "ids": [
+    "crunchips-fromazh",
+    "crunchips-xcut-papryka",
+    "crunchips-xcut-chakalaka",
+    "crunchips-xcut-syr",
+    "crunchips-xcut-sil"
+   ],
+   "imgs": [
+    "img/packs/crunchips-fromazh.jpg",
+    "img/packs/crunchips-xcut-papryka.jpg",
+    "img/packs/crunchips-xcut-chakalaka.jpg",
+    "img/packs/crunchips-xcut-syr.jpg",
+    "img/packs/crunchips-xcut-sil.jpg"
    ]
   },
   {
    "id": "chips",
    "name": "Ще чипси",
-   "emoji": "🌶️",
    "unit": "пач",
    "step": 1,
    "min": 1,
    "price": null,
    "options": [
-    "HROOM",
     "«До бочкового» васабі",
-    "Crunchips",
-    "Crunchips X-Cut",
-    "Long Chips",
-    "Takis",
-    "Hot Busters",
-    "Monster Munch"
+    "Long Chips сир і цибуля",
+    "Long Chips сметана й цибуля",
+    "Monster Munch сир"
    ],
    "ids": [
-    "hroom",
     "chypsy-bochkove",
-    "crunchips",
-    "crunchips-xcut",
-    "long-chips",
-    "takis",
-    "hot-busters",
+    "long-chips-syr-tsybulia",
+    "long-chips-smetana-tsybulia",
     "monster-munch"
+   ],
+   "imgs": [
+    "img/packs/chypsy-bochkove.jpg",
+    "img/packs/long-chips-syr-tsybulia.jpg",
+    "img/packs/long-chips-smetana-tsybulia.jpg",
+    "img/packs/monster-munch.jpg"
+   ],
+   "ws": [
+    "100 г",
+    "75 г",
+    "75 г",
+    "75 г"
    ]
   },
   {
    "id": "hrinky-pack",
    "name": "Грінки й палички",
-   "emoji": "🥖",
    "unit": "пач",
    "step": 1,
    "min": 1,
    "price": null,
    "options": [
-    "грінки «До бочкового» телятина з аджикою",
-    "грінки «До бочкового» томат спайсі",
-    "грінки «До бочкового» хвилясті, часник",
+    "«До бочкового» телятина з аджикою",
+    "«До бочкового» томат спайсі",
+    "«До бочкового» хвилясті мікс, часник",
     "Flint Craft «Гострі джерки»",
-    "палички Croco",
+    "палички Croco солоні",
+    "палички Croco солоні",
     "крекер Croco «Піца»",
-    "брускети KRAMBALS"
+    "брускети KRAMBALS вершковий сир",
+    "брускети KRAMBALS гриби"
    ],
    "ids": [
     "hrinky-120-telyatyna",
     "hrinky-120-tomat",
     "hrinky-120-chasnyk",
     "hrinky-flint-craft",
-    "croco-palychky",
+    "croco-palychky-80",
+    "croco-palychky-40",
     "croco-kreker",
-    "krambals"
+    "krambals-syr",
+    "krambals-hryby"
+   ],
+   "imgs": [
+    "img/packs/hrinky-120-telyatyna.jpg",
+    "img/packs/hrinky-120-tomat.jpg",
+    "img/packs/hrinky-120-chasnyk.jpg",
+    "img/packs/hrinky-flint-craft.jpg",
+    "img/packs/croco-palychky-80.jpg",
+    "img/packs/croco-palychky-40.jpg",
+    "img/packs/croco-kreker.jpg",
+    "img/packs/krambals-syr.jpg",
+    "img/packs/krambals-hryby.jpg"
+   ],
+   "ws": [
+    "120 г",
+    "120 г",
+    null,
+    "80 г",
+    "80 г",
+    "40 г",
+    "100 г",
+    "70 г",
+    "70 г"
    ]
   },
   {
    "id": "popkorn",
    "name": "Попкорн Big Bob",
-   "emoji": "🍿",
    "unit": "пач",
    "step": 1,
    "min": 1,
@@ -485,38 +601,25 @@
     "popkorn-karamel",
     "popkorn-frukt",
     "popkorn-sol"
-   ]
-  },
-  {
-   "id": "mk",
-   "name": "Микулин, 50 г",
-   "emoji": "🥨",
-   "unit": "пач",
-   "step": 1,
-   "min": 1,
-   "price": null,
-   "options": [
-    "серця",
-    "вушка"
    ],
-   "ids": [
-    "sertsia",
-    "vushka"
+   "imgs": [
+    "img/packs/popkorn-karamel.jpg",
+    "img/packs/popkorn-frukt.jpg",
+    "img/packs/popkorn-sol.jpg"
    ]
   },
   {
    "id": "kabanosy",
    "name": "Кабаноси й салямі",
-   "emoji": "🌭",
    "unit": "пач",
    "step": 1,
    "min": 1,
    "price": null,
    "options": [
     "кабаноси з птиці",
-    "кабаноси птиця з сиром",
+    "кабаноси з птиці й сиром",
     "кабаноси зі свинини",
-    "кабаноси свинина з чилі",
+    "кабаноси з чилі",
     "міні салямі"
    ],
    "ids": [
@@ -525,6 +628,20 @@
     "kabanosy-svynyna",
     "kabanosy-chyli",
     "salyami"
+   ],
+   "imgs": [
+    "img/packs/kabanosy-ptytsia.jpg",
+    "img/packs/kabanosy-syr.jpg",
+    "img/packs/kabanosy-svynyna.jpg",
+    "img/packs/kabanosy-chyli.jpg",
+    "img/packs/salyami.jpg"
+   ],
+   "ws": [
+    "40 г",
+    "40 г",
+    "40 г",
+    "40 г",
+    "150 г"
    ]
   }
  ],
@@ -532,97 +649,154 @@
   {
    "id": "squid~kalmar-shanhai",
    "name": "Кальмар · шанхайський з кунжутом",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет, только прайс ПД 11.11"
   },
   {
    "id": "squid~kalmar-pavutynka",
    "name": "Кальмар · павутинка",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет"
   },
   {
    "id": "fish~smuhastyk-korol",
    "name": "Риба · королівський смугастик, солоний",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет"
   },
   {
    "id": "fish~tryhla",
    "name": "Риба · тригла",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "не привозили: 26.11 просили тригла — привезли корюшку"
   },
   {
    "id": "jerky~kurka-klasychna",
    "name": "М'ясні чипси й джерки · курячі чипси класичні",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет"
   },
   {
    "id": "jerky~kurka-papryka",
    "name": "М'ясні чипси й джерки · курячі чипси з паприкою",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет"
   },
   {
    "id": "jerky~dzherky-chasnyk",
    "name": "М'ясні чипси й джерки · джерки курячі з часником",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет"
   },
   {
    "id": "jerky~svynyna",
    "name": "М'ясні чипси й джерки · свинячі чипси",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет"
   },
   {
    "id": "jerky~svynyna-varvar",
    "name": "М'ясні чипси й джерки · свинячі чипси «Варвар»",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет"
   },
   {
    "id": "jerky~kachka",
    "name": "М'ясні чипси й джерки · качка «Янтарна»",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет"
   },
   {
    "id": "nuts~keshiu",
    "name": "Горіхи й арахіс · кеш'ю смажений",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет, только прайс ПД 11.11"
   },
   {
    "id": "nuts~myhdal",
    "name": "Горіхи й арахіс · мигдаль «Піканто»",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет, только прайс ПД 11.11"
   },
   {
    "id": "nuts~arakhis-vasabi",
    "name": "Горіхи й арахіс · арахіс зі смаком васабі",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет, только прайс ПД 11.11"
   },
   {
    "id": "nuts~arakhis-bekon",
    "name": "Горіхи й арахіс · арахіс зі смаком бекону",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет, только прайс ПД 11.11"
   },
   {
    "id": "nuts~arakhis-med",
    "name": "Горіхи й арахіс · арахіс мед-паприка",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет"
   },
   {
    "id": "nuts~kranch-miks",
    "name": "Горіхи й арахіс · кранч мікс",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет"
   },
   {
    "id": "nuts~kukurudza-syr",
    "name": "Горіхи й арахіс · кукурудза зі смаком сиру",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет, только прайс ПД 11.11"
   },
   {
    "id": "nuts~kukurudza-med",
    "name": "Горіхи й арахіс · кукурудза мед-гірчиця",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "в накладных нет, только прайс ПД 11.11"
+  },
+  {
+   "id": "chips~long-chips-krip",
+   "name": "Ще чипси · Long Chips кріп і сметана",
+   "why": "нет фото пачки — ждём фото с полки (20.12)"
+  },
+  {
+   "id": "chips~takis",
+   "name": "Ще чипси · Takis",
+   "why": "какой вкус на стойке — не знаю; нужно фото стойки Бойчак (20.12)"
+  },
+  {
+   "id": "chips~hot-busters",
+   "name": "Ще чипси · Hot Busters",
+   "why": "только список Тані 01.10, фото нет (20.12)"
   },
   {
    "id": "hrinky-pack~hrinky-flint",
    "name": "Грінки й палички · Flint 100 г",
-   "why": "немає в накладних — чекаємо, поки продавець підтвердить"
+   "why": "15.12 в пересчёте не было, 17.12 не привозили"
+  },
+  {
+   "id": "mk~sertsia",
+   "name": "Микулин · серця",
+   "why": "нет фото пачки — ждём фото с полки (20.12)"
+  },
+  {
+   "id": "mk~vushka",
+   "name": "Микулин · вушка гострі",
+   "why": "нет фото пачки — ждём фото с полки (20.12)"
   }
- ]
+ ],
+ "moved": {
+  "chips~hroom": {
+   "name": "Ще чипси · HROOM",
+   "unit": "пач",
+   "until": "2026-12-22"
+  },
+  "chips~crunchips": {
+   "name": "Ще чипси · Crunchips",
+   "unit": "пач",
+   "until": "2026-12-22"
+  },
+  "chips~crunchips-xcut": {
+   "name": "Ще чипси · Crunchips X-Cut",
+   "unit": "пач",
+   "until": "2026-12-22"
+  },
+  "chips~long-chips": {
+   "name": "Ще чипси · Long Chips",
+   "unit": "пач",
+   "until": "2026-12-22"
+  },
+  "hrinky-pack~croco-palychky": {
+   "name": "Грінки й палички · палички Croco",
+   "unit": "пач",
+   "until": "2026-12-22"
+  },
+  "hrinky-pack~krambals": {
+   "name": "Грінки й палички · брускети KRAMBALS",
+   "unit": "пач",
+   "until": "2026-12-22"
+  }
+ }
 }
