@@ -2156,8 +2156,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   dash.calc('cash_pays', {
     title: 'Платежи: когда платить',
     description: 'Все платежи до конца плана. Регулярный платёж, у которого прошёл срок, не пропадает — стоит первым, пока не отмечен оплаченным. Накладные поставщиков, которым платим наличными водителю (в реквизитах method cash или в сроке накладной написано «наличными»), ставлю на дни привоза: не в воскресенье и не на сегодня после 12:00. Обязательные — в свой день: зарплата, которую продавцы уже заработали (из «К выплате продавцам», в первый день), регулярные платежи (налоги, роялти, счета; роялти без суммы — ≈ процент роялти от выручки прошлого месяца: средняя в день × дни месяца), накладные, которые договорились отдать при привозе или для которых выбран день оплаты. Накладные со сроком до конца плана (просроченные — в первый день); отмеченные «Оплатил» и без срока не входят. Деньги утром = деньги сейчас + чистая выручка прошлых дней плана. «Когда платить»: накладные по очереди сроков (раньше срок — раньше очередь) ставлю в самый ранний день не раньше срока, когда после оплаты ни в один следующий день денег не станет меньше нуля; не помещается до конца плана — «после».',
-    inputs: ['calendar', 'unpaid', 'people_pay', 'paid_marks', 'cash_start', 'rev_fc', 'days', 'expenses', 'requisites', 'suppliers', 'invoices'],
-    fn: (calendar, unpaid, people_pay, paid_marks, cs, fc, days, expenses, requisites, suppliers, invoices) => {
+    inputs: ['calendar', 'unpaid', 'people_pay', 'paid_marks', 'cash_start', 'rev_fc', 'days', 'expenses', 'requisites', 'suppliers', 'invoices', 'needs'],
+    fn: (calendar, unpaid, people_pay, paid_marks, cs, fc, days, expenses, requisites, suppliers, invoices, needs) => {
       const s = cs && cs[0];
       if (!s || !fc.length) return [];
       const N = fc.length;
@@ -2168,7 +2168,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
       const cashIds = new Set((requisites || []).filter((q) => q.method === 'cash').map((q) => q.supplier_id));
       const strictIds = new Set((suppliers || []).filter((x) => x.strict).map((x) => x.id));  // v2: с долгом не отгружают — платим не позже срока
-      const noVan = (i) => new Date(add(s.d0, i) + 'T12:00:00Z').getUTCDay() === 0 || (add(s.d0, i) === today && now.getHours() >= 12);  // в эти дни водитель не приедет
+      // 21.12: разовые выходные поставщика (off в контакте needs.json — ПД 25–26.12) — его водитель в эти дни тоже не приедет:
+      // план денег ставил № 15619 Пивному Дому на сб 26.12. wd не берём: у Чіпстерс и Lay's это день приёма заказов, а не привоза
+      const offOf = Object.fromEntries((needs || []).filter((x) => x.kind === 'contact' && Array.isArray(x.off)).map((x) => [x.supplier_id, x.off.map(String)]));
+      const noVan = (i, sid) => new Date(add(s.d0, i) + 'T12:00:00Z').getUTCDay() === 0 || (add(s.d0, i) === today && now.getHours() >= 12)
+        || !!(sid && (offOf[sid] || []).includes(add(s.d0, i)));  // в эти дни водитель не приедет
       const pays = [];
       for (const p of people_pay || []) {
         if (!(p.to_pay > 0.5)) continue;
@@ -2213,11 +2217,11 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const wkEnd = (i) => { const w = new Date(add(s.d0, i) + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; };  // банк в выходные не проводит: срок в сб/вс — платим в пятницу
       pays.filter((p) => p.fixed).forEach((p) => { let k = p.fix_i == null ? p.i : p.fix_i;
         if (p.kind === 'regular' && !p.auto && !/наличн/i.test((p.how || '') + ' ' + (p.note || ''))) while (k > 0 && wkEnd(k)) k -= 1;
-        while (p.cash && k < N - 1 && noVan(k)) k += 1; sched[k] += p.amount; p.plan_i = k; });  // наличными водителю — не в воскресенье
+        while (p.cash && k < N - 1 && noVan(k, p.supplier_id)) k += 1; sched[k] += p.amount; p.plan_i = k; });  // наличными водителю — не в воскресенье и не в его выходной
       const fits = (i, amt) => { let cum = 0; for (let j = 0; j < N; j++) { cum += sched[j] + (j === i ? amt : 0); if (j >= i && avail[j] - cum < 0) return false; } return true; };
       pays.filter((p) => !p.fixed).sort((a, b) => a.due.localeCompare(b.due) || b.amount - a.amount).forEach((p) => {
         p.plan_i = null;
-        for (let i = p.i; i < N; i++) if (!(p.cash && noVan(i)) && fits(i, p.amount)) { p.plan_i = i; sched[i] += p.amount; break; }
+        for (let i = p.i; i < N; i++) if (!(p.cash && noVan(i, p.supplier_id)) && fits(i, p.amount)) { p.plan_i = i; sched[i] += p.amount; break; }
       });
       // Водителю платим из кассы: касса сейчас + доля наличных в выручке (за 28 дней) − прежние оплаты наличными; чего не хватит — снять с ФОП
       const l28 = days.filter((x) => x.revenue != null && x.card != null && x.date >= add(s.d0, -28) && x.date < s.d0);
