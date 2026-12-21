@@ -158,7 +158,7 @@ label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 
 <div class="wrap">
   <header class="hero" id="hero">
     <img class="logo" src="../logo.png" alt="Пиво Бум" width="122" height="30">
-    <div class="chips"><span class="chip y" id="chip-hours">щодня 11:00–22:00</span><span class="chip" id="chip-addr">вул. Слобідська, 26/7</span></div>
+    <div class="chips"><span class="chip y" id="chip-hours">щодня 11:00–22:00</span><span class="chip" id="chip-addr">вул. Слобідська, 26/7</span><span class="chip" id="chip-hol" hidden></span></div>
   </header>
 
   <section class="card noapp" id="noapp" hidden>Замовлення приймає наш бот у Telegram — відкрийте його з каналу @pivoboom_ks або за QR-кодом у магазині.</section>
@@ -385,18 +385,22 @@ label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 
   }
 
   function minutes(hm) { var p = hm.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+  function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function hm(m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  function hoursOn(key) {   // 22.12: у свята свої години — menu.json → shop.special, напр. {"2026-12-31": {"close": "20:00"}}
+    var s = (M.shop.special || {})[key] || {};
+    return { open: minutes(s.open || M.shop.open), close: minutes(s.close || M.shop.close) };
+  }
   function slots() {
-    var open = minutes(M.shop.open), close = minutes(M.shop.close), out = [];
-    var now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
-    var first = Math.max(open + 15, Math.ceil((nowM + 20) / 15) * 15);
-    var day = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
-    var hm = function (m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
-    var today = day(now), tomorrow = day(new Date(now.getTime() + 86400000));
-    if (first <= close - 15) {
+    var out = [], now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
+    var today = dayKey(now), tomorrow = dayKey(new Date(now.getTime() + 86400000));
+    var h = hoursOn(today), first = Math.max(h.open + 15, Math.ceil((nowM + 20) / 15) * 15);
+    if (first <= h.close - 15) {
       out.push({ v: today + 'T' + hm(first), t: 'Якнайшвидше — о ' + hm(first) });
-      for (var m = first + 15; m <= close - 15; m += 15) out.push({ v: today + 'T' + hm(m), t: 'Сьогодні о ' + hm(m) });
+      for (var m = first + 15; m <= h.close - 15; m += 15) out.push({ v: today + 'T' + hm(m), t: 'Сьогодні о ' + hm(m) });
     }
-    for (var k = open + 15; k <= close - 15; k += 15) out.push({ v: tomorrow + 'T' + hm(k), t: 'Завтра о ' + hm(k) });
+    var t = hoursOn(tomorrow);
+    for (var k = t.open + 15; k <= t.close - 15; k += 15) out.push({ v: tomorrow + 'T' + hm(k), t: 'Завтра о ' + hm(k) });
     return out;
   }
 
@@ -487,7 +491,13 @@ label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 
   document.getElementById('hero').style.setProperty('--hero', 'url("img/hero.jpg")');
   fetch('menu.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (m) {
     M = m;
-    $('chip-hours').textContent = 'щодня ' + m.shop.open + '–' + m.shop.close;
+    var tk = dayKey(new Date()), sp = m.shop.special || {}, th = hoursOn(tk), lim = dayKey(new Date(Date.now() + 14 * 86400000));
+    $('chip-hours').textContent = sp[tk] ? 'сьогодні ' + hm(th.open) + '–' + hm(th.close) : 'щодня ' + m.shop.open + '–' + m.shop.close;
+    var hol = Object.keys(sp).sort().filter(function (k) { return k > tk && k <= lim; }).map(function (k) {   // найближчі свята — окремим ярликом
+      var s = sp[k], p = k.split('-');
+      return Number(p[2]) + '.' + p[1] + ' — ' + (s.open && s.close ? s.open + '–' + s.close : s.close ? 'до ' + s.close : 'з ' + s.open);
+    });
+    if (hol.length) { $('chip-hol').textContent = '🎄 ' + hol.join(' · '); $('chip-hol').hidden = false; }
     $('chip-addr').textContent = m.shop.address;
     if (!inTg) $('noapp').hidden = false;
     if (store('pb_18') === '1') start();
