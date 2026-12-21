@@ -1647,18 +1647,27 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const DACC = ['в воскресенье', 'в понедельник', 'во вторник', 'в среду', 'в четверг', 'в пятницу', 'в субботу'];
       const DPL = ['воскресеньям', 'понедельникам', 'вторникам', 'средам', 'четвергам', 'пятницам', 'субботам'];
       const wdOf = (sid) => { const w = (contact[sid] || {}).wd; return Array.isArray(w) && w.length ? w.map(Number) : null; };
-      const offNow = (sid) => { const w = wdOf(sid); return !!w && !w.includes(dow); };
-      const nextOn = (sid) => { const w = wdOf(sid); for (let k = 1; k <= 7; k++) { const d = (dow + k) % 7; if (w.includes(d)) return k === 1 ? 'завтра' : DACC[d]; } return ''; };
+      // 21.12 (Віктор: «Четверг — скорочений день, п'ятниця і субота — вихідний»): разовые выходные поставщика — off (даты ISO)
+      // в контакте needs.json, пояснение — off_note: в такой день его заказ — строкой «ждёт» с ближайшим рабочим днём,
+      // а за 1–3 дня до выходных пояснение видно прямо в строке заказа — чтобы заказать вовремя
+      const offDates = (sid) => { const o = (contact[sid] || {}).off; return Array.isArray(o) ? o.map(String) : []; };
+      const isOn = (sid, k) => { const w = wdOf(sid); return (!w || w.includes((dow + k) % 7)) && !offDates(sid).includes(add(t, k)); };
+      const offNow = (sid) => !isOn(sid, 0);
+      const nextOn = (sid) => { for (let k = 1; k <= 14; k++) if (isOn(sid, k)) return k === 1 ? 'завтра' : k < 7 ? DACC[(dow + k) % 7] : dw(add(t, k)); return ''; };
+      const soonOff = (sid) => { const ofn = (contact[sid] || {}).off_note; return ofn && [1, 2, 3].some((k) => offDates(sid).includes(add(t, k))) ? ofn : ''; };
       const workTxt = (sid) => {
-        const w = wdOf(sid).map((d) => (d + 6) % 7).sort((a, b) => a - b).map((d) => (d + 1) % 7);  // пн … вс
-        if (w.length === 1) return 'заказы — по ' + DPL[w[0]];
+        const ofn = offDates(sid).some((d) => d >= t) ? (contact[sid] || {}).off_note || '' : '';
+        const w0 = wdOf(sid);
+        if (!w0) return ofn;
+        const w = w0.map((d) => (d + 6) % 7).sort((a, b) => a - b).map((d) => (d + 1) % 7);  // пн … вс
         const run = w.every((d, i) => !i || d === (w[i - 1] + 1) % 7);
-        return 'работают ' + (run ? DS[w[0]] + '–' + DS[w[w.length - 1]] : w.map((d) => DS[d]).join(', '));
+        const s = w.length === 1 ? 'заказы — по ' + DPL[w[0]] : 'работают ' + (run ? DS[w[0]] + '–' + DS[w[w.length - 1]] : w.map((d) => DS[d]).join(', '));
+        return ofn ? s + ' · ' + ofn : s;
       };
       const whom = (sid) => { const c0 = contact[sid] || {}; return c0.dat || c0.name || sid; };
       for (let k = orders.length - 1; k >= 0; k--) {
         const o = orders[k], sid = o.supplier_id, ask = (contact[sid] || {}).ask;
-        if (!ask && !offNow(sid)) continue;
+        if (!ask && !offNow(sid)) { const so = soonOff(sid); if (so) o.note = [so].concat(o.note || []); continue; }
         orders.splice(k, 1);
         const what = o.text.split(': ').slice(1).join(': ');
         waits.unshift({ id: 'later-' + sid, kind: 'wait', supplier_id: sid, level: '',
