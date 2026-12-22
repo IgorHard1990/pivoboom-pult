@@ -130,17 +130,6 @@
    "min": 1
   },
   {
-   "id": "ipa",
-   "name": "Copper Head IPA",
-   "note": "хмільне, з гірчинкою · 5,7%",
-   "style": "amber",
-   "tag": "Знову є",
-   "price": 155,
-   "unit": "л",
-   "step": 0.5,
-   "min": 1
-  },
-  {
    "id": "tomato",
    "name": "Томатне Red Mexican",
    "note": "пікантне · нотки лечо, легка гострота",
@@ -385,6 +374,20 @@
    "pos": 9,
    "off_since": "2026-12-21",
    "why": "закончилось 21.12"
+  },
+  {
+   "id": "ipa",
+   "name": "Copper Head IPA",
+   "note": "хмільне, з гірчинкою · 5,7%",
+   "style": "amber",
+   "tag": "Знову є",
+   "price": 155,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1,
+   "pos": 9,
+   "off_since": "2026-12-22",
+   "why": "закончилось 22.12"
   }
  ],
  "legacy": {
