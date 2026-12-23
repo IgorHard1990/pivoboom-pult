@@ -76,16 +76,6 @@
    "min": 1
   },
   {
-   "id": "khmelevus",
-   "name": "Хмелевус Weiss",
-   "note": "пшеничне",
-   "style": "wheat",
-   "price": 130,
-   "unit": "л",
-   "step": 0.5,
-   "min": 1
-  },
-  {
    "id": "mykulyn_blanche",
    "name": "Микулин Бланш",
    "note": "пшеничне нефільтроване",
@@ -388,6 +378,19 @@
    "pos": 9,
    "off_since": "2026-12-22",
    "why": "закончилось 22.12"
+  },
+  {
+   "id": "khmelevus",
+   "name": "Хмелевус Weiss",
+   "note": "пшеничне",
+   "style": "wheat",
+   "price": 130,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1,
+   "pos": 4,
+   "off_since": "2026-12-23",
+   "why": "закончилось 23.12"
   }
  ],
  "packs": [
