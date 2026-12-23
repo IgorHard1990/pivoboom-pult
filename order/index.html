@@ -6,208 +6,574 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0E0A06">
 <title>Замовити заздалегідь — Пиво Бум</title>
+<script>
+/* Меню просим первым делом — раньше шрифтов и скрипта Telegram, до первого кадра оно уже в пути. Повтор со страницы — этой же функцией */
+function fetchMenu() {
+  var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 10000);
+  var p = fetch('menu.json?t=' + Date.now(), { cache: 'no-store', signal: ac ? ac.signal : undefined }).then(function (r) {
+    if (!r.ok) throw new Error('menu.json: HTTP ' + r.status);
+    return r.json();
+  });
+  p.then(function () { clearTimeout(t); }, function () { clearTimeout(t); });   // ошибку покажет load() — здесь только гасим таймер и «Uncaught (in promise)»
+  return p;
+}
+window.__menuP = fetchMenu();
+</script>
 <link rel="icon" href="../logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- шрифт заголовків сторінку не тримає: якщо Google мовчить, вона відкриється з запасним вузьким -->
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap" rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+/* ПивоБум · «Тепла пивниця вночі»: тёмный эспрессо, кремовый текст, жёлтый — только действие, выбранное и акция.
+   Oswald — голос бренда (шапка, заголовки, витринные цены), остальное — системный шрифт, как в Telegram. */
 :root {
-  --night: #0E0A06; --night2: #1A120A; --panel: #1b1510; --panel2: #231b14; --line: rgba(255, 246, 220, .10);
-  --cream: #FFF6DC; --muted: rgba(255, 246, 220, .62); --yellow: #F5C214; --amber: #F2AE0E; --red: #E2463C; --ok: #5cc98a; --ink: #141414;
-  --head: "Oswald", "Arial Narrow", Impact, sans-serif;
-  --text: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  /* поверхности */
+  --night: #0E0A06;   --night2: #1A120A;                          /* фон страницы и шапки, полоса Telegram */
+  --panel: #221A13;   --panel2: #2E241B;  --panel3: #3A2E22;      /* карточки · поля/чек/чипсы · нажатое */
+  --line: rgba(255, 246, 220, .12);  --line2: rgba(255, 246, 220, .20);
+  /* текст */
+  --cream: #FFF6DC;  --muted: rgba(255, 246, 220, .66);           /* .66 на --panel = 7,5:1, на --night = 8:1 */
+  --ph: rgba(255, 246, 220, .5);                                  /* плейсхолдер на --panel2 = 4,6:1 */
+  /* акценты: жёлтый — только действие, выбранное, акция */
+  --yellow: #F5C214;  --yellow-soft: rgba(245, 194, 20, .12);  --yellow-line: rgba(245, 194, 20, .55);
+  --amber: #F2AE0E;   /* «скоро зачиняємось», «залишилось мало», «зачинено» (8,8:1) */
+  --red: #CC3329;     /* фон «Хіт зими», белый текст 5,2:1 */
+  --red-text: #FF8A80;/* текст ошибок на тёмном, 7,5:1 */
+  --ok: #5CC98A;      /* «відчинено», «Акція: −67,50 ₴» (8,3:1) */
+  --ink: #141414;     /* текст на жёлтом, 11:1 */
+  /* шрифты */
+  --head: "Oswald", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif-condensed, Impact, sans-serif;
+  --text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* ритм */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px;
+  --page: max(16px, env(safe-area-inset-left, 0px));
+  --r-card: 20px; --r-ctl: 12px; --r-pill: 999px;
+  --sh-card: inset 0 1px 0 rgba(255, 246, 220, .05), inset 0 0 0 1px var(--line);
+  --sh-float: 0 4px 12px rgba(0, 0, 0, .35);
+  --tap: 44px;
+  /* моушн — из motion.md §2–3 */
+  --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-io: cubic-bezier(.65, 0, .35, 1); --ease-exit: cubic-bezier(.4, 0, 1, 1);
+  --t-press: 70ms; --t-out: 120ms; --t-s: 180ms; --t-m: 240ms; --t-l: 320ms; --t-spring: 380ms;
+  --ease-spring: cubic-bezier(.25, 1.4, .45, 1);   /* «пінка»: перелёт ≈ 5 %, ниже — настоящая пружина, где её умеют */
   color-scheme: dark;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --ease-spring: linear(0, 0.048, 0.163, 0.312, 0.47, 0.62, 0.751, 0.858, 0.94, 0.999, 1.037, 1.058, 1.067, 1.067, 1.061, 1.052, 1.041, 1.03, 1.021, 1.013, 1.006, 1.002, 0.998, 0.997, 0.996, 0.995, 0.996, 0.996, 0.997, 0.998, 0.998, 0.999, 1); }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--night); color: var(--cream); font: 14.5px/1.42 var(--text);
-  padding: 0 0 calc(110px + env(safe-area-inset-bottom, 0px)); }
-.wrap { max-width: 560px; margin: 0 auto; padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; }
+body { margin: 0; background: var(--night); color: var(--cream); font: 400 15px/21px var(--text);
+  padding: 0 0 calc(64px + env(safe-area-inset-bottom, 0px)); }
+.has-bar { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }   /* поза Telegram внизу своя кнопка поверх сторінки; у Telegram вона під сторінкою */
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 var(--page); display: grid; gap: 12px; }
 img { max-width: 100%; display: block; }
-/* шапка */
-.hero { position: relative; margin: 0 calc(-1 * max(12px, env(safe-area-inset-left, 0px))); min-height: 150px; display: flex; flex-direction: column; justify-content: flex-end;
-  padding: calc(18px + env(safe-area-inset-top, 0px)) 18px 20px; overflow: hidden; isolation: isolate;
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }   /* кремовый: жёлтый — только для действия */
+/* шапка — до 180 px: первые сорта должны быть видны без прокрутки. «Наллємо до вашого приходу…» — на воротах 18+ */
+.hero { position: relative; margin: 0 calc(-1 * var(--page)); display: flex; flex-direction: column;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) var(--page) 14px; overflow: hidden; isolation: isolate;
   background: radial-gradient(90% 120% at 90% -10%, rgba(242, 174, 14, .35), transparent 60%), linear-gradient(160deg, var(--night2), var(--night)); }
-.hero::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--hero) center / cover no-repeat; }
-.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(14, 10, 6, .15) 0%, rgba(14, 10, 6, .35) 45%, rgba(14, 10, 6, .96) 100%); }
-.hero .logo { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: 18px; height: 30px; width: auto; }
-.hero h1 { margin: 0; font: 700 40px/0.98 var(--head); letter-spacing: .005em; text-transform: uppercase; }
-.hero h1 span { color: var(--yellow); }
-.hero p.sub { margin: 8px 0 12px; font-size: 15px; color: rgba(255, 246, 220, .86); max-width: 30em; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(255, 246, 220, .10); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-size: 12.5px; font-weight: 600; }
-.chip.y { background: var(--yellow); color: var(--ink); }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--hero) 58% 58% / cover no-repeat; opacity: 0; }
+.hero.hero-in::before { opacity: 1; }
+/* бокал виден справа: слева текст на почти чёрном, к правому краю — фото */
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(14, 10, 6, .95) 0, rgba(14, 10, 6, .74) 44%, rgba(14, 10, 6, .08) 80%), linear-gradient(180deg, transparent 62%, #0E0A06); }
+.hero .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.hero .logo { flex: none; height: 30px; width: auto; }
+.hero h1 { margin: 0; font: 700 28px/28px var(--head); letter-spacing: .005em; text-transform: uppercase; }
+.hero h1 span { display: block; color: var(--yellow); }
+/* часы: точка — статус: .open зелёная, .soon янтарная (последний час), .closed красная */
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 999px; white-space: nowrap;
+  background: rgba(14, 10, 6, .55); box-shadow: inset 0 0 0 1px rgba(255, 246, 220, .16); font: 600 13px/16px var(--text); }
+.chip::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 246, 220, .55); }
+.chip.open::before { background: var(--ok); }
+.chip.soon::before { background: var(--amber); }
+.chip.closed::before { background: var(--red-text); }
+/* адреса цілком — посилання на карту (зона 44); слово «як дійти» видно там, де вміщається, інакше його читає лише диктор */
+.hero .addr { margin: 10px 0 0; font: 600 13px/18px var(--text); }
+.hero .addr a { position: relative; z-index: 1; display: inline-flex; flex-wrap: wrap; gap: 0 8px; max-width: 100%; margin: -14px 0; padding: 14px 0; border-radius: 16px; vertical-align: top; color: inherit; text-decoration: none; touch-action: manipulation; }
+.hero .addr a:focus-visible { outline: none; } .hero .addr a:focus-visible .t { outline: 3px solid var(--cream); outline-offset: 5px; border-radius: 4px; }
+.hero .addr .i, .hero .hol .i { width: 18px; height: 18px; margin-left: -1px; opacity: .7; }
+.hero .addr .t { flex: 0 1 auto; max-width: calc(100% - 25px); text-decoration: underline; text-decoration-color: rgba(255, 246, 220, .4); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.hero .addr .go { font-weight: 400; }   /* цвет — как у адреса: на 430 слово ложится на пиво, приглушённое не читается */
+@media (max-width: 411px) { .hero .addr .go { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+.hero .addr a:active .t { text-decoration-color: currentColor; }
+.hero .hol { display: flex; gap: 8px; margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--muted); }   /* праздники: значок календаря вместо слов «На свята:» — их слышит диктор */
+.hero .hol, .feat .promo, .lim, .empty, .taps .none, .foot { text-wrap: balance; }   /* строки ровнее, без одного слова в последней; не умеет — просто обычный перенос */
+@media (max-width: 340px) { .hero .top { gap: 8px; } .chip { padding: 0 8px; }   /* iPhone с увеличенным экраном = 320 px */
+  .hero::after { background: linear-gradient(90deg, rgba(14, 10, 6, .95) 0, rgba(14, 10, 6, .74) 44%, rgba(14, 10, 6, .08) 80%), linear-gradient(180deg, transparent 40%, rgba(14, 10, 6, .5) 60%, #0E0A06); } }   /* адрес здесь в две строки и попадает на пену — фото темнеет раньше */
+/* липкие разделы — сразу под шапкой; сплошной фон без блюра (дешевле для слабых телефонов) */
+.cats { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; height: 52px; margin: -12px calc(-1 * var(--page)) 0; padding: 0 var(--page);
+  background: var(--night); box-shadow: var(--sh-float); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.cats::-webkit-scrollbar { display: none; }
+.cats a { position: relative; isolation: isolate; flex: none; display: flex; align-items: center; height: 44px; padding: 0 12px; color: var(--cream);
+  font: 600 13px/1 var(--text); text-decoration: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.cats a::after { content: ""; position: absolute; inset: 6px 0; z-index: -2; border-radius: 999px; background: var(--panel2); pointer-events: none; }   /* видимая пилюля 32, зона нажатия 44 */
+.cats a::before { content: ""; position: absolute; inset: 6px 0; z-index: -1; border-radius: 999px; background: var(--cream); opacity: 0; pointer-events: none; }   /* активный — слой (initCats) */
+.cats a.on { color: var(--ink); }
+.cats a.on::before { opacity: 1; }
+.cats a:active::after, .brands button:active::after { background: var(--panel3); }   /* нажатое */
+.cats a.hint:not(.on)::before { background: var(--yellow-soft); box-shadow: inset 0 0 0 1.5px var(--yellow); animation: pb-hint 2.4s linear; }   /* після першого пива: «До пива» — сюди (один раз) */
+.cats a:focus-visible { outline-offset: -3px; border-radius: 999px; }
+#feat, .sec-h { scroll-margin-top: 64px; }   /* заголовок встаёт под липкие разделы, а не под них */
 /* общие */
-.sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 6px 2px -4px; }
-.sec-h h2 { margin: 0; font: 600 22px/1.1 var(--head); text-transform: uppercase; letter-spacing: .02em; }
-.sec-h small { color: var(--muted); font-size: 12.5px; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
-.again { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 1px dashed rgba(245, 194, 20, .5); border-radius: 14px; background: rgba(245, 194, 20, .07); color: var(--cream); font: inherit; text-align: left; cursor: pointer; }
-.again b { color: var(--yellow); font-weight: 700; }
-.again span { color: var(--muted); font-size: 13px; }
-/* хит: глинтвейн */
-.feat { display: grid; grid-template-columns: 112px minmax(0, 1fr); }
-.feat .pic { position: relative; min-height: 112px; background: radial-gradient(70% 90% at 50% 40%, rgba(242, 174, 14, .35), transparent 70%), linear-gradient(160deg, #2a160b, #0E0A06); }
-.feat .pic img { width: 100%; height: 100%; object-fit: cover; }
-.feat .kicker { position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 6px; background: var(--red); color: #fff; font: 600 10.5px/1.2 var(--head); letter-spacing: .08em; text-transform: uppercase; }
-.feat .body { padding: 10px 12px; display: grid; gap: 4px; align-content: center; }
-.feat h3 { margin: 0; font: 700 21px/1 var(--head); text-transform: uppercase; }
-#feat-text { display: none; }
-.feat p { margin: 0; color: rgba(255, 246, 220, .82); }
-.feat .promo { color: var(--yellow); font-weight: 700; font-size: 12.5px; line-height: 1.3; }
-.buy { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 2px; }
-.price { font: 700 24px/1 var(--head); }
-.price small { display: block; margin-top: 3px; font: 600 12.5px var(--text); color: var(--muted); }
-/* пиво */
-.taps { list-style: none; margin: 0; padding: 4px 0; }
-.taps li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 11px 14px; }
+.sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 12px 0 -4px; }
+.sec-h h2 { margin: 0; font: 600 24px/26px var(--head); text-transform: uppercase; letter-spacing: .02em; }
+.sec-h small { color: var(--muted); font-size: 13px; text-align: right; white-space: nowrap; }
+.is-loading-h { gap: 8px; } .is-loading-h small { font-size: 12px; }   /* «Завантажуємо меню…» на 360 — в одну строку с заголовком */
+@media (max-width: 409px) { .sec-h .wide { display: none; } }          /* «12 сортів зараз на кранах» рядом с заголовком влезает от 410 */
+.nw { white-space: nowrap; }
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* читає лише диктор */
+/* значки — один набор: 20 px, линия 2, цвет текста (спрайт в начале body) */
+.i { display: block; flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card { background: var(--panel); border-radius: var(--r-card); box-shadow: var(--sh-card); overflow: hidden; }
+/* «Повторити»: вся карточка — одна кнопка, «Додати» внутри — только вид. Заголовок и состав — во всю ширину (рядом с суммой на 390 они не влезают), сумма и «Додати» — своей строкой */
+.again { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "ico ttl ttl" "ico lst lst" "ico sum add"; column-gap: 12px; row-gap: 4px; align-items: start;
+  width: 100%; padding: 12px; border: 0; border-radius: var(--r-card); background: var(--panel); box-shadow: var(--sh-card); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.again .ico { grid-area: ico; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--panel2); color: var(--yellow); }
+
+.again .ttl { grid-area: ttl; font: 700 15px/20px var(--text); }
+.again .lst { grid-area: lst; display: grid; grid-template-columns: minmax(0, 1fr); font-size: 13px; line-height: 18px; color: var(--muted); }   /* позиція — з нового рядка; довга назва переноситься, щоб було видно смак */
+.again .lst > span { padding-left: 12px; text-indent: -12px; }   /* другий рядок назви — з відступом: видно, де починається наступна позиція */
+.again .lst .q { white-space: nowrap; }   /* «— 2 пачки» не рветься й не лишається без останнього слова назви */
+.again .again-sum { grid-area: sum; align-self: center; font: 700 16px/1.25 var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.again .add { grid-area: add; margin-top: 4px; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 999px; background: var(--yellow); color: var(--ink); font: 700 13px/1 var(--text); }
+.again .miss { grid-column: 1 / -1; margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--amber); }
+/* праздничные часы — сегодня или завтра */
+.notice { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px 12px; padding: 10px 16px; border-radius: var(--r-ctl); background: var(--panel); box-shadow: inset 3px 0 0 var(--amber), inset 0 0 0 1px var(--line); font: 600 13px/18px var(--text); text-wrap: pretty; }
+.notice .i { margin: -1px 0; color: var(--amber); }
+.notice p { grid-column: 2; margin: 0; }
+/* хит: глинтвейн — 132 px: фото во всю высоту, справа название с ярлыком, акция, цена и степпер («+» в одной колонке с пивом) */
+.feat { position: relative; isolation: isolate; display: grid; grid-template-columns: 104px minmax(0, 1fr); grid-template-areas: "pic body" "pic buy"; gap: 4px 12px; padding: 8px; }
+.feat .pic { grid-area: pic; position: relative; min-height: 116px; border-radius: var(--r-ctl); overflow: hidden; transform-origin: 50% 100%;
+  background: radial-gradient(70% 90% at 50% 40%, rgba(242, 174, 14, .35), transparent 70%), linear-gradient(160deg, #2a160b, #0E0A06); }   /* крупнее 120 не делать: видно, что коллаж */
+.feat .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.feat .body { grid-area: body; display: flex; flex-wrap: wrap; align-items: center; align-content: start; gap: 4px 8px; min-width: 0; padding: 4px 4px 0 0; }
+.feat .kicker { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--red); color: #fff; font: 700 12px/1 var(--text); }
+.feat h2 { margin: 0; font: 600 22px/24px var(--head); text-transform: uppercase; }
+.feat .promo { flex: 1 0 100%; margin: 0; font: 600 13px/18px var(--text); color: var(--yellow); }
+.feat .buy { grid-area: buy; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 4px; }
+.price { font: 600 24px/1 var(--head); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price small { display: block; margin-top: 2px; font: 400 13px/18px var(--text); color: var(--muted); }
+@media (min-width: 341px) and (max-width: 419px) { .feat.on .price .ww { display: none; } }   /* степпер раскрылся — рядом есть место только для «0,35 л» */
+/* пиво: название во всю ширину (на 360 меньше переносов), цена — рядом с «+», выбранное — слоем (зажигается прозрачностью) */
+.taps { list-style: none; margin: 0; padding: 0; }
+.taps li { position: relative; isolation: isolate; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto;
+  grid-template-areas: "g nm nm" "g nt nt" "g pr st"; column-gap: 12px; row-gap: 4px; align-items: center; min-height: 76px; padding: 10px 12px 10px 16px; }
 .taps li + li { border-top: 1px solid var(--line); }
-.taps li.on { background: linear-gradient(90deg, rgba(245, 194, 20, .08), transparent 70%); }
-.glass { grid-row: 1 / span 2; width: 34px; height: 44px; }
-.taps .nm { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
-.taps .nt { grid-column: 2; font-size: 12.5px; color: var(--muted); }
-.taps .nt b { color: var(--cream); font-weight: 700; }
-.tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; background: rgba(245, 194, 20, .16); color: var(--yellow); font-size: 11px; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
-.tag.hot { background: rgba(226, 70, 60, .18); color: #ff8a80; }
-.tag.new { background: rgba(92, 201, 138, .16); color: var(--ok); }
-.save { grid-column: 2 / span 2; font-size: 12px; color: var(--ok); font-weight: 600; }
+.taps li::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, rgba(245, 194, 20, .12), transparent 80%); box-shadow: inset 3px 0 0 var(--yellow); }
+.taps li.on::before { opacity: 1; }
+/* вибрана картка — однаково для глінтвейну, снеків і пачок */
+.feat::before, .snack::before, .tile::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, rgba(245, 194, 20, .14), transparent 70%); box-shadow: inset 0 0 0 1.5px rgba(245, 194, 20, .75); }
+.feat.on::before, .snack.on::before, .tile.on::before { opacity: 1; }
+.glass { grid-area: g; align-self: start; width: 34px; height: 44px; transform-origin: 50% 100%; }
+.taps .nm { grid-area: nm; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font: 600 16px/1.25 var(--text); overflow-wrap: anywhere; }
+.taps .nt { grid-area: nt; font-size: 13px; line-height: 18px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.taps .pr { grid-area: pr; display: flex; align-items: baseline; gap: 2px; white-space: nowrap; }
+.taps .pr b { font: 700 16px/1.25 var(--text); }   /* цифры пропорциональные: цена не меняется, а «1» стоит ровно под названием */
+.taps .pr small { font-size: 13px; color: var(--muted); }
+.save { grid-column: 2 / -1; font: 600 13px/18px var(--text); color: var(--ok); }   /* своя строка снизу — только когда есть */
+/* набрали максимум — рядом с позицией, а не только вибро */
+.lim { grid-column: 1 / -1; margin: 0; font: 400 13px/18px var(--text); color: var(--amber); }
+.taps .lim { grid-column: 2 / -1; }
+.feat .lim { grid-column: 2; padding: 4px 4px 4px 0; }
+@media (max-width: 340px) { .feat { grid-template-areas: "pic body" "buy buy"; } .feat .buy { padding: 0 4px 0 8px; } .feat .lim { grid-column: 1 / -1; padding: 4px 8px; } }   /* на 320 раскрытый степпер рядом с фото не помещается — цена и «+» своей строкой */
+.snack .lim { padding-left: 4px; }
+.tile .lim { margin-top: 8px; font-size: 12px; }
+/* бейджи: жёлтый — только акция; «Хіт» — тёплый красный; «Знову є» / «Новинка» — обводка; «залишилось мало» — янтарь */
+.tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font: 700 12px/1 var(--text); white-space: nowrap; }
+.tag.promo { background: var(--yellow); color: var(--ink); }
+.tag.hot { background: var(--red); color: #fff; }
+.tag.status { box-shadow: inset 0 0 0 1px rgba(255, 246, 220, .3); color: var(--cream); font-weight: 600; }
+.tag.low { box-shadow: inset 0 0 0 1px rgba(242, 174, 14, .6); color: var(--amber); font-weight: 600; }
 /* степпер */
-.step { grid-column: 3; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 246, 220, .07); }
-.step button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: var(--cream); font: 600 22px/1 var(--text); cursor: pointer; }
+/* В нуле виден только «+» — тихое жёлтое кольцо 44×44; с количеством — пилюля-подложка, «−» кремовый, «+» сплошной жёлтый.
+   «−» и число прячутся visibility, а не display: ширина постоянная, строка не прыгает (motion §10 п.4). Кроме снеков: там в нуле место — списку видов. */
+.step { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex: none; }
+.step.fold::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 999px; pointer-events: none;
+  background: var(--yellow-soft); box-shadow: inset 0 0 0 1px rgba(245, 194, 20, .5); transform-origin: 100% 50%; }
+.step.fold.is-zero::before { opacity: 0; transform: scaleX(.34); }
+.step.fold.is-zero > button:first-child, .step.fold.is-zero > output { visibility: hidden; opacity: 0; }
+.step button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--cream); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.step .i { stroke-width: 2.4; }
 .step button.plus { background: var(--yellow); color: var(--ink); }
-.step button:disabled { opacity: .3; cursor: default; }
-.step output { min-width: 3.2em; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 14px; }
-.step output.zero { color: var(--muted); font-weight: 500; }
-.step.solo { grid-column: auto; grid-row: auto; }
-/* снеки */
-.snacks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.snack { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; }
-.snack .ph { width: 46px; height: 46px; margin: 6px 0 6px 8px; border-radius: 12px; overflow: hidden; background: linear-gradient(160deg, #2a1c10, #120d08); }
+.step.is-zero button.plus { background: var(--yellow-soft); color: var(--yellow); box-shadow: inset 0 0 0 1.5px rgba(245, 194, 20, .7); }
+.step button.plus.at-max { opacity: .45; }
+.step button:disabled { cursor: default; }
+.step output { flex: 1; min-width: 0; margin: 0 4px 0 -4px; text-align: center; font: 700 15px/1 var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; -webkit-user-select: none; user-select: none; }
+.taps .step, .feat .step { width: 136px; }   /* 44 + 4 + 40 + 4 + 44 */
+.snack .step { width: 148px; }               /* под «1000 г» */
+.snack .step.is-zero, .feat .step.is-zero { width: 44px; }   /* «+» прижат вправо — остаётся под пальцем; место слева — списку видов или подписи цены */
+.tile .step { width: 100%; }
+.taps .step { grid-area: st; justify-self: end; margin: -3px -2px -5px 0; }   /* 44 px нажатия, а ряду додає лише 36: рядок коротший */
+.taps .step button.plus { border: 2px solid transparent; background-clip: padding-box; } .taps .step.fold::before { inset: 2px; }   /* видимі 40: до опису 4 px, до лінії 7, до краю 12 */
+.taps li:last-child { padding-bottom: 14px; }   /* останній ряд — над заокругленням картки */
+/* снеки: сначала вид, потом «+» — в одной строке (ux Э3.1 — раньше «+» стоял над списком и добавлялся не тот вид); выбранные виды — пилюлями */
+.snacks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.snack { position: relative; isolation: isolate; display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: "ph hd" "ct ct"; gap: 8px 12px; align-items: center;
+  padding: 12px; border-radius: var(--r-card); background: var(--panel); box-shadow: var(--sh-card); }
+.snack.noimg { grid-template-areas: "hd hd" "ct ct"; }
+.snack.one { grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-areas: "ph hd ct"; }   /* один вид (грінки на вагу) — в одну строку */
+.snack.one.noimg { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "hd ct"; }
+.snack.one > .step { align-self: start; }   /* с количеством на 360 «₴/кг» уходит на третью строку — «+» остаётся под пальцем */
+.snack .ph { grid-area: ph; width: 56px; height: 56px; border-radius: var(--r-ctl); overflow: hidden; background: var(--panel2); transform-origin: 50% 100%; }
 .snack .ph img { width: 100%; height: 100%; object-fit: cover; }
-.snack .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 12px; }
-.snack .row b { font-size: 14px; }
-.snack .info { display: grid; gap: 5px; min-width: 0; flex: 1; }
-.snack select.kind { min-height: 34px; padding: 4px 10px; border-radius: 10px; font: 600 13.5px var(--text); }
-.snack .chosen { font-size: 12px; line-height: 1.3; color: var(--yellow); }
-.snack .row.opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; }
-.snack .row.opt select.kind, .snack .row.opt .chosen { grid-column: 1 / -1; }
-.snack.noimg { grid-template-columns: minmax(0, 1fr); }
-.snack .hint { font-size: 12px; line-height: 1.3; color: var(--muted); }
-.snack .row.opt .hint { grid-column: 1 / -1; margin-top: -2px; }
-/* пачки — плитки с фото упаковки, по марке лента вбок */
-.packs { display: grid; gap: 14px; }
-.pk { display: grid; gap: 8px; min-width: 0; }
-.pk-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px; }
-.pk-h b { font: 600 16px/1.15 var(--head); letter-spacing: .02em; }
-.pk-h small { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
-.strip { display: grid; grid-auto-flow: column; grid-auto-columns: 112px; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
-  margin: 0 calc(-1 * max(12px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(12px, env(safe-area-inset-left, 0px)));
-  padding: 2px max(12px, env(safe-area-inset-right, 0px)) 6px max(12px, env(safe-area-inset-left, 0px));
-  scroll-padding-left: max(12px, env(safe-area-inset-left, 0px)); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.strip::-webkit-scrollbar { display: none; }
-.tile { scroll-snap-align: start; display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 6px 6px 7px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
-.tile.on { border-color: rgba(245, 194, 20, .75); background: linear-gradient(180deg, rgba(245, 194, 20, .12), var(--panel) 62%); }
-.tile .pic { aspect-ratio: 1 / 1; border-radius: 11px; background: #fff; overflow: hidden; display: grid; place-items: center; }
-.tile .pic img { width: 100%; height: 100%; object-fit: contain; }
-.tile .pic.none { background: var(--panel2); color: var(--muted); font: 600 13px/1.2 var(--head); text-align: center; padding: 6px; }
-.tile .nm { font-size: 12.5px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.tile .w { margin-top: -3px; font-size: 11.5px; color: var(--muted); }
-.tile .step { grid-column: auto; grid-row: auto; margin-top: auto; display: flex; justify-content: space-between; padding: 2px; }
-.tile .step button { width: 30px; height: 30px; font-size: 19px; }
-.tile .step output { min-width: 1.4em; font-size: 14px; }
-.snack .step button { width: 32px; height: 32px; font-size: 20px; }
-.snack .step output { min-width: 2.8em; font-size: 12.5px; }
-.note { margin: -4px 2px 0; font-size: 12.5px; color: var(--muted); }
+.snack .hd { grid-area: hd; display: grid; min-width: 0; overflow: hidden; }   /* 20 + 20 + 16 = высота фото: сменили вид — карточка не прыгает */
+.snack.noimg .hd { padding-left: 4px; }
+.snack .hd > b { font: 600 16px/20px var(--text); overflow-wrap: anywhere; }
+/* цена — как у пива: крупно за шаг, тише за кг. Точка стоит в зазоре: кг ушли на свою строку — она уезжает за край и не висит */
+.snack .px { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; font-size: 13px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.snack .px b { font: 700 16px/20px var(--text); color: var(--cream); }
+.snack .px .kg { position: relative; }
+.snack .px .kg::before { content: "·"; position: absolute; left: -8px; }
+.snack .px .wd { font-weight: 600; line-height: 20px; color: var(--cream); }   /* «ціна за вагою» — не цифра, поэтому тише */
+.snack .hint { font-size: 13px; line-height: 16px; color: var(--muted); }
+.snack .ctl { grid-area: ct; display: flex; align-items: center; gap: 8px; }
+.snack .kd { position: relative; flex: 1 1 0; min-width: 0; }
+.snack select.kind { display: block; min-height: 44px; padding: 10px 36px 10px 14px; text-overflow: ellipsis; }   /* с количеством список уже — полное название в пилюле */
+@supports (font: -apple-system-body) {   /* Safari «…» в списке выбора не ставит и рубит букву — пусть край названия тает */
+  .snack .kd::after { content: ""; position: absolute; top: 4px; bottom: 4px; right: 36px; width: 20px; pointer-events: none; background: linear-gradient(90deg, rgba(46, 36, 27, 0), var(--panel2)); }
+}
+/* пилюля выбранного вида: видимая 36, зона нажатия 44; тап — вернуться к этому виду, ✕ — убрать. Кремовое кольцо — вид, которым сейчас управляет степпер */
+.snack .chosen { grid-column: 1 / -1; display: flex; flex-wrap: wrap; column-gap: 8px; min-width: 0; margin: -4px 0; }   /* своя строка снизу — только когда есть */
+.pick { position: relative; isolation: isolate; display: inline-flex; align-items: center; max-width: 100%; font: 600 13px/16px var(--text); }
+.pick::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; border-radius: 18px; pointer-events: none; background: var(--yellow-soft); box-shadow: inset 0 0 0 1px var(--yellow-line); }
+.pick button { min-height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; font: inherit; color: var(--cream); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.pick .pick-b { min-width: 0; padding: 10px 0 10px 12px; text-align: left; }   /* название целиком: не влезло — вторая строка, количество не рвётся */
+.pick .q { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pick .pick-x { flex: none; align-self: stretch; display: grid; place-items: center; width: 44px; margin-left: -8px; }   /* сам хрестик — 8 px посередині 44: до тексту ще 10 */
+.pick .pick-x .i { width: 16px; height: 16px; stroke-width: 2.4; }
+.pick .pick-x .i { opacity: .8; }
+/* пачки — одна полка: сверху марки, под ними лента со всеми плитками (все «+» видны — на этом стоит проверка контракта).
+   Лента — flex, а не grid: у плитки постоянная ширина, и отступ между марками не сжимает её */
+.packs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.brands, .strip { position: relative; display: flex; gap: 8px; margin: 0 calc(-1 * var(--page)); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.brands::-webkit-scrollbar, .strip::-webkit-scrollbar { display: none; }
+.brands { padding: 0 var(--page); }
+.brands button { position: relative; isolation: isolate; flex: none; height: 44px; padding: 0 14px; border: 0; background: none; color: var(--cream); font: 600 13px/1 var(--text); white-space: nowrap;
+  cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.brands button::after { content: ""; position: absolute; inset: 4px 0; z-index: -2; border-radius: 999px; background: var(--panel2); pointer-events: none; }   /* видимая пилюля 36, зона нажатия 44 */
+.brands button::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; border-radius: 999px; background: var(--cream); opacity: 0; pointer-events: none; }
+.brands button[aria-current="true"] { color: var(--ink); }
+.brands button[aria-current="true"]::before { opacity: 1; }
+.brands button:focus-visible { outline-offset: -3px; border-radius: 999px; }
+.strip { padding: 4px var(--page) 8px; scroll-snap-type: x proximity; scroll-padding-left: var(--page); }
+.tile { position: relative; isolation: isolate; scroll-snap-align: start; flex: 0 0 clamp(132px, 36vw, 152px); display: flex; flex-direction: column; min-width: 0; padding: 8px;
+  border-radius: var(--r-card); background: var(--panel); box-shadow: var(--sh-card); }
+.tile.first:not(:first-child) { margin-left: 8px; }   /* нова марка — ширший проміжок */
+.tile .pic { isolation: isolate; aspect-ratio: 1 / 1; padding: 6px; border-radius: var(--r-ctl); background: #F3EDE2; overflow: hidden; display: grid; place-items: center; transform-origin: 50% 100%; }
+.tile .pic img { width: 100%; height: 100%; border-radius: 6px; object-fit: contain; mix-blend-mode: multiply; }   /* белый фон фото становится тёплым — без «дыр» на тёмной странице */
+.tile .pic.none { background: var(--panel2); color: var(--muted); font: 600 13px/16px var(--head); text-align: center; }
+.tile .br { margin-top: 8px; font: 600 12px/14px var(--text); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* справжня марка (brandOf); немає — немає й рядка */
+.tile .nm { margin: 2px 0 8px; font: 600 13px/17px var(--text); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .pic + .nm { margin-top: 8px; }
+.tile .w { position: absolute; left: 8px; bottom: 23px; font-size: 12px; line-height: 14px; color: var(--muted); pointer-events: none; }   /* на одній лінії з «+»; степпер розкрився — ховаємо */
+.tile.on .w { opacity: 0; }
+.tile .step { margin-top: auto; }
 /* оформление */
-.form { padding: 14px; display: grid; gap: 10px; }
-label.f { display: grid; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-select, input, textarea { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel2); color: var(--cream); font: 500 16px var(--text); }
-select:focus, input:focus, textarea:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
-textarea { min-height: 70px; resize: vertical; }
-.sum { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: rgba(245, 194, 20, .08); }
-.sum .ln { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; }
-.sum .ln span { color: var(--muted); }
-.sum .tot { font: 700 22px var(--head); }
-.sum .ok { color: var(--ok); }
-.sum .ln.sub b { font-weight: 600; font-size: 13.5px; color: var(--cream); white-space: nowrap; }
-.sum .ln.big { margin-top: 2px; padding-top: 7px; border-top: 1px solid var(--line); align-items: baseline; }
-.sum .ln.big span { color: var(--cream); font-weight: 700; font-size: 15px; }
-.sum .ln.more span { color: var(--yellow); }
-#sum-lines:empty + .ln.big { margin-top: 0; padding-top: 0; border-top: 0; }
-label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 70, 60, .28); }
-.need-msg { color: #ff8a80; font-size: 12.5px; font-weight: 600; }
-.err { color: #ff8a80; font-size: 13px; margin: 0; }
-.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: 10px max(12px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(14, 10, 6, 0), rgba(14, 10, 6, .96) 30%); }
-.bar button { display: block; width: 100%; max-width: 560px; margin: 0 auto; min-height: 54px; border: 0; border-radius: 16px; background: var(--yellow); color: var(--ink); font: 700 17px var(--text); cursor: pointer; box-shadow: 0 10px 30px rgba(245, 194, 20, .25); }
-.bar button:disabled { opacity: .45; box-shadow: none; cursor: default; }
-.foot { margin: 6px 0 0; text-align: center; font-size: 11.5px; color: rgba(255, 246, 220, .45); }
+.form { padding: 16px; display: grid; gap: 16px; }
+.f { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.f-t { display: flex; align-items: center; gap: 8px; font: 600 13px/18px var(--text); color: var(--muted); }
+/* быстрый выбор: ряд вбок до краёв карточки; 4 px сверху и снизу — место рамке фокуса */
+.opts { display: flex; align-items: center; gap: 8px; margin: -4px -16px; padding: 4px 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent); mask: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent); }   /* у краёв карточки чипс растворяется, а не обрубается */
+.opts::-webkit-scrollbar { display: none; }
+.opts-d { flex: none; padding: 0 2px 0 4px; font: 600 13px/1 var(--text); color: var(--muted); }
+.opt { position: relative; isolation: isolate; flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line); color: var(--cream);
+  font: 600 15px/1 var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.opt::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--yellow); opacity: 0; pointer-events: none; }   /* выбранный — слоем */
+.opt[aria-pressed="true"] { color: var(--ink); }
+.opt[aria-pressed="true"]::before { opacity: 1; transform: none; }
+.when-note { display: flex; gap: 8px; margin: 0; font-size: 13px; line-height: 18px; color: var(--amber); text-wrap: pretty; }
+.when-note .i { margin: -1px 0; }
+.slot { position: relative; display: block; margin-top: 4px; }
+.slot .ring { position: absolute; inset: -4px; border-radius: 16px; border: 2px solid var(--yellow); opacity: 0; pointer-events: none; }
+/* галочка у подписи, когда время выбрано */
+.f-ok { flex: none; width: 16px; height: 16px; border-radius: 50%; opacity: 0;
+  background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3l2.3 2.3 4.7-5' fill='none' stroke='%23141414' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; }
+.f.done .f-ok { opacity: 1; }
+select, input, textarea { width: 100%; min-height: 48px; padding: 12px 16px; border: 0; border-radius: var(--r-ctl); background: var(--panel2); color: var(--cream);
+  font: 400 16px/1.25 var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+select { -webkit-appearance: none; appearance: none; padding-right: 44px; background: var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23FFF6DC' stroke-opacity='.66' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 14px center / 16px no-repeat; }
+::placeholder { color: var(--ph); opacity: 1; }
+textarea { min-height: 88px; line-height: 22px; resize: none; }   /* растёт сама (syncComment) */
+.cnt { justify-self: end; margin-top: -4px; font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.next { margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); text-wrap: pretty; }
+/* «Ваше замовлення»: что выбрано, сколько стоит каждая строка, ✕ — убрать; снизу чек */
+#order-h { flex-wrap: wrap; } #order-h h2 { flex: none; } #order-vol { white-space: normal; text-wrap: balance; }   /* «20 л + 10 стаканів» на 360 переносится само, заголовок — ні */
+.ol { list-style: none; margin: 0; padding: 4px 0; }
+.ol li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 10px 16px 4px; }
+.ol li + li { border-top: 1px solid var(--line); }
+.ol .o-n { align-self: start; font: 600 15px/20px var(--text); overflow-wrap: anywhere; }
+.ol .o-c { position: relative; isolation: isolate; justify-self: start; display: flex; align-items: center; }   /* видима пілюля 32, зона натискання 44 */
+.ol .o-c::before { content: ""; position: absolute; inset: 6px 0; z-index: -1; border-radius: 999px; background: var(--panel2); }
+.ol .o-q { min-width: 48px; text-align: center; font: 600 13px/18px var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.o-b { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--cream); cursor: pointer; touch-action: manipulation; }
+.o-b.more { color: var(--yellow); } .o-b.at-max { opacity: .45; } .o-b .i { width: 16px; height: 16px; stroke-width: 2.4; }
+.ol .o-p { font: 600 12px/16px var(--text); color: var(--ok); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ol .o-s, .ol .o-p { justify-self: end; }
+.ol .o-s { align-self: start; font: 700 15px/20px var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ol .o-s.till { font-size: 13px; font-weight: 600; color: var(--muted); }   /* «на касі», «за вагою» — не цифра, поэтому тише */
+.ol-lim { margin: 0 16px 12px; font: 600 13px/18px var(--text); color: var(--amber); }
+/* чек: нейтральная подложка, цифры колонкой справа */
+.sum { position: relative; isolation: isolate; display: grid; gap: 8px; margin: 0 12px 12px; padding: 16px; border-radius: var(--r-ctl); background: var(--panel2); }
+.sum::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgba(245, 194, 20, .16); opacity: 0; pointer-events: none; }
+.sum .ln { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.sum .ln b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sum .ok { font: 600 13px/18px var(--text); color: var(--ok); }
+.sum .big { font: 700 15px/20px var(--text); }
+.sum .ok:not([hidden]) + .big { padding-top: 12px; border-top: 1px solid var(--line2); }
+.sum .tot { font: 600 30px/1 var(--head); }
+.sum p { margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); text-wrap: pretty; }
+#sum-tip b { font-weight: 600; color: var(--yellow); }
+/* времени нет: первый раз — это «далі», а не ошибка (жёлтым); нажали ещё раз — красным */
+.need .ring { opacity: 1; }
+.need .opt { box-shadow: inset 0 0 0 1.5px var(--yellow-line); }   /* цветная рамка у чипсов — только пока просим выбрать время; иначе невыбранное читалось как выбранное */
+.need2 .opt { box-shadow: inset 0 0 0 1.5px var(--red-text); }
+.need select:focus { outline: none; }   /* кольцо и есть фокус — не две рамки подряд */
+.need-msg { font: 600 13px/18px var(--text); color: var(--yellow); }
+.need2 .ring { border-color: var(--red-text); }
+.need2 .need-msg { color: var(--red-text); }
+.err { display: grid; grid-template-columns: 20px minmax(0, 1fr); justify-items: start; gap: 12px 8px; margin: 0; padding: 12px; border-radius: var(--r-ctl); background: rgba(255, 138, 128, .1); box-shadow: inset 0 0 0 1px rgba(255, 138, 128, .35); color: var(--red-text); font: 600 13px/18px var(--text); }
+.err .i { margin: -1px 0; }
+.err .tg-go { grid-column: 2; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: 12px var(--page) calc(12px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(14, 10, 6, 0), rgba(14, 10, 6, .96) 30%); }
+.bar button { display: block; width: 100%; max-width: calc(560px - 2 * var(--page)); margin: 0 auto; min-height: 54px; padding: 0 12px; border: 0; border-radius: var(--r-ctl); background: var(--yellow); color: var(--ink);
+  font: 700 16px/1.25 var(--text); font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; box-shadow: 0 8px 24px rgba(245, 194, 20, .22); }
+.bar button:disabled { background: var(--panel2); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); cursor: default; }   /* пусто: читается (≈ 7:1), но не зовёт нажать */
+.foot { margin: 8px 0 0; text-align: center; font-size: 12px; line-height: 16px; color: var(--muted); }   /* закон: видно всегда, контраст 8:1 */
 /* 18+ */
-.gate { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; background: rgba(8, 6, 4, .86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.gate .box { width: min(360px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 22px; text-align: center; }
-.gate .b18 { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--yellow); color: var(--ink); font: 700 24px var(--head); }
-.gate h2 { margin: 12px 0 6px; font: 700 24px var(--head); text-transform: uppercase; }
-.gate p { margin: 0 0 16px; color: var(--muted); }
-.gate button { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: var(--yellow); color: var(--ink); font: 700 16px var(--text); cursor: pointer; }
-.noapp { padding: 14px; color: var(--muted); }
+/* фирменный экран вместо серого окна: бренд сверху, карточка внизу — под большим пальцем. Без фото и блюра: ворота должны появляться раньше меню */
+.gate { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 24px; overflow: auto; overscroll-behavior: contain;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) var(--page) calc(16px + env(safe-area-inset-bottom, 0px)); background: radial-gradient(80% 60% at 80% 10%, rgba(242, 174, 14, .22), transparent 60%), var(--night); }
+.gate .brand, .gate .box { width: min(420px, 100%); }
+.gate .brand { margin: auto 0; }
+.gate .logo { display: block; height: 30px; width: auto; margin-bottom: 24px; }
+.gate .big { margin: 0; font: 700 30px/30px var(--head); letter-spacing: .005em; text-transform: uppercase; }
+.gate .big span { display: block; color: var(--yellow); }
+.gate .sub { margin: 8px 0 0; max-width: 17em; font-size: 15px; line-height: 21px; color: rgba(255, 246, 220, .86); }
+.gate .box { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 16px; padding: 20px; border-radius: var(--r-card); background: var(--panel); box-shadow: var(--sh-card); }
+.gate .b18 { grid-row: 1 / span 2; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--yellow); color: var(--yellow); font: 700 22px/1 var(--head); }   /* штамп, как на постере */
+.gate h2 { margin: 0; font: 600 22px/24px var(--head); text-transform: uppercase; }
+.gate .box p { margin: 8px 0 0; font-size: 15px; line-height: 21px; color: var(--muted); }
+.gate button { grid-column: 1 / -1; width: 100%; min-height: 52px; margin-top: 20px; padding: 0 16px; border: 0; border-radius: var(--r-ctl); background: var(--yellow); color: var(--ink); font: 700 16px/1.25 var(--text); cursor: pointer; touch-action: manipulation; }
+.gate button.quiet:focus-visible { outline: none; }   /* фокус ставим сами при открытии: рамка — только когда взялись за клавиатуру */
+/* загрузка: каркас стоит в тех же сетках, что настоящие блоки, — меню встаёт на место без прыжка */
+.sk-feat, .sk-again, .taps.is-loading { position: relative; overflow: hidden; }
+.sk i { display: block; border-radius: 6px; background: rgba(255, 246, 220, .08); }
+.sk .o { width: 44px; height: 44px; border-radius: 50%; }
+.taps .sk .g { grid-area: g; align-self: start; width: 34px; height: 44px; border-radius: 10px; }
+.taps .sk .a { grid-area: nm; width: 46%; height: 14px; margin: 3px 0; }
+.taps .sk .b { grid-area: nt; width: 62%; height: 10px; margin: 4px 0; }
+.taps .sk .c { grid-area: pr; width: 56px; height: 14px; }
+.taps .sk .o { grid-area: st; justify-self: end; margin-block: -4px; }
+.taps .sk:nth-child(even) .a { width: 60%; }
+.taps .sk:nth-child(3n) .b { width: 44%; }
+.sk-feat { display: grid; grid-template: "b ." 24px "c c" 36px "d o" 44px / minmax(0, 1fr) 44px; gap: 4px 12px; height: 132px; padding: 12px 12px 8px 124px; }
+.sk-feat .pic { position: absolute; left: 8px; top: 8px; width: 104px; height: 116px; border-radius: var(--r-ctl); }
+.sk-feat .b { grid-area: b; width: 72%; }
+.sk-feat .c { grid-area: c; width: 84%; border-radius: 0; background: linear-gradient(rgba(255, 246, 220, .08) 0 0) 0 4px / 88% 10px no-repeat, linear-gradient(rgba(255, 246, 220, .08) 0 0) 0 22px / 100% 10px no-repeat; }   /* акція — два рядки тексту */
+.sk-feat .d { grid-area: d; align-self: center; width: 56px; height: 24px; }
+.sk-feat .o { grid-area: o; }
+@media (max-width: 340px) { .sk-feat { grid-template: "b ." 24px "c c" 36px ". ." 1fr "d o" 44px / minmax(0, 1fr) 44px; height: 180px; } .sk-feat .d { margin-left: -108px; } }
+.sk-again { display: grid; grid-template-columns: 40px minmax(0, 1fr) 84px; grid-template-areas: "o a a" "o b b" "o c d"; column-gap: 12px; row-gap: 4px; height: calc(92px + 18px * var(--n, 1)); padding: 12px; }   /* --n — скільки рядків займе склад: 1–3 */
+.sk-again .o { grid-area: o; width: 40px; height: 40px; }
+.sk-again .a { grid-area: a; width: 62%; height: 14px; margin: 3px 0; }
+.sk-again .b { grid-area: b; width: 78%; height: calc(18px * var(--n, 1)); border-radius: 0; background: repeating-linear-gradient(transparent 0 4px, rgba(255, 246, 220, .08) 4px 14px, transparent 14px 18px); }
+.sk-again .c { grid-area: c; align-self: center; width: 64px; height: 14px; }
+.sk-again .d { grid-area: d; align-self: end; height: 36px; border-radius: 999px; }
+@media (max-width: 340px) { .again, .sk-again { column-gap: 8px; } }   /* заголовок — в один рядок, картка = каркас */
+/* меню не пришло / пустое / нет пива / страница открыта не в Telegram */
+.load-err { display: grid; justify-items: start; gap: 4px; padding: 16px; }
+.load-err b { font: 700 16px/1.25 var(--text); }
+.load-err span { font-size: 13px; line-height: 18px; color: var(--muted); }
+.load-err button { min-height: 48px; margin-top: 12px; padding: 0 20px; border: 0; border-radius: var(--r-ctl); background: var(--yellow); color: var(--ink); font: 700 15px/20px var(--text); cursor: pointer; touch-action: manipulation; }
+.empty { padding: 16px; color: var(--muted); }
+.taps .none { display: block; min-height: 0; padding: 16px; color: var(--muted); }
+.noapp { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; }
+.noapp p { flex: 1 1 180px; margin: 0; font-size: 13px; line-height: 18px; }
+.tg-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--r-ctl); background: var(--cream); color: var(--ink); font: 700 15px/20px var(--text); text-decoration: none; touch-action: manipulation; }
 [hidden] { display: none !important; }
-@media (prefers-reduced-motion: no-preference) { .step button { transition: transform .12s ease; } .step button:active { transform: scale(.9); } }
+/* ===== моушн «пінка» (motion.md): двигаются только transform и opacity; появление — с .01, а не с 0 ===== */
+.roll { position: relative; display: inline-block; white-space: pre-wrap; }   /* смена числа «барабаном» — JS roll() */
+.roll-out { position: absolute; left: 0; top: 0; white-space: pre; pointer-events: none; }
+.tile .pic img, .snack .ph img, #feat-img { opacity: 0; }
+.tile .pic img.in, .snack .ph img.in, #feat-img.in { opacity: 1; }
+.taps.is-loading::after, .sk-feat::after, .sk-again::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 25%, rgba(255, 246, 220, .06) 50%, transparent 75%); }
+@media (prefers-reduced-motion: no-preference) {
+  /* нажатие: вниз за 70 мс, обратно — «пінкою» */
+  .step button, .again, .bar button, .gate button, .opt, .load-err button, .tg-go, .o-b, .pick button { transition: transform var(--t-spring) var(--ease-spring), opacity var(--t-s) var(--ease-out); }
+  .step button:active:not(:disabled), .o-b:active, .pick .pick-x:active { transform: scale(.86); transition-duration: var(--t-press), var(--t-s); transition-timing-function: var(--ease-out); }
+  .again:active, .bar button:active:not(:disabled), .gate button:active, .opt:active, .load-err button:active, .tg-go:active, .pick .pick-b:active { transform: scale(.97); transition-duration: var(--t-press), var(--t-s); transition-timing-function: var(--ease-out); }
+  .ring.look { animation: pb-look 1.1s var(--ease-out); }   /* «Інший час…»: где список целиком — на iPhone он сам не раскрывается */
+  /* выбранное зажигается слоем */
+  .taps li::before, .tile::before, .feat::before { transition: opacity var(--t-m) var(--ease-out); }
+  .cats a::before, .brands button::before, .tile .w { transition: opacity var(--t-s) var(--ease-out); }
+  .opt::before { transform: scale(.85); transition: opacity var(--t-s) var(--ease-out), transform var(--t-spring) var(--ease-spring); }
+  .f-ok { transform: scale(.5); transition: opacity var(--t-s) var(--ease-out), transform var(--t-spring) var(--ease-spring); }
+  .f.done .f-ok { transform: none; }
+  /* появления: блок показан снятием hidden — анимация стартует сама */
+  #order-h:not([hidden]), #order:not([hidden]), #when-h:not([hidden]), #when:not([hidden]) { animation: pb-rise var(--t-m) var(--ease-out) backwards; }
+  .save:not([hidden]), .lim:not([hidden]), .chosen:not([hidden]), #sum-save:not([hidden]), #sum-tip:not([hidden]), #sum-more:not([hidden]), .err:not([hidden]), .need-msg:not([hidden]), .cnt:not([hidden]) { animation: pb-drop var(--t-s) var(--ease-out) backwards; }
+  .again:not([hidden]), .feat:not([hidden]), .load-err:not([hidden]) { animation: pb-fade var(--t-s) var(--ease-out) backwards; }
+  .bar:not([hidden]) { animation: pb-bar-in var(--t-l) var(--ease-out) backwards; }
+  .bar button.bump { animation: pb-bump var(--t-spring) linear; }
+  /* 18+: фон закрывает страницу сразу, въезжает только карточка, штамп — «пінкою» */
+  .gate:not([hidden]) .brand { animation: pb-fade var(--t-l) var(--ease-out) backwards; }
+  .gate:not([hidden]) .box { animation: pb-gate-in var(--t-l) var(--ease-out) 40ms backwards; }
+  .gate:not([hidden]) .b18 { animation: pb-pop-in 420ms var(--ease-spring) 140ms backwards; }
+  .slot .ring { transition: opacity var(--t-m) var(--ease-out); }
+  .need .ring.go { animation: pb-ring 1.2s var(--ease-out); }
+  .sum.flash::after { animation: pb-flash 900ms var(--ease-out); }
+  .hero::before { transition: opacity 420ms var(--ease-out); }
+  .tile .pic img, .snack .ph img, #feat-img { transition: opacity var(--t-m) var(--ease-out); }
+  .taps.is-loading::after, .sk-feat::after, .sk-again::after { animation: pb-sheen 1.4s linear .3s infinite; }
+  /* свёрнутый степпер: подложка раскрывается от «+» влево, «−» и число въезжают следом (motion §10) */
+  .step.fold::before { transition: transform var(--t-m) var(--ease-out), opacity var(--t-s) var(--ease-out); }
+  .step.fold > button:first-child, .step.fold > output { transition: opacity var(--t-s) var(--ease-out) 40ms, transform var(--t-m) var(--ease-out) 40ms, visibility 0s linear 0s; }
+  .step.fold.is-zero > button:first-child, .step.fold.is-zero > output { transform: translateX(14px);
+    transition: opacity var(--t-out) var(--ease-exit), transform var(--t-out) var(--ease-exit), visibility 0s linear var(--t-out); }
+  :is(.snack, .feat) .step.fold.is-zero > button:first-child, :is(.snack, .feat) .step.fold.is-zero > output { transition: none; }   /* на их место сразу встаёт список видов или подпись цены */
+}
+@media (prefers-reduced-motion: reduce) {   /* вместо движения — короткое растворение там, где оно объясняет смену; нажатие — затемнением */
+  #order-h:not([hidden]), #order:not([hidden]), #when-h:not([hidden]), #when:not([hidden]), .gate:not([hidden]) .box, .err:not([hidden]), .need-msg:not([hidden]), .load-err:not([hidden]) { animation: pb-fade 150ms linear backwards; }
+  .step button:active:not(:disabled), .bar button:active:not(:disabled), .gate button:active, .again:active, .opt:active, .load-err button:active, .tg-go:active, .o-b:active, .pick button:active { opacity: .7; }
+  .f-ok { transition: opacity 150ms linear; }
+  .step.fold.is-zero::before { transform: none; }
+}
+@keyframes pb-fade { from { opacity: .01; } }
+@keyframes pb-rise { from { opacity: .01; transform: translateY(12px); } }
+@keyframes pb-drop { from { opacity: .01; transform: translateY(-4px); } }
+@keyframes pb-bar-in { from { opacity: .01; transform: translateY(100%); } }
+@keyframes pb-gate-in { from { opacity: .01; transform: translateY(16px) scale(.96); } }
+@keyframes pb-pop-in { from { opacity: .01; transform: scale(.6); } }
+@keyframes pb-ring { 0% { opacity: 0; transform: scale(1.06); } 22% { opacity: 1; transform: none; } 55% { opacity: .35; } 100% { opacity: 1; } }
+@keyframes pb-look { 0%, 100% { opacity: 0; } 0% { transform: scale(1.06); } 22%, 60% { opacity: 1; transform: none; } }
+@keyframes pb-flash { 0%, 100% { opacity: 0; } 22% { opacity: 1; } }
+@keyframes pb-hint { 0%, 100% { opacity: 0; } 10%, 38% { opacity: 1; } 52% { opacity: .3; } 66%, 86% { opacity: 1; } }
+@keyframes pb-bump { 0% { transform: none; animation-timing-function: cubic-bezier(.22, 1, .36, 1); } 30% { transform: scale(1.035); animation-timing-function: cubic-bezier(.25, 1.4, .45, 1); } 100% { transform: none; } }
+@keyframes pb-sheen { to { transform: translateX(100%); } }
 </style>
 </head>
 <body>
-<div class="wrap">
+<svg hidden aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 20 20"><path d="M4 10h12"/></symbol>
+  <symbol id="i-x" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 20 20"><path d="M16.6 10A6.6 6.6 0 1 1 14.4 5.1l2.3 2.1M16.8 3.2v4h-4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 20 20"><path d="M10 17.6s5.6-5 5.6-9.6a5.6 5.6 0 0 0-11.2 0c0 4.6 5.6 9.6 5.6 9.6z"/><circle cx="10" cy="8" r="1.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.3l2.8 1.7"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 20 20"><rect x="3" y="4.4" width="14" height="12.6" rx="3"/><path d="M3 8.8h14M7 2.6v3.4M13 2.6v3.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.2"/><path d="M10 6.4v4.2M10 13.5v.01"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 4v12M5 11l5 5 5-5"/></symbol>
+</svg>
+<main class="wrap">
   <header class="hero" id="hero">
-    <img class="logo" src="../logo.png" alt="Пиво Бум" width="122" height="30">
-    <div class="chips"><span class="chip y" id="chip-hours">щодня 11:00–22:00</span><span class="chip" id="chip-addr">вул. Слобідська, 26/7</span><span class="chip" id="chip-hol" hidden></span></div>
+    <div class="top">
+      <img class="logo" src="../logo.png" alt="Пиво Бум" width="122" height="30">
+      <span class="chip" id="chip-hours">щодня 11:00–22:00</span>
+    </div>
+    <h1>Замовте <span>заздалегідь</span></h1>
+    <p class="addr"><a id="chip-addr" href="https://maps.google.com/?q=%D0%9F%D0%B8%D0%B2%D0%BE+%D0%91%D1%83%D0%BC+%D0%B2%D1%83%D0%BB.+%D0%A1%D0%BB%D0%BE%D0%B1%D1%96%D0%B4%D1%81%D1%8C%D0%BA%D0%B0+26+%D0%86%D0%B2%D0%B0%D0%BD%D0%BE-%D0%A4%D1%80%D0%B0%D0%BD%D0%BA%D1%96%D0%B2%D1%81%D1%8C%D0%BA" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span class="t" id="chip-addr-t">вул. Слобідська, 26 · ЖК Калинова Слобода</span> <span class="go">як дійти</span></a></p>
+    <p class="hol" id="chip-hol" hidden></p>
   </header>
 
-  <section class="card noapp" id="noapp" hidden>Замовлення приймає наш бот у Telegram — відкрийте його з каналу @pivoboom_ks або за QR-кодом у магазині.</section>
+  <nav class="cats" id="cats" aria-label="Розділи меню">
+    <a href="#feat">Глінтвейн</a><a href="#taps-h">Пиво</a><a href="#snacks-h">До пива</a><a href="#packs-h">Пачками</a>
+  </nav>
 
-  <button type="button" class="again" id="again" hidden><b>↻ Повторити минуле замовлення</b><span id="again-txt"></span></button>
+  <section class="notice" id="hol-banner" hidden></section>
+  <section class="card noapp" id="noapp" hidden><p>Замовити можна в&nbsp;нашому Telegram-боті. <span class="nw">Тут — меню й ціни.</span></p><a class="tg-go" href="https://t.me/pivoboom_kalynova_bot">Відкрити в Telegram</a></section>
+  <section class="card load-err" id="load-err" role="alert" hidden><b>Меню не завантажилось</b><span id="load-err-t">Перевірте інтернет і спробуйте ще раз.</span><button type="button" id="load-again">Спробувати ще раз</button></section>
+  <section class="card empty" id="menu-empty" hidden>Меню зараз оновлюємо — загляньте трохи пізніше.</section>
 
+  <div class="card sk sk-again" id="sk-again" aria-hidden="true" hidden><i class="o"></i><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
+  <script>/* місце під «Відкрити в Telegram» і «Повторити» займаємо ще до великого скрипта: на повільному телефоні картки нижче не стрибають */
+  try { (function (t) { document.getElementById('noapp').hidden = !!(t && ((t.initData && t.initData.length) || (t.platform && t.platform !== 'unknown'))); })(window.Telegram && window.Telegram.WebApp); } catch (e) {}   // та сама умова, що inTg нижче; останнє слово — за ним
+  try { (function (s, n) { s.hidden = !n; s.style.setProperty('--n', Math.min(n, 3)); })(document.getElementById('sk-again'), ((localStorage.getItem('pb_last') || '').match(/\["/g) || []).length); } catch (e) {}</script>
+  <button type="button" class="again" id="again" hidden>
+    <span class="ico"><svg class="i" aria-hidden="true"><use href="#i-repeat"/></svg></span>
+    <b class="ttl">Замовити як минулого разу</b>
+    <span class="lst" id="again-txt"></span>
+    <span class="again-sum" id="again-sum"></span>
+    <span class="add">Додати</span>
+    <span class="miss" id="again-miss" hidden></span>
+  </button>
+
+  <div class="card sk sk-feat" id="sk-feat" aria-hidden="true"><i class="pic"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="o"></i></div>
   <section class="card feat" id="feat" hidden>
-    <div class="pic"><img id="feat-img" alt="" loading="eager"><span class="kicker" id="feat-kicker">Хіт зими</span></div>
+    <div class="pic"><img id="feat-img" alt="" width="104" height="116" decoding="async"></div>
     <div class="body">
-      <h3 id="feat-name">Глінтвейн</h3>
-      <p id="feat-text"></p>
+      <h2 id="feat-name">Глінтвейн</h2>
+      <span class="kicker" id="feat-kicker">Хіт зими</span>
       <p class="promo" id="feat-promo"></p>
-      <div class="buy"><span class="price" id="feat-price"></span><span id="feat-step"></span></div>
     </div>
+    <div class="buy"><span class="price" id="feat-price"></span><span id="feat-step"></span></div>
   </section>
 
-  <div class="sec-h"><h2>Пиво на розлив</h2><small>ціна за літр</small></div>
-  <section class="card"><ul class="taps" id="taps"></ul></section>
+  <div class="sec-h is-loading-h" id="taps-h"><h2>Пиво на розлив</h2><small id="taps-sub">Завантажуємо меню…</small></div>
+  <section class="card" id="taps-c"><ul class="taps is-loading" id="taps" aria-busy="true"><li class="sk" aria-hidden="true"><i class="g"></i><i class="a"></i><i class="b"></i><i class="c"></i><i class="o"></i></li><li class="sk" aria-hidden="true"><i class="g"></i><i class="a"></i><i class="b"></i><i class="c"></i><i class="o"></i></li><li class="sk" aria-hidden="true"><i class="g"></i><i class="a"></i><i class="b"></i><i class="c"></i><i class="o"></i></li><li class="sk" aria-hidden="true"><i class="g"></i><i class="a"></i><i class="b"></i><i class="c"></i><i class="o"></i></li><li class="sk" aria-hidden="true"><i class="g"></i><i class="a"></i><i class="b"></i><i class="c"></i><i class="o"></i></li></ul></section>
 
-  <div class="sec-h" id="snacks-h" hidden><h2>До пива</h2><small>зважимо в магазині</small></div>
+
+  <div class="sec-h" id="snacks-h" hidden><h2>До пива</h2><small>зважимо при вас</small></div>
   <div class="snacks" id="snacks"></div>
-  <div class="sec-h" id="packs-h" hidden><h2>Пачками</h2><small>ціна — на касі</small></div>
+  <div class="sec-h" id="packs-h" hidden><h2>Пачками</h2><small>ціна&nbsp;— на касі</small></div>
   <div class="packs" id="packs"></div>
-  <p class="note" id="snacks-note" hidden>Вагове — оберіть вид і скільки грамів, цілу рибу — скільки рибок, пачки — «+» під потрібною. Вагове зважимо при вас: сума орієнтовна, точну покаже каса. Якщо чогось не буде — продавець запропонує заміну.</p>
+
+  <div class="sec-h" id="order-h" hidden><h2>Ваше замовлення</h2><small id="order-vol"></small></div>
+  <section class="card" id="order" hidden>
+    <ul class="ol" id="order-list"></ul>
+    <p class="ol-lim" id="order-lim" hidden>Бот прийме перші 20&nbsp;позицій&nbsp;— решту допишіть у&nbsp;коментарі.</p>
+    <div class="sum">
+      <div class="ln ok" id="sum-save" hidden><span>Уже з урахуванням акцій: </span><b id="sum-save-n"></b></div>
+      <div class="ln big"><span>До оплати</span><b class="tot" id="sum">0 ₴</b></div>
+      <p id="sum-tip" hidden><b id="sum-tip-t"></b> У&nbsp;сумі цю знижку не враховано.</p>
+      <p id="sum-more" hidden></p>
+      <p id="sum-note"></p>
+    </div>
+  </section>
 
   <div class="sec-h" id="when-h" hidden><h2>Коли заберете</h2></div>
   <section class="card form" id="when" hidden>
-    <label class="f" id="slot-f">На котру годину приготувати<select id="slot" required></select><small class="need-msg" id="slot-need" hidden>Оберіть час — без нього замовлення не надішлемо</small></label>
-    <label class="f">Коментар, якщо треба<textarea id="comment" maxlength="200" placeholder="Наприклад: 2 пляшки по 1 л"></textarea></label>
-    <div class="sum">
-      <div id="sum-lines"></div>
-      <div class="ln big"><span id="sum-items">До оплати</span><b class="tot" id="sum">0 ₴</b></div>
-      <div class="ln more" id="sum-more" hidden><span></span></div>
-      <div class="ln ok" id="sum-save" hidden></div>
-      <div class="ln"><span id="sum-note">Оплата в магазині — готівкою або карткою.</span></div>
+    <div class="f" id="slot-f">
+      <label class="f-t" for="slot">На котру годину приготувати<i class="f-ok" aria-hidden="true"></i></label>
+      <p class="when-note" id="when-note" hidden><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span id="when-note-t"></span></p>
+      <div class="opts" id="opts" role="group" aria-label="Швидкий вибір часу"></div>
+      <span class="slot"><select id="slot" required aria-describedby="slot-need"></select><i class="ring" aria-hidden="true"></i></span>
+      <small class="need-msg" id="slot-need" role="status" hidden></small>
     </div>
-    <p class="err" id="err" hidden></p>
+    <div class="f">
+      <label class="f-t" for="comment">Коментар, якщо треба</label>
+      <div class="opts" id="bottles" role="group" aria-label="Пляшки" hidden></div>
+      <textarea id="comment" maxlength="200" placeholder="Наприклад: 2 пляшки по 1&nbsp;л"></textarea>
+      <small class="cnt" id="comment-n" hidden></small>
+    </div>
+    <p class="next" id="next" hidden>Після «Замовити» вікно закриється, а&nbsp;підтвердження прийде в&nbsp;чат із ботом. <span class="nw">Там же можна скасувати.</span></p>
+    <div class="err" id="err" role="alert" hidden></div>
   </section>
 
   <p class="foot">Тільки для повнолітніх · Надмірне вживання алкоголю шкодить вашому здоров'ю</p>
-</div>
+  <p class="vh" id="say" role="status"></p>
+</main>
 
-<div class="bar" id="bar" hidden><button type="button" id="send" disabled>Оберіть пиво</button></div>
+<div class="bar" id="bar" hidden><button type="button" id="send" disabled>Оберіть, що замовити</button></div>
 
-<div class="gate" id="gate" hidden>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-h" aria-describedby="gate-p" hidden>
+  <div class="brand">
+    <img class="logo" src="../logo.png" alt="Пиво Бум" width="122" height="30">
+    <p class="big">Замовте <span>заздалегідь</span></p>
+    <p class="sub">Наллємо до вашого приходу&nbsp;— заберете без черги.</p>
+  </div>
   <div class="box">
     <span class="b18">18+</span>
-    <h2>Тільки для дорослих</h2>
-    <p>Пиво продаємо лише тим, кому вже є 18. Продавець може попросити документ.</p>
+    <h2 id="gate-h">Тільки для дорослих</h2>
+    <p id="gate-p">Пиво продаємо лише тим, кому вже є&nbsp;18. Продавець може попросити документ.</p>
     <button type="button" id="gate-ok">Мені є 18 років</button>
   </div>
 </div>
@@ -220,21 +586,164 @@ label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 
   var inTg = !!(tg && ((tg.initData && tg.initData.length) || (tg.platform && tg.platform !== 'unknown')));
   var $ = function (id) { return document.getElementById(id); };
   var nf = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 });
-  var M = null, ALL = {}, qty = Object.create(null);
+  var M = null, ALL = {}, REF = {}, qty = Object.create(null);   // REF[id]() — перерисовать позицию (степпер, пилюли) после правки qty
   var pad = function (n) { return String(n).padStart(2, '0'); };
-  var cups = function (q) { var n = Math.round(q), d = n % 10, h = n % 100; return n + (d === 1 && h !== 11 ? ' стакан' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? ' стакани' : ' стаканів'); };
-  var packsTxt = function (q) { var n = Math.round(q), d = n % 10, h = n % 100; return n + (d === 1 && h !== 11 ? ' пачка' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? ' пачки' : ' пачок'); };
-  var fishTxt = function (q) { var n = Math.round(q), d = n % 10, h = n % 100; return n + (d === 1 && h !== 11 ? ' рибка' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? ' рибки' : ' рибок'); };
-  var amount = function (q, unit) { return unit === 'шт' ? cups(q) : unit === 'пач' ? packsTxt(q) : unit === 'риб' ? fishTxt(q) : unit === 'г' ? q + ' г' : String(q).replace('.', ',') + ' л'; };
+  var NB = '\u00a0';   // неразрывный пробел: число не отрывается от единицы
+  var count = function (q, one, few, many) { var n = Math.round(q), d = n % 10, h = n % 100; return n + NB + (d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many); };
+  var cups = function (q) { return count(q, 'стакан', 'стакани', 'стаканів'); };
+  var packsTxt = function (q) { return count(q, 'пачка', 'пачки', 'пачок'); };
+  var amount = function (q, unit) { return unit === 'шт' ? cups(q) : unit === 'пач' ? packsTxt(q) : unit === 'риб' ? count(q, 'рибка', 'рибки', 'рибок') : unit === 'г' ? q + NB + 'г' : String(q).replace('.', ',') + NB + 'л'; };
   var maxFor = function (unit) { return unit === 'г' ? 1000 : unit === 'шт' || unit === 'пач' || unit === 'риб' ? 10 : 20; };
-  var money = function (v) { var r = Math.round(v * 100) / 100; return r % 1 ? r.toFixed(2).replace('.', ',') : String(r); };
+  var nf2 = new Intl.NumberFormat('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var uah = function (v) { var r = Math.round(v * 100) / 100; return (r % 1 ? nf2 : nf).format(r) + NB + '₴'; };   // «133,50 ₴», «1 335 ₴»
+  var approx = function (v, rough) { return (rough ? '≈' + NB : '') + uah(v); };   // «≈ 594 ₴»
+  // Підсумок у чеку — до копійки, щоб рядки сходилися: 202,50 + 89 = 291,50 ₴. Є вагове чи пачки — «≈» і цілі гривні.
+  // На кнопці завжди цілі гривні, а якщо довелося округлити — теж із «≈»: так пише бот. t — із totals(); цін немає — ''
+  var sumFull = function (t) { return t.approx ? approx(t.rough ? t.approx : t.exact, t.rough) : ''; };
+  var sumShort = function (t) { return t.approx ? approx(t.approx, t.rough || t.exact !== t.sum) : ''; };
+  // чужий текст (назви з меню, готові фрази): «120 г», «до 22:00» не рвуться, рядок не починається з тире й не кінчається на «й», «у», «з»
+  var nb = function (t) {
+    return String(t).replace(/(\d) (?=(?:кг|г|л)(?![а-яіїєґ])|₴|стакан|пач|риб)/g, '$1' + NB).replace(/(^|\s)(до|за|об) (?=\d)/gi, '$1$2' + NB)
+      .replace(/(^|\s)([авейзіоуя]) /gi, '$1$2' + NB).replace(/ — /g, NB + '— ');
+  };
   // вагове: ціна каси за кг (kgs у menu.json) — орієнтовна сума; ціла риба й вагове без ціни — «за вагою» (Игорь 20.12)
   var estOf = function (it, q) { return it.kg && it.unit === 'г' ? Math.round(q * it.kg / 1000) : 0; };
-  var hintFor = function (it) { return it.unit === 'риб' ? 'ціла рибка — зважимо при вас, ціна за вагою' : it.kg ? money(it.kg * it.step / 1000) + ' ₴ за ' + it.step + ' г' : 'ціна — на касі'; };
   if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#0E0A06'); tg.setBackgroundColor('#0E0A06'); } catch (e) {} }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
-  function haptic() { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} }
+  document.addEventListener('touchstart', function () {}, { passive: true });   // iOS включает :active только при слушателе касаний
+  var RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function reduced() { return !!(RM && RM.matches); }   // просили меньше движения — прокрутка без плавности
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+  function ico(name) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<use href="#i-' + name + '"/>'; return s; }
+
+  // ===== моушн и вибро (motion.md): только transform/opacity, всё прерываемо; при «меньше движения» — без движения =====
+  var EASE = { out: 'cubic-bezier(.22, 1, .36, 1)', io: 'cubic-bezier(.65, 0, .35, 1)', exit: 'cubic-bezier(.4, 0, 1, 1)',
+    spring: getComputedStyle(document.documentElement).getPropertyValue('--ease-spring').trim() || 'ease-out' };
+  function anim(node, kf, o) { if (!node || !node.animate || reduced()) return null; try { return node.animate(kf, o); } catch (e) { return null; } }
+  function replay(node, cls) { if (!node) return; node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }   // перезапуск CSS-анимации
+  // Вибро Telegram: одно действие — одно вибро, только в ответ на касание, не чаще раза в 50 мс; warning не используем
+  var HAP = { add: 'i:light', tick: 's', remove: 'i:soft', limit: 'i:rigid', bulk: 'i:medium', tap: 'i:light', nudge: 'i:light', nudge2: 'i:medium', ok: 'n:success', fail: 'n:error' }, hapAt = 0;
+  function buzz(kind) {
+    var h = inTg && tg.HapticFeedback, k = HAP[kind], now = Date.now();
+    if (!h || !since('6.1') || (k.charAt(0) !== 'n' && now - hapAt < 50)) return;
+    hapAt = now;
+    try { if (k === 's') h.selectionChanged(); else if (k.charAt(0) === 'i') h.impactOccurred(k.slice(2)); else h.notificationOccurred(k.slice(2)); } catch (e) {}
+  }
+  // Число меняется «барабаном»: едет только отличающаяся часть («47[6] ₴» → «47[7] ₴»). dir: 1 — больше (снизу вверх), −1 — меньше
+  function put(node, text) { node._t = text; if (node.textContent !== text) node.textContent = text; }
+  function roll(node, text, dir) {
+    var old = node.querySelector('.roll') ? node._t : node.textContent;   // прошлая смена ещё едет — сравниваем с её итогом
+    if (old === text) return;
+    if (!old || !dir || reduced() || !node.animate) { put(node, text); return; }
+    node._t = text;
+    var a = 0, b = 0, n = Math.min(old.length, text.length);
+    while (a < n && old.charAt(a) === text.charAt(a)) a++;
+    while (b < n - a && old.charAt(old.length - 1 - b) === text.charAt(text.length - 1 - b)) b++;
+    if (!a && !b) { put(node, text); anim(node, [{ opacity: 0.35 }, { opacity: 1 }], { duration: 180, easing: EASE.out }); return; }   // фраза сменилась целиком
+    var wrap = el('span', 'roll'), nu = el('span', null, text.slice(a, text.length - b)), od = el('span', 'roll-out', old.slice(a, old.length - b)), y = dir * 0.55;
+    od.setAttribute('aria-hidden', 'true'); wrap.append(nu, od);
+    node.replaceChildren(text.slice(0, a), wrap, text.slice(text.length - b));
+    nu.animate([{ opacity: 0.01, transform: 'translateY(' + y + 'em)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: EASE.out }).onfinish = function () { if (node._t === text) node.textContent = text; };
+    od.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(' + -y + 'em)' }], { duration: 120, easing: EASE.out, fill: 'forwards' }).onfinish = function () { od.remove(); };
+  }
+  // Блок вырос или сжался (строка «Акція», пилюли, убранная позиция) — всё, что ниже, доезжает с прежнего места (FLIP)
+  function flipBelow(region, mutate) {
+    if (!region || reduced() || !region.animate) { mutate(); return; }
+    var list = [], probe = null, y0 = 0;
+    for (var n = region; n && n.parentElement && !n.classList.contains('wrap'); n = n.parentElement) for (var s = n.nextElementSibling; s; s = s.nextElementSibling) list.push(s);
+    for (var i = 0; i < list.length && !probe; i++) if (list[i].getClientRects().length) { probe = list[i]; y0 = probe.getBoundingClientRect().top; }
+    mutate();
+    if (!probe || !probe.getClientRects().length) return;
+    var top = probe.getBoundingClientRect().top, dy = top - y0, vh = window.innerHeight;
+    if (Math.abs(dy) < 1) return;   // высота не менялась (обычное «+») — ничего не двигаем
+    list.forEach(function (x) {
+      if (!x.getClientRects().length) return;
+      var r = x.getBoundingClientRect();
+      if (r.top < top - 1 || Math.min(r.top, r.top - dy) > vh || Math.max(r.bottom, r.bottom - dy) < 0) return;   // сбоку или вне экрана
+      anim(x, [{ transform: 'translateY(' + -dy + 'px)' }, { transform: 'none' }], { duration: 240, easing: EASE.out, composite: 'add' });
+    });
+  }
+  // Прокрутка к месту. o.block: 'start' (по scroll-margin-top) | 'center' видимой части; дальше 1,5 экрана — сначала скачок, потом плавно; o.then — когда доехали (не позже 700 мс)
+  function pageTop(node) {   // место на странице без учёта transform: блок, который ещё «въезжает», измеряем там, где он встанет
+    var y = 0; for (var n = node; n; n = n.offsetParent) y += n.offsetTop + (n === node ? 0 : n.clientTop); return y;
+  }
+  function scrollToEl(node, o) {
+    o = o || {}; if (!node) return;
+    var vh = window.innerHeight, up = $('cats').hidden ? 0 : $('cats').offsetHeight, low = $('bar').hidden ? 0 : $('bar').offsetHeight;
+    var y = pageTop(node) - (o.block === 'center' ? up + Math.max(8, (vh - up - low - node.offsetHeight) / 2) : parseFloat(getComputedStyle(node).scrollMarginTop) || 0);
+    y = Math.max(0, Math.min(document.documentElement.scrollHeight - vh, Math.round(y)));
+    var dist = y - window.scrollY;
+    if (reduced() || Math.abs(dist) < 2) { window.scrollTo(0, y); if (o.then) o.then(); return; }
+    if (Math.abs(dist) > vh * 1.5) window.scrollTo(0, y - (dist > 0 ? 1 : -1) * vh * 0.6);
+    window.scrollTo({ top: y, behavior: 'smooth' });
+    if (!o.then) return;
+    var t0 = performance.now(), last = -1, still = 0;
+    (function watch() {
+      var cur = window.scrollY, dt = performance.now() - t0; still = Math.abs(cur - last) < 0.5 ? still + 1 : 0; last = cur;
+      if (Math.abs(cur - y) < 2 || (still > 8 && dt > 150) || dt > 700) { o.then(); return; }
+      requestAnimationFrame(watch);
+    })();
+  }
+  function pop(st) {   // первое «+»: бокал или фото оседает «пінкою»
+    var host = st.closest('li, .tile, .snack, .feat'), t = host && host.querySelector('.glass, .pic, .ph');
+    if (t) anim(t, [{ transform: 'scale(' + (t.classList.contains('glass') ? 0.84 : 0.92) + ')' }, { transform: 'none' }], { duration: 380, easing: EASE.spring });
+  }
+  function shake(node) {   // упёрлись в максимум
+    anim(node, [{ transform: 'none' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(-2px)' }, { transform: 'none' }], { duration: 280, easing: 'ease-out' });
+  }
+  function showImg(im) {   // фото проявляется; из памяти — сразу
+    var on = function () { im.classList.add('in'); }; if (im.complete && im.naturalWidth) on(); else im.addEventListener('load', on);
+  }
+  function rowTo(row, node) {   // выбранное — в середину своего ряда; только вбок, страница не прыгает
+    var left = node.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft - (row.clientWidth - node.offsetWidth) / 2;
+    if (row.scrollWidth > row.clientWidth + 4) row.scrollTo({ left: Math.max(0, left), behavior: reduced() ? 'auto' : 'smooth' });
+  }
+  function nudgeStrip() {   // один раз на телефон: плитки пачек отъезжают на 20 px и возвращаются — видно, что ряд листается. Больше 22 нельзя: это половина «+», палец промахнётся
+    var s = document.querySelector('.strip'), runs = [], touched = false;
+    if (!s || reduced() || !window.IntersectionObserver || store('pb_nudged') || s.scrollWidth <= s.clientWidth + 4) return;
+    // палець на стрічці — плитка завмирає під ним (раніше відскакувала з-під пальця, і «+» не спрацьовував), відпустили — повертається на місце
+    s.addEventListener('pointerdown', function () { touched = true; runs.forEach(function (x) { if (x.playState === 'running') x.pause(); }); }, { passive: true });
+    ['pointerup', 'pointercancel'].forEach(function (e) { s.addEventListener(e, function () { setTimeout(function () { runs.forEach(function (x) { if (x.playState === 'paused') x.play(); }); }, 80); }, { passive: true }); });
+    var io = new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting) return;
+      io.disconnect();
+      setTimeout(function () {
+        if (touched || s.scrollLeft > 4) return;
+        store('pb_nudged', '1');
+        each(s.children, function (t, i) { var x = i < 5 && anim(t, [{ transform: 'none', easing: EASE.out }, { transform: 'translateX(-20px)', offset: 0.4, easing: EASE.io }, { transform: 'none' }], { duration: 900 }); if (x) runs.push(x); });
+      }, 300);
+    }, { threshold: 0.8 });
+    io.observe(s);
+  }
+  var spotCat = function () {};
+  function initCats(nav) {   // липкие разделы: тап — доехать, активный — по прокрутке (без вибро)
+    var links = Array.prototype.slice.call(nav.querySelectorAll('a')), now = null, lock = 0, busy = false;
+    var goal = function (a) { return document.querySelector(a.getAttribute('href')); };
+    function setOn(a) {
+      if (a === now) return; now = a;
+      links.forEach(function (x) { x.classList.toggle('on', x === a); if (x === a) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
+      if (a) rowTo(nav, a);
+    }
+    links.forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var t = goal(a); e.preventDefault(); if (!t || t.hidden) return;
+        setOn(a); buzz('tick'); lock = Date.now() + 900; scrollToEl(t, { then: function () { lock = 0; } });
+      });
+    });
+    spotCat = function () {
+      var edge = nav.getBoundingClientRect().bottom + 16, cur = null, first = null, o = $('order-h');
+      var end = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;   // ниже ехать некуда: активен последний раздел, хоть до верха он и не доехал
+      if (!o.hidden && (end || o.getBoundingClientRect().top <= edge)) { setOn(null); return; }   // дошли до заказа — разделы меню гаснут
+      links.forEach(function (a) { var t = goal(a); if (a.hidden || !t || t.hidden) return; first = first || a; if (end || t.getBoundingClientRect().top <= edge) cur = a; });
+      setOn(cur || first);
+    };
+    window.addEventListener('scroll', function () {
+      if (busy || Date.now() < lock) return; busy = true;
+      requestAnimationFrame(function () { busy = false; spotCat(); });
+    }, { passive: true });
+  }
+  // ===== /моушн =====
 
   // знижка за акцією: «2-й літр −50%» і «3 л за ціною 2»
   function discount(it, q) {
@@ -243,10 +752,11 @@ label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 
     return 0;
   }
   // «До оплати ≈»: напої — точно, вагове — за ціною каси за кг, пачки й вагове без ціни — на касі (Игорь 20.12: «не видят конечную сумму»)
-  function totals() {
+  function totals(map) {   // map — другой набор {id: количество} («Повторити»); по умолчанию — корзина
     var sum = 0, save = 0, liters = 0, cupsN = 0, n = 0, est = 0, estN = 0, packsQ = 0, loose = [], drinks = 0;
-    Object.keys(qty).forEach(function (id) {
-      var q = qty[id], it = ALL[id]; if (!q || !it) return; n++;
+    map = map || qty;
+    Object.keys(map).forEach(function (id) {
+      var q = map[id], it = ALL[id]; if (!q || !it) return; n++;
       if (it.price == null) {
         if (it.unit === 'пач') { packsQ += q; return; }
         var e = estOf(it, q);
@@ -257,32 +767,82 @@ label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 
       if (it.unit === 'л') liters += q;
       if (it.unit === 'шт') cupsN += q;
     });
-    sum = Math.round(sum);
-    return { sum: sum, save: Math.round(save), liters: liters, cups: cupsN, n: n, est: est, estN: estN, packs: packsQ, loose: loose, drinks: drinks,
-      approx: sum + est, rough: estN > 0 || packsQ > 0 || loose.length > 0 };
+    var whole = Math.round(sum);   // цілі гривні — для кнопки й бота; exact і save — точні, для чека
+    return { sum: whole, exact: Math.round(sum * 100) / 100, save: save, liters: liters, cups: cupsN, n: n, est: est, estN: estN, packs: packsQ, loose: loose, drinks: drinks,
+      approx: whole + est, rough: estN > 0 || packsQ > 0 || loose.length > 0 };
   }
 
-  function stepper(it, onChange, cls, short) {
-    var st = el('div', 'step' + (cls ? ' ' + cls : ''));
-    var minus = el('button', null, '−'); minus.type = 'button'; minus.setAttribute('aria-label', 'Менше: ' + it.name);
+  // Степпер один на всю страницу: свёрнут до «+», пока не выбрано. data-id на «+» — зацепка проверки контракта.
+  // В числе у «л» и «г» — единица («1,5 л», «100 г»), у «шт», «пач», «риб» — только число: единица в подписи рядом.
+  function stepper(it, onChange) {
+    var st = el('div', 'step fold');
+    var minus = el('button', 'minus'); minus.type = 'button'; minus.setAttribute('aria-label', 'Менше: ' + it.name); minus.append(ico('minus'));
     var out = el('output');
-    var plus = el('button', 'plus', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Більше: ' + it.name);
-    var max = maxFor(it.unit);
-    function show() { var q = qty[it.id] || 0; out.textContent = q ? (short ? String(q) : amount(q, it.unit)) : '0'; out.classList.toggle('zero', !q); minus.disabled = !q; if (onChange) onChange(q); }
-    plus.addEventListener('click', function () { var q = qty[it.id] || 0; qty[it.id] = q ? Math.min(q + it.step, max) : it.min; show(); update(); haptic(); });
-    minus.addEventListener('click', function () { var q = (qty[it.id] || 0) - it.step; qty[it.id] = q < it.min ? 0 : q; show(); update(); haptic(); });
-    st.append(minus, out, plus); st._show = show; show();
+    var plus = el('button', 'plus'); plus.type = 'button'; plus.setAttribute('aria-label', 'Більше: ' + it.name); plus.append(ico('plus')); plus.dataset.id = it.id;
+    var max = maxFor(it.unit), unitIn = it.unit === 'л' || it.unit === 'г', lim = st._lim = el('p', 'lim', nb('Більше — напишіть у коментарі')); lim.hidden = true;   // де показати — вирішує картка
+    function show(dir) {
+      var q = qty[it.id] || 0, top = q >= max, text = q ? (unitIn ? amount(q, it.unit) : String(q)) : '0';
+      if (dir && q && !st.classList.contains('is-zero')) roll(out, text, dir); else put(out, text);
+      out.classList.toggle('zero', !q); st.classList.toggle('is-zero', !q); minus.disabled = !q;
+      plus.classList.toggle('at-max', top);   // на максимуме «+» не выключаем (disabled), а помечаем: тап отвечает упором — вибро и дрожь числа
+      if (top) plus.setAttribute('aria-disabled', 'true'); else plus.removeAttribute('aria-disabled');
+      lim.hidden = !top;
+      if (onChange) onChange(q, dir || 0);
+    }
+    var host = function () { return st.closest('li, .tile, .snack, .feat') || st; };
+    plus.addEventListener('click', function () {
+      var q = qty[it.id] || 0;
+      if (q >= max) { buzz('limit'); shake(out); return; }
+      flipBelow(host(), function () { qty[it.id] = q ? Math.min(q + it.step, max) : it.min; show(1); update(); });
+      buzz(q ? 'tick' : 'add'); if (!q) pop(st);
+    });
+    minus.addEventListener('click', function () {
+      var q = (qty[it.id] || 0) - it.step;
+      flipBelow(host(), function () { qty[it.id] = q < it.min ? 0 : q; show(-1); update(); });
+      buzz(qty[it.id] ? 'tick' : 'remove');
+    });
+    st.append(minus, out, plus); st._show = function () { show(0); }; show(0);
     return st;
   }
 
-  var GLASS = { light: ['#F6C445', '#E9A91E'], wheat: ['#F4D98B', '#E7BF5A'], amber: ['#E79A2B', '#C2701A'], dark: ['#5A3420', '#2E1A10'], cider: ['#F0C25C', '#D99A2B'], red: ['#E0603E', '#A8321F'] };
+  // Келихи: чотири силуети за стилем — високий (світле, пшеничне), пінта (янтарне, томатне), тюльпан (темне), на ніжці без шапки (сидр).
+  // Напій світліший посередині, піна тепла #F3E9CF, а не кремова: найсвітлішою в ряду лишається назва
+  var GLASS = { light: ['#FACB4C', '#DB9614', 'tall'], wheat: ['#F6DD95', '#D6AA47', 'tall'], amber: ['#E99A30', '#A5550F', 'pint'], red: ['#DE6040', '#962817', 'pint'], dark: ['#74412A', '#2A150B', 'tulip'], cider: ['#F3CB72', '#CC8B20', 'stem'] };
+  var FOOT = 'V38.9M11.5 41.3c.7-1.5 2.9-2.4 5.5-2.4s4.8.9 5.5 2.4z';
+  var SHAPE = {   // b — чаша, y — звідки напій, f — шапка піни, h — відблиск, d — товсте дно, s — ніжка
+    tall: { y: 13, d: 1, b: 'M8 8C8.2 15.5 10.8 20.5 11.1 27.5c.2 4.6-.8 8.2-1 11.7A2.6 2.6 0 0 0 12.7 42h8.6a2.6 2.6 0 0 0 2.6-2.8c-.2-3.5-1.2-7.1-1-11.7C23.2 20.5 25.8 15.5 26 8z',
+      f: 'M7.2 10C6.6 7.3 8.3 5.5 10.6 5.5 11.9 3.7 14.3 2.9 16.7 3.7 19 2.7 22 3.3 23.3 5.5 25.8 5.4 27.5 7.4 26.8 10 26.5 11.4 25.5 12.2 24.2 12.2H9.8C8.5 12.2 7.5 11.4 7.2 10z', h: 'M12.1 17.5c.5 3.2 1.5 6 1.8 9.5' },
+    pint: { y: 12.9, d: 1, b: 'M6.7 8L7.2 13.9c-1 1.2-.9 3.1.3 4.1L9.4 39.6A2.6 2.6 0 0 0 12 42h10a2.6 2.6 0 0 0 2.6-2.4L26.5 18c1.2-1 1.3-2.9.3-4.1L27.3 8z',
+      f: 'M5.9 10C5.3 7.4 7 5.5 9.5 5.5 11 3.5 14 2.9 16.5 3.8 19 2.8 22.6 3.3 24.4 5.5 27 5.4 28.7 7.4 28.1 10 27.8 11.4 26.8 12.2 25.5 12.2H8.5C7.2 12.2 6.2 11.4 5.9 10z', h: 'M10.9 19.8l1.4 15.2' },
+    tulip: { y: 12.9, b: 'M8.7 8C8.7 12.6 6 15 6 20.5 6 26.9 11 31.2 17 31.2S28 26.9 28 20.5C28 15 25.3 12.6 25.3 8z',
+      f: 'M7.9 10C7.3 7.4 9 5.5 11.2 5.5 12.5 3.8 14.8 3.1 17 3.8 19.1 3 21.7 3.5 22.9 5.5 25.2 5.4 26.7 7.4 26.1 10 25.8 11.4 24.8 12.2 23.5 12.2H10.5C9.2 12.2 8.2 11.4 7.9 10z', h: 'M9.5 18.8c-.6 3.2.3 6 2.3 8', s: 'M17 31' + FOOT },
+    stem: { y: 10.6, b: 'M9.4 5C8.3 11 7.8 16.3 9.4 21 10.7 24.9 13.6 27 17 27s6.3-2.1 7.6-6C26.2 16.3 25.7 11 24.6 5z', h: 'M11.4 13.7c-.3 3 0 5.6 1.3 7.7', s: 'M17 27' + FOOT }
+  }, glassN = 0;
   function glass(style) {
-    var c = GLASS[style] || GLASS.light, id = 'g' + Math.random().toString(36).slice(2, 7);
-    var s = '<svg class="glass" viewBox="0 0 34 44" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs>' +
-      '<path d="M7 9h20l-2.4 31a2.5 2.5 0 0 1-2.5 2.3h-10.2a2.5 2.5 0 0 1-2.5-2.3z" fill="url(#' + id + ')"/>' +
-      '<path d="M6 9.5c0-3.2 2.4-5.5 5.2-5.5 1-2.2 3.2-3.5 5.8-3.5s4.8 1.3 5.8 3.5c2.8 0 5.2 2.3 5.2 5.5 0 1.4-1 2.5-2.4 2.5H8.4C7 12 6 10.9 6 9.5z" fill="#FFF6DC"/>' +
-      '<path d="M11 16v20" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"/></svg>';
+    var c = GLASS[style] || GLASS.light, g = SHAPE[c[2]], id = 'g' + (glassN++), CR = '"#FFF6DC"', FOAM = 'fill="#F3E9CF"';
+    function P(d, a) { return '<path d="' + d + '" ' + (a || '') + '/>'; }
+    var s = '<svg class="glass" viewBox="0 0 34 44" aria-hidden="true"><defs><linearGradient id="' + id + '"><stop offset=".18" stop-color="' + c[1] + '"/><stop offset=".45" stop-color="' + c[0] + '"/><stop offset=".62" stop-color="' + c[0] + '"/><stop offset=".86" stop-color="' + c[1] + '"/></linearGradient><clipPath id="' + id + 'c">' + P(g.b) + '</clipPath></defs>' +
+      (g.s ? '<g fill=' + CR + ' stroke=' + CR + ' stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".45">' + P(g.s) + '</g>' : '') +
+      '<g clip-path="url(#' + id + 'c)">' + P('M0 ' + g.y + 'h34V44H0z', 'fill="url(#' + id + ')"') + (g.d ? P('M0 38.8h34V44H0z', 'fill=' + CR + ' opacity=".35"') : '') +
+      (g.f ? P('M0 6h34v7.6H0z', 'fill="#C9B07F"') : P('M0 10h34v1.6H0z', FOAM) + P('M15 23.5v.01M19.8 20v.01M16.6 16.5v.01M20.5 14.5v.01', 'stroke=' + CR + ' stroke-opacity=".65" stroke-width="1.4" stroke-linecap="round"')) + '</g>' +
+      P(g.b, 'fill="none" stroke=' + CR + ' stroke-opacity=".32" stroke-width=".9"') + (g.f ? P(g.f, FOAM) : '') +
+      P(g.h, 'fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="1.6" stroke-linecap="round"') + '</svg>';
     var t = document.createElement('template'); t.innerHTML = s; return t.content.firstChild;
+  }
+
+  // Бейджи ряда: акция — жёлтым, с датой «до 31.12»; «Хіт» / «Знову є» / «Новинка» — из меню; «залишилось мало» — флаг low (menu_sync)
+  var PROMO = { second_half: '2-й літр −50%', '3for2': '3 л за ціною 2' }, STATUS = { 'Хіт': 1, 'Новинка': 1, 'Знову є': 1 };
+  function ddmm(k) { var p = String(k || '').split('-'); return p.length === 3 ? p[2] + '.' + p[1] : ''; }
+  function tags(it) {
+    var out = [], t = it.tag;
+    if (it.promo) {
+      var until = it.promo_until && it.promo_until >= kyiv().key ? ' · до ' + ddmm(it.promo_until) : '';
+      out.push(el('span', 'tag promo', (t && !STATUS[t] ? t : PROMO[it.promo] || 'Акція') + until));
+      if (t && !STATUS[t]) t = null;
+    }
+    if (t) out.push(el('span', 'tag ' + (t === 'Хіт' ? 'hot' : 'status'), t));
+    if (it.low) out.push(el('span', 'tag low', 'залишилось мало'));
+    return out;
   }
 
   function render() {
@@ -292,30 +852,61 @@ label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 
       $('feat').hidden = false;
       $('feat-kicker').textContent = f.kicker || 'Хіт';
       $('feat-name').textContent = f.name;
-      $('feat-text').textContent = f.text || '';
-      $('feat-promo').textContent = f.promo_text || ''; $('feat-promo').hidden = !f.promo_text;
-      $('feat-price').replaceChildren(document.createTextNode(nf.format(f.price) + ' ₴'), el('small', null, f.unit === 'шт' ? 'за стакан' : 'за літр'));
-      var img = $('feat-img'); img.src = f.img; img.alt = f.name; img.onerror = function () { img.remove(); };
-      $('feat-step').replaceChildren(stepper(f, null, 'solo'));
+      $('feat-promo').textContent = nb(f.promo_text || ''); $('feat-promo').hidden = !f.promo_text;
+      var cup = f.unit === 'шт', vol = cup && /(\d+[,.]\d+)\s*л/.exec(f.text || ''), per = el('small', null, cup ? '' : 'за літр');   // объём стакана — из описания в меню («…у стакан 0,35 л…»); нет — просто «за стакан»
+      if (cup) per.append(el('span', 'ww', 'за стакан'), vol ? ' ' + vol[1].replace('.', ',') + NB + 'л' : '');   // .ww прячется, когда степпер раскрыт на узком экране
+      $('feat-price').replaceChildren(uah(f.price), per);
+      var img = $('feat-img'); if (img) { img.alt = f.name; img.onerror = function () { img.remove(); }; img.src = f.img; showImg(img); }
+      var fst = stepper(f, function (q) { $('feat').classList.toggle('on', q > 0); });
+      REF[f.id] = fst._show; $('feat-step').replaceChildren(fst);
+      each($('feat').querySelectorAll('.lim'), function (x) { x.remove(); }); $('feat').append(fst._lim);
     }
     var ul = $('taps'); ul.replaceChildren();
+    if (!M.items.length) ul.append(el('li', 'none', 'Пиво зараз оновлюємо — загляньте трохи пізніше.'));
     M.items.forEach(function (it) {
       ALL[it.id] = it;
-      var li = el('li');
-      var nm = el('span', 'nm', it.name);
-      if (it.tag) nm.append(el('span', 'tag' + (it.tag === 'Хіт' ? ' hot' : it.tag === 'Новинка' ? ' new' : ''), it.tag));
-      var nt = el('span', 'nt'); nt.append(el('b', null, nf.format(it.price) + ' ₴/л')); if (it.note) nt.append(document.createTextNode(' · ' + it.note));
+      var li = el('li'), nm = el('span', 'nm');
+      nm.append(el('span', null, it.name)); tags(it).forEach(function (t) { nm.append(t); });
+      var pr = el('span', 'pr'); pr.append(el('b', null, uah(it.price)), el('small', null, it.unit === 'шт' ? '/стакан' : '/л'));
       var save = el('span', 'save'); save.hidden = true;
-      var st = stepper(it, function (q) {
+      var st = stepper(it, function (q, dir) {
         li.classList.toggle('on', q > 0);
-        var d = discount(it, q); save.hidden = !d; save.textContent = d ? 'Акція: −' + nf.format(Math.round(d)) + ' ₴' : '';
+        var d = discount(it, q), was = !save.hidden, text = d ? 'Акція: −' + uah(d) : '';
+        save.hidden = !d; if (was && d) roll(save, text, dir); else put(save, text);
+        if (dir > 0) offerSnacks();
       });
-      li.append(glass(it.style), nm, st, nt, save);
+      REF[it.id] = st._show;
+      li.append(glass(it.style), nm);
+      if (it.note) li.append(el('span', 'nt', nb(it.note)));
+      li.append(pr, st, save, st._lim);
       ul.append(li);
     });
     var sn = M.snacks || [], pk = M.packs || [];
-    $('snacks-h').hidden = !sn.length; $('packs-h').hidden = !pk.length; $('snacks-note').hidden = !sn.length && !pk.length;
+    $('snacks-h').hidden = !sn.length; $('packs-h').hidden = !pk.length;
+    var has = { '#feat': !!f, '#taps-h': M.items.length > 0, '#snacks-h': sn.length > 0, '#packs-h': pk.length > 0 };
+    Array.prototype.forEach.call($('cats').querySelectorAll('a'), function (a) { a.hidden = !has[a.getAttribute('href')]; });
     snackCards(sn, $('snacks')); packTiles(pk, $('packs'));
+  }
+
+  // «1 690 ₴/кг» или «1 490–1 690 ₴/кг» — по видам, у которых есть цена кассы за кг; ни у кого нет — «ціна — на касі»
+  function kgTxt(s) {
+    var o = s.options || [], a = (o.length ? o.map(function (_, k) { return ((s.units && s.units[k]) || s.unit) === 'риб' ? null : s.kgs && s.kgs[k]; }) : [s.kg]).filter(Boolean);
+    if (!a.length) return nb('ціна — на касі');
+    var lo = Math.min.apply(null, a), hi = Math.max.apply(null, a);
+    return (lo < hi ? nf.format(lo) + '–' : '') + uah(hi) + '/кг';
+  }
+  // Ціна під назвою — того виду, що у списку: «84,50 ₴ за 50 г · 1 690 ₴/кг». У виду немає ціни — словами: чужий діапазон прийняли б за його ціну
+  function priceRow(box, it, range) {
+    if (it.unit === 'риб' || !it.kg) { box.replaceChildren(el('span', 'wd', nb(it.unit === 'риб' ? 'ціна за вагою' : 'ціна — на касі'))); return; }
+    var a = el('span'); a.append(el('b', null, uah(it.kg * it.step / 1000)), nb(' за ' + it.step + ' г')); box.replaceChildren(a, ' ', el('span', 'kg', range));
+  }
+
+  // після першого «+» у пива — один раз за візит підсвітити пілюлю «До пива»: дорога до снеків видна, список нічим не закритий
+  var PILL = $('cats').querySelector('[href="#snacks-h"]'), offered = false;
+  function offerSnacks() {
+    if (offered || $('snacks-h').hidden) return; offered = true;
+    if ($('snacks-h').getBoundingClientRect().top < window.innerHeight - 80) return;   // снеки й так на екрані
+    replay(PILL, 'hint'); setTimeout(function () { PILL.classList.remove('hint'); }, 2600);
   }
 
   // Снеки: категория (кальмар, риба, Lay's…) + выбор вида; у каждого вида свои граммы или пачки — можно взять несколько видов.
@@ -324,12 +915,17 @@ label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 
     grid.replaceChildren();
     list.forEach(function (s) {
       var c = el('div', 'snack' + (s.img ? '' : ' noimg'));   // без фото — без значка (Игорь 20.12: значки не годятся)
-      var ph = el('div', 'ph');
-      if (s.img) { var im = el('img'); im.src = s.img; im.alt = s.name; im.loading = 'lazy'; im.onerror = function () { im.remove(); }; ph.append(im); }
-      var row = el('div', 'row'), info = el('div', 'info');
-      info.append(el('b', null, s.name));
-      var opts = s.options || [];
-      if (!opts.length) { ALL[s.id] = s; info.append(el('small', 'hint', hintFor(s))); row.append(info, stepper(s, null, 'solo')); if (s.img) c.append(ph); c.append(row); grid.append(c); return; }
+      if (s.img) {
+        var ph = el('div', 'ph'), im = el('img'); im.alt = s.name; im.width = im.height = 56; im.loading = 'lazy'; im.decoding = 'async';
+        im.onerror = function () { im.remove(); }; im.src = s.img; showImg(im); ph.append(im); c.append(ph);
+      }
+      var hd = el('div', 'hd'), kg = kgTxt(s), px = el('small', 'px'), opts = s.options || [];
+      hd.append(el('b', null, nb(s.name)), px); c.append(hd);
+      if (!opts.length) {   // один вид: цена — под названием, степпер справа
+        ALL[s.id] = s; c.classList.add('one'); priceRow(px, s, kg);
+        var one = stepper(s, function (q) { c.classList.toggle('on', q > 0); });
+        REF[s.id] = one._show; c.append(one, one._lim); grid.append(c); return;
+      }
       var ids = opts.map(function (o, k) {
         var id = s.id + '~' + (s.ids && s.ids[k] != null ? s.ids[k] : k);
         var u = (s.units && s.units[k]) || s.unit, whole = u === 'риб';   // ціла риба — рибками, а не грамами (Игорь 20.12)
@@ -337,174 +933,489 @@ label.f.need select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(226, 
           kg: whole ? null : (s.kgs && s.kgs[k]) || null };
         return id;
       });
-      var sel = el('select', 'kind'); sel.setAttribute('aria-label', 'Вид: ' + s.name);
+      var sel = el('select', 'kind'); sel.setAttribute('aria-label', 'Вид: ' + s.name); px.id = 'px-' + s.id; sel.setAttribute('aria-describedby', px.id);
       opts.forEach(function (o, k) { var op = el('option', null, o); op.value = String(k); sel.append(op); });
       var first = ids.findIndex(function (id) { return qty[id]; }); sel.value = String(first < 0 ? 0 : first);
-      var chosen = el('small', 'chosen'), hint = el('small', 'hint');
-      function note() {
-        var picked = ids.filter(function (id) { return qty[id]; }).map(function (id) {
-          var it = ALL[id], e = estOf(it, qty[id]); return it.kind + ' ' + amount(qty[id], it.unit) + (e ? ' ≈ ' + nf.format(e) + ' ₴' : '');
+      var ctl = el('div', 'ctl'), hint = el('small', 'hint', nb('ціла рибка — зважимо при вас')), chosen = el('div', 'chosen'), st = null, kd = el('div', 'kd'); hd.append(hint); kd.append(sel);
+      var cur = function () { return ids[+sel.value]; }, had = {};
+      function note() {   // пилюли выбранных видов: «стружка — 100 г ≈ 169 ₴ ✕»
+        var picked = ids.filter(function (id) { return qty[id]; });
+        var foc = chosen.contains(document.activeElement) ? document.activeElement.dataset.f : null;   // с клавиатуры: не терять место при перерисовке
+        c.classList.toggle('on', picked.length > 0); chosen.hidden = !picked.length; chosen.replaceChildren();
+        picked.forEach(function (id) {
+          var it = ALL[id], e = estOf(it, qty[id]), p = el('span', 'pick' + (id === cur() ? ' cur' : ''));
+          var b = el('button', 'pick-b'), x = el('button', 'pick-x'); b.type = x.type = 'button'; b.dataset.f = 'b~' + id; x.dataset.f = 'x~' + id;
+          b.append(nb(it.kind) + NB + '— ', el('span', 'q', amount(qty[id], it.unit) + (e ? ' ' + approx(e, true) : '')));
+          b.addEventListener('click', function () { if (id === cur()) return; sel.value = String(ids.indexOf(id)); sel.dispatchEvent(new Event('change', { bubbles: true })); });
+          x.setAttribute('aria-label', 'Прибрати: ' + it.name); x.append(ico('x'));
+          x.addEventListener('click', function () { flipBelow(c, function () { qty[id] = 0; REF[id](); update(); }); buzz('remove'); });   // ключ не удаляем: порядок позиций в заказе тот же
+          p.append(b, x); chosen.append(p);
+          if (!had[id]) anim(p, [{ opacity: 0.01, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: EASE.out });
         });
-        chosen.textContent = picked.length ? 'Обрано: ' + picked.join(', ') : ''; chosen.hidden = !picked.length;
+        had = {}; picked.forEach(function (id) { had[id] = 1; });
+        if (foc) { var f = chosen.querySelector('[data-f="' + foc + '"]') || chosen.querySelector('button') || sel; f.focus({ preventScroll: true }); }
       }
-      var st = stepper(ALL[ids[+sel.value]], note, 'solo');
-      hint.textContent = hintFor(ALL[ids[+sel.value]]);
-      sel.addEventListener('change', function () { var it = ALL[ids[+sel.value]], nst = stepper(it, note, 'solo'); row.replaceChild(nst, st); st = nst; hint.textContent = hintFor(it); haptic(); });
-      row.className = 'row opt'; row.append(el('b', null, s.name), st, sel, hint, chosen); note();
-      if (s.img) c.append(ph); c.append(row); grid.append(c);
+      function setKind() {   // цена, подсказка и степпер — для вида, выбранного в списке
+        var it = ALL[cur()], nst = stepper(it, note);
+        priceRow(px, it, kg); hint.hidden = it.unit !== 'риб';
+        if (st) { ctl.replaceChild(nst, st); st._lim.replaceWith(nst._lim); } else { ctl.append(kd, nst); c.append(ctl, nst._lim, chosen); }
+        st = nst;
+      }
+      ids.forEach(function (id) { REF[id] = function () { if (id === cur()) st._show(); else note(); }; });
+      setKind();
+      sel.addEventListener('change', function () { flipBelow(c, setKind); [px, hint, st].forEach(function (x) { anim(x, [{ opacity: 0.01 }, { opacity: 1 }], { duration: 160, easing: EASE.out }); }); buzz('tick'); });
+      grid.append(c);
     });
+  }
+
+  // Що пишемо на плитці: [марка, смак]. Марка — латиниця в назві групи («Попкорн Big Bob») або з самої пачки: «До бочкового», KRAMBALS, Long Chips.
+  // «Ще чипси», «Грінки й палички» — полиця, а не марка: тоді рядка марки немає
+  function brandOf(group, o) {
+    var LAT = /[A-Za-z][\w'’.&-]*(?: [A-Za-z][\w'’.&-]*)*/, g = LAT.exec(group); if (g) return [g[0], o];
+    var q = /^«([^»]+)»\s+(\S.*)$/.exec(o); if (q) return [q[1], q[2]];
+    var m = LAT.exec(o), rest = m && o.replace(m[0], '').replace(/\s+/g, ' ').trim();
+    return rest && m[0] !== 'BBQ' ? [m[0], rest] : ['', o];
   }
 
   // Пачки: у каждого вкуса своя плитка с фото упаковки — покупатель видит пачку, продавец берёт её и пробивает по штрихкоду
   // (Игорь 20.12). Фото — imgs, вес — ws из menu.json (menu_sync.py). Меню без фото (старое) — прежние карточки с выбором.
   function packTiles(list, box) {
     box.replaceChildren();
-    var old = [];
-    list.forEach(function (s) {
-      var opts = s.options || [];
-      if (!s.imgs || !opts.length) { old.push(s); return; }
-      var grp = el('div', 'pk'), head = el('div', 'pk-h'), more = el('small', null, 'гортайте →');
-      more.hidden = true; head.append(el('b', null, s.name), more);
-      var strip = el('div', 'strip');
-      opts.forEach(function (o, k) {
+    var old = [], shelf = list.filter(function (s) { var ok = s.imgs && (s.options || []).length; if (!ok) old.push(s); return ok; });
+    var brands = el('div', 'brands'), strip = el('div', 'strip'), tabs = [], tiles = [], hold = 0;
+    brands.setAttribute('role', 'group'); brands.setAttribute('aria-label', 'Марки');
+    function setBrand(n) {   // активная марка — кремовая и всегда на виду в своём ряду
+      var b = tabs[n]; if (!b || b.getAttribute('aria-current') === 'true') return;
+      tabs.forEach(function (x) { if (x === b) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
+      brands.scrollTo({ left: Math.max(0, b.offsetLeft - (brands.clientWidth - b.offsetWidth) / 2), behavior: reduced() ? 'auto' : 'smooth' });
+    }
+    shelf.forEach(function (s, n) {
+      var tab = el('button', null, s.name), head = null; tab.type = 'button'; tabs.push(tab); brands.append(tab);
+      tab.addEventListener('click', function () {   // только вбок, страница не прыгает; hold — пока лента едет сама, марка остаётся нажатой
+        hold = Date.now() + 1200; setBrand(n); buzz('tick');
+        strip.scrollTo({ left: Math.max(0, head.offsetLeft - parseFloat(getComputedStyle(strip).paddingLeft)), behavior: reduced() ? 'auto' : 'smooth' });
+      });
+      s.options.forEach(function (o, k) {
         var id = s.id + '~' + (s.ids && s.ids[k] != null ? s.ids[k] : k), w = (s.ws && s.ws[k]) || '';
         var it = ALL[id] = { id: id, name: s.name + ' · ' + o + (w ? ', ' + w : ''), kind: o, unit: s.unit, step: s.step, min: s.min, price: null };
-        var t = el('div', 'tile'), pic = el('div', 'pic'), src = s.imgs[k];
-        var none = function () { pic.classList.add('none'); pic.textContent = s.name; };
-        if (src) { var im = el('img'); im.src = src; im.alt = s.name + ' — ' + o; im.width = 240; im.height = 240; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = function () { im.remove(); none(); }; pic.append(im); }
+        var t = el('div', 'tile'), pic = el('div', 'pic'), src = s.imgs[k], b = brandOf(s.name, o);
+        var none = function () { pic.classList.add('none'); pic.textContent = b[0] || s.name; };
+        if (src) { var im = el('img'); im.alt = s.name + ' — ' + o; im.width = 240; im.height = 240; im.loading = 'lazy'; im.decoding = 'async'; im.onerror = function () { im.remove(); none(); }; im.src = src; showImg(im); pic.append(im); }
         else none();
-        t.append(pic, el('span', 'nm', o));
-        if (w) t.append(el('span', 'w', w));
-        t.append(stepper(it, function (q) { t.classList.toggle('on', q > 0); }, null, true));
-        strip.append(t);
+        var st = stepper(it, function (q) { t.classList.toggle('on', q > 0); }); REF[id] = st._show;
+        t.append(pic); if (b[0]) t.append(el('span', 'br', b[0])); t.append(el('span', 'nm', nb(b[1])));
+        if (w) t.append(el('span', 'w', nb(w)));
+        t.append(st, st._lim);
+        if (!head) { head = t; t.classList.add('first'); t.dataset.brand = s.id; }
+        t._n = n; tiles.push(t); strip.append(t);
       });
-      grp.append(head, strip); box.append(grp);
-      requestAnimationFrame(function () { more.hidden = strip.scrollWidth <= strip.clientWidth + 4; });
     });
+    if (shelf.length) {
+      if (shelf.length > 1) box.append(brands);
+      box.append(strip); setBrand(0);
+      strip.addEventListener('pointerdown', function () { hold = 0; }, { passive: true });
+      if (window.IntersectionObserver) {   // листают ленту — марка самой левой видимой плитки становится активной
+        var io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) { e.target._seen = e.intersectionRatio >= 0.6; });
+          var left = tiles.find(function (t) { return t._seen; }); if (left && Date.now() > hold) setBrand(left._n);
+        }, { root: strip, threshold: 0.6 });
+        tiles.forEach(function (t) { io.observe(t); });
+      }
+    }
     if (old.length) { var rest = el('div', 'snacks'); box.append(rest); snackCards(old, rest); }
   }
 
-  function minutes(hm) { var p = hm.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
-  function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  function hm(m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
-  function hoursOn(key) {   // 22.12: у свята свої години — menu.json → shop.special, напр. {"2026-12-31": {"close": "20:00"}}
-    var s = (M.shop.special || {})[key] || {};
-    return { open: minutes(s.open || M.shop.open), close: minutes(s.close || M.shop.close) };
+  // ---- час: завжди київський, навіть якщо телефон живе в іншому поясі ----
+  var KF = null;
+  ['Europe/Kyiv', 'Europe/Kiev', ''].some(function (z) {   // старі телефони знають лише Kiev; зовсім не знають — місцевий час
+    var o = { hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }; if (z) o.timeZone = z;
+    try { KF = new Intl.DateTimeFormat('en-US', o); return true; } catch (e) { return false; }
+  });
+  function kyiv() {   // { key: '2026-12-22', m: хвилини від півночі }
+    var p = {}; KF.formatToParts(Date.now()).forEach(function (x) { p[x.type] = x.value; });
+    return { key: p.year + '-' + p.month + '-' + p.day, m: (p.hour % 24) * 60 + Number(p.minute) };
   }
-  function slots() {
-    var out = [], now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
-    var today = dayKey(now), tomorrow = dayKey(new Date(now.getTime() + 86400000));
-    var h = hoursOn(today), first = Math.max(h.open + 15, Math.ceil((nowM + 20) / 15) * 15);
-    if (first <= h.close - 15) {
-      out.push({ v: today + 'T' + hm(first), t: 'Якнайшвидше — о ' + hm(first) });
-      for (var m = first + 15; m <= h.close - 15; m += 15) out.push({ v: today + 'T' + hm(m), t: 'Сьогодні о ' + hm(m) });
-    }
-    var t = hoursOn(tomorrow);
-    for (var k = t.open + 15; k <= t.close - 15; k += 15) out.push({ v: tomorrow + 'T' + hm(k), t: 'Завтра о ' + hm(k) });
+  function addDays(key, n) { var p = key.split('-'); return new Date(Date.UTC(+p[0], p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
+  function minutes(hm) { var p = hm.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+  function hm(m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  function at(t) { return (/^(0?1|11):/.test(t) ? 'об' : 'о') + NB + t; }   // «об 11:00», «о 14:00» — як пише бот
+  function dm(key) { var p = key.split('-'); return Number(p[2]) + '.' + p[1]; }   // «1.01»
+  function wd(key) { return ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(key + 'T00:00:00Z').getUTCDay()]; }
+  function setText(node, t) { if (node.textContent !== t) node.textContent = t; }
+
+  var SHOP = null;   // години, адреса, свята: з меню, а до нього — з минулого заходу (pb_shop)
+  function hoursOn(key) {   // 22.12: у свята свої години — menu.json → shop.special, напр. {"2026-12-31": {"close": "20:00"}}
+    var s = (SHOP.special || {})[key] || {};
+    return { open: minutes(s.open || SHOP.open), close: minutes(s.close || SHOP.close) };
+  }
+  function hoursTxt(s) { return s.open && s.close ? s.open + '–' + s.close : s.close ? 'до' + NB + s.close : 'з' + NB + s.open; }
+  function shopNow() {   // відчинено / скоро зачиняємось (остання година) / зачинено — і коли відкриємось
+    var k = kyiv(), h = hoursOn(k.key), later = k.m >= h.open;
+    if (later && k.m < h.close) return { st: h.close - k.m <= 60 ? 'soon' : 'open', till: hm(h.close) };
+    return { st: 'closed', tomorrow: later, open: hm(later ? hoursOn(addDays(k.key, 1)).open : h.open) };
+  }
+  function renderShop(shop) {
+    if (shop) { SHOP = shop; setText($('chip-addr-t'), nb(shop.address + (shop.place ? ' · ' + shop.place : ''))); }
+    var s = shopNow(), chip = $('chip-hours'), k = kyiv(), tom = addDays(k.key, 1), lim = addDays(k.key, 14), sp = SHOP.special || {}, h = hoursOn(k.key);
+    chip.className = 'chip ' + s.st;
+    setText(chip, s.st === 'closed' ? 'Зачинено до ' + s.open : s.st === 'soon' ? 'Зачиняємось ' + at(s.till) : 'Відчинено до ' + s.till);
+    // свято сьогодні чи завтра — коротким помітним рядком під розділами (кожен зайвий рядок ховає сорт пива); решта свят — дрібно в шапці
+    var say = [], t = sp[k.key], n = sp[tom];
+    if (t && t.open && k.m < h.open) say.push('Сьогодні працюємо ' + hoursTxt(t));
+    else if (t && t.close && k.m < h.close) say.push('Сьогодні працюємо до ' + t.close);
+    if (n) say.push('Завтра, ' + dm(tom) + ', працюємо ' + hoursTxt(n) + ' — замовте' + NB + 'вже' + NB + 'сьогодні');
+    var hol = Object.keys(sp).sort().filter(function (d) { return d > k.key && d <= lim && !(n && d === tom); }).map(function (d) { return dm(d) + ' ' + hoursTxt(sp[d]); });
+    var sig = say.join('|') + '#' + hol.join('|'), box = $('hol-banner'), hb = $('chip-hol');
+    if (renderShop.sig === sig) return; renderShop.sig = sig;
+    box.replaceChildren(ico('cal')); say.forEach(function (x) { box.append(el('p', null, nb(x))); }); box.hidden = !say.length;
+    var row = el('span'); row.append(el('span', 'vh', 'На свята: ')); hb.replaceChildren(ico('cal'), row); hb.hidden = !hol.length;
+    hol.forEach(function (x, i) { if (i) row.append(NB + '· '); row.append(el('span', 'nw', x)); });   // «31.12 до 20:00 · 1.01 з 14:00»: день не рветься, «·» лишається в кінці рядка
+  }
+
+  // Час, на який готуємо: не раніше ніж за 20 хв, крок 15, від open+15 до close−15, сьогодні й завтра — правило, як і було.
+  // keep — уже обраний час: лишається у списку, поки до нього не менше 10 хв. Інакше «якнайшвидше» зникало б, поки людина пише коментар
+  function slots(keep) {
+    var out = [], k = kyiv(), tom = addDays(k.key, 1), h = hoursOn(k.key), t = hoursOn(tom);
+    var first = Math.max(h.open + 15, Math.ceil((k.m + 20) / 15) * 15), q = keep && keep.slice(0, 10) === k.key ? minutes(keep.slice(11)) : null;
+    if (q !== null && q < first && q >= k.m + 10 && q >= h.open + 15) first = q;
+    for (var m = first; m <= h.close - 15; m += 15) out.push({ v: k.key + 'T' + hm(m), t: hm(m) + (m === first ? ' — якнайшвидше' : ''), d: 0, m: m });
+    for (var j = t.open + 15; j <= t.close - 15; j += 15) out.push({ v: tom + 'T' + hm(j), t: 'завтра ' + hm(j), d: 1, m: j });   // «завтра» — в самому варіанті: у закритому полі назви групи не видно
     return out;
   }
-
   function slotShort(v) {   // «15:30» або «завтра 15:30» — для кнопки
-    var p = String(v).split('T'); if (p.length < 2) return '';
-    var d = new Date(), today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    return (p[0] === today ? '' : 'завтра ') + p[1].slice(0, 5);
+    var p = String(v).split('T'); return p.length < 2 ? '' : (p[0] === kyiv().key ? '' : 'завтра ') + p[1].slice(0, 5);
   }
-  function update() {
-    var t = totals();
-    $('when').hidden = $('when-h').hidden = !t.n;
-    // розбивка — коли в замовленні не тільки напої з точною ціною
-    var box = $('sum-lines'); box.replaceChildren();
-    var what = []; if (t.liters) what.push(amount(t.liters, 'л')); if (t.cups) what.push(cups(t.cups));
-    var ln = function (a, b) { var d = el('div', 'ln sub'); d.append(el('span', null, a), el('b', null, b)); box.append(d); };
-    var split = t.drinks && t.estN;   // над підсумком — лише те, що в нього входить: напої точно + вагове орієнтовно
-    if (split) { ln((t.cups ? 'Напої' : 'Пиво') + (what.length ? ' · ' + what.join(' + ') : ''), nf.format(t.sum) + ' ₴'); ln('Снеки на вагу', '≈ ' + nf.format(t.est) + ' ₴'); }
-    $('sum-items').textContent = 'До оплати' + (!split && t.drinks && what.length ? ' · ' + what.join(' + ') : '');
-    $('sum').textContent = t.approx ? (t.rough ? '≈ ' : '') + nf.format(t.approx) + ' ₴' : 'на касі';
-    // під підсумком — що порахує каса окремо: ціла риба й вагове без ціни (за вагою), пачки
-    var more = []; if (t.loose.length) more.push(t.loose.join(', ') + ' (за вагою)'); if (t.packs) more.push(packsTxt(t.packs));
-    $('sum-more').hidden = !more.length;
-    $('sum-more').firstChild.textContent = more.length ? (t.approx ? '+ на касі: ' : '') + more.join(', ') : '';
-    $('sum-save').hidden = !t.save; $('sum-save').textContent = t.save ? 'Знижка за акціями: −' + nf.format(t.save) + ' ₴' : '';
-    $('sum-note').textContent = (t.estN || t.loose.length ? 'Вагове зважимо при вас — точну суму покаже каса. ' : '') + 'Оплата в магазині — готівкою або карткою.';
-    // час — обов'язково (Игорь 20.12: «нажал, не увидев, что внизу есть еще поля»)
-    var slot = $('slot').value;
-    var sumTxt = t.approx ? (t.rough ? '≈ ' : '') + nf.format(t.approx) + ' ₴' : 'оплата на касі';
-    // сума — на кнопці завжди, і поки час не обрано (Игорь 20.12: «А примерную сумму почему не показывает?» — у Telegram кнопка
-    // писала тільки «Далі — оберіть час ↓», а сума була лише внизу форми)
-    var label = !t.n ? 'Оберіть пиво чи снеки' : !slot ? (t.approx ? 'Разом ' + sumTxt : 'Оплата на касі') + ' · оберіть час ↓' : 'Замовити · ' + slotShort(slot) + ' · ' + sumTxt;
-    if (inTg && tg.MainButton) {
-      try { tg.MainButton.setText(label); if (t.n) { tg.MainButton.enable(); tg.MainButton.show(); } else tg.MainButton.hide(); } catch (e) {}
-    } else { $('send').textContent = label; $('send').disabled = !t.n; }
+  function groupName(key, d) { var s = (SHOP.special || {})[key]; return (d ? 'Завтра, ' : 'Сьогодні, ') + wd(key) + ' ' + dm(key) + (s ? ' · ' + hoursTxt(s) : ''); }
+  function fillSlots(list, cur) {
+    var sel = $('slot'), ph = el('option', null, 'Оберіть час'), grp = null;   // без часу за замовчуванням (Игорь 20.12)
+    ph.value = ''; ph.disabled = true; sel.replaceChildren(ph);
+    list.forEach(function (s, i) {
+      if (!i || list[i - 1].d !== s.d) { grp = el('optgroup'); grp.label = groupName(s.v.slice(0, 10), s.d); sel.append(grp); }
+      var o = el('option', null, s.t); o.value = s.v; grp.append(o);
+    });
+    sel.value = cur || ''; if (!cur) ph.selected = true;
+    // чипси: найближчий час і ще чотири на :00 та :30, решта — у списку нижче.
+    // Завтра свято зі своїми годинами (банер кличе замовити вже сьогодні) — сьогоднішніх три й два завтрашніх: 23.12 «… 13:30 | Завтра | 11:30 | 12:00»
+    var box = $('opts'), far = -99, left = 5, day = 0, eve = !!(SHOP.special || {})[addDays(kyiv().key, 1)], today = eve ? 3 : 5; box.replaceChildren();
+    var lt = document.querySelector('label[for="slot"]').firstChild, ltx = eve ? 'На котру годину — сьогодні чи завтра' : 'На котру годину приготувати';
+    if (lt && lt.nodeType === 3 && lt.nodeValue !== ltx) lt.nodeValue = ltx;
+    list.forEach(function (s, i) {
+      var abs = s.d * 1440 + s.m; if (!left || (!s.d && !today) || (i && (s.m % 30 || abs - far < 30))) return;
+      if (s.d && !day) { day = 1; box.append(el('span', 'opts-d', 'Завтра')); }
+      var asap = !i && !s.d, b = el('button', 'opt', asap ? 'Якнайшвидше · ' + hm(s.m) : hm(s.m));
+      b.type = 'button'; b.dataset.slot = s.v; if (!asap) b.setAttribute('aria-label', (s.d ? 'Завтра ' : 'Сьогодні ') + at(hm(s.m)));
+      b.addEventListener('click', function () { if (sel.value === s.v) return; sel.value = s.v; sel.dispatchEvent(new Event('change', { bubbles: true })); });
+      box.append(b); far = abs; left--; if (!s.d) today--;
+    });
+    var more = el('button', 'opt', 'Інший час…'); more.type = 'button';
+    more.addEventListener('click', function () { if (!$('slot-f').classList.contains('need')) replay(RING, 'look'); openPicker(); }); box.append(more);
+    syncOpts();
+  }
+  var RING = $('slot-f').querySelector('.ring');
+  function ringOff() { RING.classList.remove('go', 'look'); }
+  RING.addEventListener('animationend', ringOff);   // иначе прошлая анимация ожила бы при следующей смене состояния
+  function openPicker() { var s = $('slot'); try { s.focus({ preventScroll: true }); if (s.showPicker) s.showPicker(); } catch (e) {} }
+  function syncOpts() {
+    var v = $('slot').value, row = $('opts');
+    each(row.querySelectorAll('[data-slot]'), function (b) {
+      var on = b.dataset.slot === v;
+      if (on && b.getAttribute('aria-pressed') !== 'true') { var r = b.getBoundingClientRect(), w = row.getBoundingClientRect(); if (r.left < w.left + 12 || r.right > w.right - 12) rowTo(row, b); }   // видно цілком — ряд стоїть на місці й не ріже сусідній чипс
+      b.setAttribute('aria-pressed', String(on));
+    });
   }
 
-  function needTime() {   // нажали «Замовити» без часу — ведём до поля і підсвічуємо
-    $('when').hidden = $('when-h').hidden = false;
-    $('slot-f').classList.add('need'); $('slot-need').hidden = false;
-    $('when-h').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    try { tg.HapticFeedback.notificationOccurred('warning'); } catch (e) {}
-    setTimeout(function () { try { $('slot').focus({ preventScroll: true }); if ($('slot').showPicker) $('slot').showPicker(); } catch (e) {} }, 500);
+  // Сторінка могла лежати відкритою: перечитуємо години, а обраний час, що минув, скидаємо. Повертає, що сказати покупцеві, або ''.
+  // Список під пальцем не чіпаємо (відкритий вибір на телефоні рахує варіанти за номером) — перебудуємо, щойно його закриють (force)
+  function refreshSlots(force) {
+    if (SHOP) renderShop();
+    if (!M) return '';
+    var sel = $('slot'), cur = sel.value, list = slots(cur), sig = list.map(function (s) { return s.v; }).join(), k = kyiv(), s = shopNow(), lost = '';
+    if (cur && !list.some(function (x) { return x.v === cur; })) lost = cur <= k.key + 'T' + hm(k.m) ? 'Час ' + cur.slice(11) + ' уже минув — оберіть інший.' : 'На ' + cur.slice(11) + ' уже не встигнемо — оберіть інший час.';
+    var note = s.st === 'closed' ? 'Зараз зачинено — замовлення передамо продавцю ' + (s.tomorrow ? 'завтра ' : '') + at(s.open) + '.'
+      : !list.length || list[0].d ? 'Сьогодні вже не встигнемо приготувати — оберіть час на завтра. До ' + s.till + ' чекаємо вас у магазині.' : '';
+    setText($('when-note-t'), nb(note)); $('when-note').hidden = !note;
+    if (!lost && (sig === refreshSlots.sig || (!force && document.activeElement === sel))) return '';
+    refreshSlots.sig = sig; fillSlots(list, lost ? '' : cur);
+    if (lost) { askTime(lost, false); update(); }
+    return lost;
+  }
+  function askTime(text, red) {   // підказка біля поля часу
+    var f = $('slot-f'); f.classList.remove('done'); f.classList.add('need'); f.classList.toggle('need2', red);
+    $('slot-need').textContent = nb(text); $('slot-need').hidden = false;
+  }
+  // ---- «Ваше замовлення» ----
+  var ROWS = {};   // id → рядок: при кожному «+» міняємо тільки те, що змінилось
+  function orderRow(id) {   // назва — сума, під ними степпер: кількість міняється тут же; на найменшій «−» стає ✕ і прибирає позицію
+    var it = ALL[id], li = el('li'), c = el('div', 'o-c'), m = el('button', 'o-b'), p = el('button', 'o-b more'), max = maxFor(it.unit); m.type = p.type = 'button';
+    li._q = el('span', 'o-q'); li._p = el('span', 'o-p'); li._s = el('span', 'o-s'); p.append(ico('plus')); p.setAttribute('aria-label', 'Збільшити: ' + it.name);
+    c.append(m, li._q, p); li.append(el('b', 'o-n', nb(it.name)), li._s, c, li._p);
+    li._sync = function (q) { var last = q <= it.min; if (li._last !== last) { li._last = last; m.replaceChildren(ico(last ? 'x' : 'minus')); m.setAttribute('aria-label', (last ? 'Прибрати: ' : 'Зменшити: ') + it.name); } p.classList.toggle('at-max', q >= max); };
+    function set(q) { qty[id] = q; REF[id](); update(); }
+    p.addEventListener('click', function () { var q = qty[id]; if (q >= max) { buzz('limit'); shake(li._q); return; } set(Math.min(q + it.step, max)); buzz('tick'); });
+    m.addEventListener('click', function () {   // ключ у qty лишається: порядок позицій у замовленні той самий
+      var q = qty[id] - it.step; if (q >= it.min) { set(q); buzz('tick'); return; }
+      var near = li.nextElementSibling || li.previousElementSibling, keys = document.activeElement === m;
+      flipBelow(li, function () { set(0); }); buzz('remove');
+      if (keys && near && near.isConnected) near.querySelector('.o-b').focus({ preventScroll: true });
+    });
+    return li;
+  }
+  function renderOrder(t) {
+    var ul = $('order-list'), list = payloadItems(), live = {};
+    list.forEach(function (r, i) {
+      var id = r[0], q = r[1], it = ALL[id], li = ROWS[id] || (ROWS[id] = orderRow(id)), own = it.price != null, d = own ? discount(it, q) : 0, e = estOf(it, q);
+      live[id] = 1;
+      li._sync(q); setText(li._q, amount(q, it.unit)); setText(li._p, d ? 'акція −' + uah(d) : ''); li._p.hidden = !d;
+      setText(li._s, own ? uah(q * it.price - d) : e ? approx(e, true) : it.unit === 'пач' ? 'на касі' : 'за вагою'); li._s.classList.toggle('till', !own && !e);
+      if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null);
+    });
+    Object.keys(ROWS).forEach(function (id) { if (!live[id]) { ROWS[id].remove(); delete ROWS[id]; } });
+    $('order-lim').hidden = list.length <= 20;   // бот бере перші 20 рядків
+    var what = []; if (t.liters) what.push(amount(t.liters, 'л')); if (t.cups) what.push(cups(t.cups));
+    setText($('order-vol'), what.join(' + '));
+    // під підсумком — що порахує каса окремо: ціла риба й вагове без ціни (за вагою), пачки
+    var more = []; if (t.loose.length) more.push(t.loose.join(', ') + ' (за' + NB + 'вагою)'); if (t.packs) more.push(packsTxt(t.packs));
+    $('sum-save').hidden = !t.save; setText($('sum-save-n'), t.save ? '−' + uah(t.save) : '');
+    // код «Сусід» каса рахує сама — у суму його не закладаємо, але нагадуємо, коли стаканів уже два
+    var f = M.featured, tip = f && qty[f.id] >= 2 && /Сусід/.test(f.promo_text || ''); $('sum-tip').hidden = !tip;
+    if (tip) setText($('sum-tip-t'), nb(f.name + ': ' + f.promo_text.replace(/^Скажіть /, 'скажіть на касі ').replace(/^[А-ЯІЇЄҐ](?=[а-яіїєґ])/, function (c) { return c.toLowerCase(); }).replace(/([^.!?…])\s*$/, '$1.')));
+    $('sum-more').hidden = !(t.approx && more.length); setText($('sum-more'), 'Окремо на касі: ' + more.join(', '));
+    setText($('sum-note'), nb('Оплата в магазині — готівкою або карткою. ' + (t.estN || t.loose.length ? 'Вагове зважимо при вас — точну суму покаже каса. ' : '') + 'Якщо чогось не буде — продавець запропонує заміну.'));
+  }
+
+  // Пляшки: окремого поля в боті немає, тому кнопка дописує фразу в коментар. Друга кнопка замінює першу, повторний тап прибирає.
+  // Фразу впізнаємо в будь-якому місці, але точно як на кнопці: «2 пляшки по 1 л» чи «Пляшки по 1 літру» — уже слова покупця, їх не чіпаємо
+  var BOTTLES = ['Пляшки по 1 л', 'Пляшки по 2 л'], byBtn = false;   // byBtn — фразу поставила кнопка, а не людина руками
+  function bottle(i) { return new RegExp(BOTTLES[i] + '(?!іт)'); }
+  function without(v, i) {   // без фрази й роздільника біля неї; решта тексту — знак у знак
+    for (var m; (m = bottle(i).exec(v));) {
+      var a = v.slice(0, m.index), b = v.slice(m.index + m[0].length).replace(/^[\s;,.]+/, '');
+      v = b ? a + b : a.replace(/[\s;,]+$/, '');
+    }
+    return v;
+  }
+  function setBottle(i, on) {   // on — поставити: на місце іншої фрази, а якщо її немає — на початок, щоб дописували після «; »
+    var c = $('comment'), v = c.value, other = bottle(1 - i);
+    if (!on) v = without(v, i);
+    else if (other.test(v)) v = without(v.replace(other, BOTTLES[i]), 1 - i);
+    else v = BOTTLES[i] + (v.trim() ? '; ' + v : '');
+    if (v.length > 200) return false;
+    c.value = v; byBtn = on; syncComment(); return true;
+  }
+  function syncComment() {
+    var c = $('comment'), n = c.value.length, any = false;
+    c.style.height = 'auto'; c.style.height = Math.max(88, c.scrollHeight) + 'px';
+    each($('bottles').children, function (b, i) { var on = bottle(i).test(c.value); b.setAttribute('aria-pressed', String(on)); any = any || on; });
+    if (!any) byBtn = false;
+    $('comment-n').hidden = n < 150; setText($('comment-n'), n + '/200');
+  }
+  function syncBottles(t) {   // по 2 л — лише коли якогось пива вже є 2 літри
+    var two = Object.keys(qty).some(function (id) { return qty[id] >= 2 && ALL[id] && ALL[id].unit === 'л'; }), b = $('bottles').children;
+    $('bottles').hidden = !t.liters; b[1].hidden = !two;
+    // пива вже немає (або менше ніж 2 л) — прибираємо те, що дописала кнопка; написане руками лишається
+    if (byBtn) each(b, function (x, i) { if ((!t.liters || (i && !two)) && x.getAttribute('aria-pressed') === 'true') setBottle(i, false); });
+  }
+
+  // Кнопка Telegram: одна подія на зміну (менше миготіння); блиск — коли замовлення готове до відправки (7.10+, не при «менше руху»)
+  var MBS = {};
+  function setMain(text, visible, ready) {
+    var p = {}, has = false, shine = !!(ready && !reduced());
+    if (MBS.text !== text) { p.text = MBS.text = text; has = true; }
+    if (MBS.vis !== visible) { p.is_visible = MBS.vis = visible; p.is_active = true; has = true; }
+    if (MBS.shine !== shine && since('7.10')) { p.has_shine_effect = MBS.shine = shine; has = true; }
+    if (has) try { tg.MainButton.setParams(p); } catch (e) { MBS = {}; }   // не прийняли — наступного разу надішлемо все заново
+  }
+  function since(v) { return !!(inTg && tg.isVersionAtLeast && tg.isVersionAtLeast(v)); }
+  var guard = false;
+  function confirmClose(on) {   // є що втратити — Telegram перепитає, перш ніж закрити вікно
+    if (guard === on || !since('6.2')) return; guard = on;
+    try { if (on) tg.enableClosingConfirmation(); else tg.disableClosingConfirmation(); } catch (e) {}
+  }
+
+  function update() {
+    var t = totals(), on = t.n > 0, slot = $('slot').value, sum = sumFull(t) || 'на касі', btn = sumShort(t);
+    ['order-h', 'order', 'when-h', 'when'].forEach(function (id) { $(id).hidden = !on; });
+    var dir = t.approx > last.sum ? 1 : t.approx < last.sum ? -1 : 0, first = !last.n && on; last = { sum: t.approx, n: t.n };
+    renderOrder(t); syncBottles(t); roll($('sum'), sum, dir); tell(on ? 'Разом ' + sum : 'Замовлення порожнє');
+    // Сума — на кнопці завжди, і поки час не обрано (Игорь 20.12: «А примерную сумму почему не показывает?»). Час — обов'язково, тому без нього кнопка веде до поля
+    var label = !on ? 'Оберіть, що замовити' : !slot ? (btn ? 'Разом ' + btn : 'Оплата на касі') + ' · оберіть час ↓' : 'Замовити · ' + slotShort(slot) + ' · ' + (btn || 'на касі');
+    if (inTg && tg.MainButton) setMain(label, on, !!(on && slot));
+    else { roll($('send'), label, dir || 1); $('send').disabled = !on; if (first) replay($('send'), 'bump'); }
+    confirmClose(on);
+  }
+  var last = { sum: 0, n: 0 }, asked = 0;   // asked — сколько раз подряд нажали «Замовити» без времени
+
+  // Для диктора — окремий прихований рядок: барабан збирає суму з шматків, а тут одна фраза «Микулин 900: 2 л. Разом 178 ₴», коли пальці зупинились
+  var SAID = {}, sayT = 0;
+  function tell(total) {
+    clearTimeout(sayT); sayT = setTimeout(function () {
+      var ch = Object.keys(qty).filter(function (id) { return ALL[id] && (qty[id] || 0) !== (SAID[id] || 0); }); if (!ch.length) return;
+      $('say').textContent = ch.map(function (id) {
+        SAID[id] = qty[id]; return ALL[id].name + ': ' + (qty[id] ? amount(qty[id], ALL[id].unit) + (qty[id] >= maxFor(ALL[id].unit) ? ', більше — у коментарі' : '') : 'прибрано');
+      }).join(', ') + '. ' + total;
+    }, 600);
+  }
+
+  function needTime(lost) {   // нажали «Замовити» без часу — це «далі», а не помилка: ведемо до поля. Другий раз поспіль — червоним
+    var again = !lost && asked > 0; asked++;
+    askTime(lost || 'Оберіть час — і можна замовляти', again); buzz(again ? 'nudge2' : 'nudge');
+    scrollToEl($('slot-f'), { block: 'center', then: function () {
+      replay(RING, 'go');
+      if (again) openPicker(); else try { $('slot').focus({ preventScroll: true }); } catch (e) {}
+    } });
   }
 
   function payloadItems() { return Object.keys(qty).filter(function (id) { return qty[id] && ALL[id]; }).map(function (id) { return [id, qty[id]]; }); }
 
   function send() {
-    var t = totals(); if (!t.n) return;
-    if (!$('slot').value) { needTime(); return; }   // без часу не надсилаємо
-    var name = '';  // имя бот берёт из Telegram
+    var t = totals(); if (!M || !t.n) return;
+    var lost = refreshSlots(true);   // час міг минути, поки сторінка була відкрита
+    if (!$('slot').value) { needTime(lost); return; }   // без часу не надсилаємо
     $('err').hidden = true;
     var items = payloadItems();
-    var p = { v: 4, items: items, when: $('slot').value, name: name.slice(0, 40), comment: $('comment').value.trim().slice(0, 200), menu: M.updated };
+    var p = { v: 4, items: items, when: $('slot').value, name: '', comment: $('comment').value.trim().slice(0, 200), menu: M.updated };   // ім'я бот бере з Telegram
+    if (inTg && Date.now() - sentAt < 1500) return;   // подвійний тап — одне замовлення
     store('pb_last', JSON.stringify(items));
-    if (inTg) {
-      try { tg.sendData(JSON.stringify(p)); return; } catch (e) {
-        $('err').textContent = 'Не вдалося надіслати. Відкрийте замовлення кнопкою «Замовити заздалегідь» унизу чату з ботом.'; $('err').hidden = false; return;
-      }
+    if (!inTg) { showErr('Замовити можна тільки в Telegram — відкрийте нашого бота @pivoboom_kalynova_bot.', true); return; }
+    sentAt = Date.now(); confirmClose(false); buzz('ok');
+    try { tg.sendData(JSON.stringify(p)); } catch (e) {
+      var text = 'Не вдалося надіслати. Закрийте це вікно й відкрийте замовлення ще раз кнопкою «🍺\u00a0Замовити» в чаті з ботом.';
+      sentAt = 0; confirmClose(true); buzz('fail'); showErr(text);
+      try { tg.showAlert(text); } catch (e2) {}
     }
-    $('err').textContent = 'Замовлення надсилається тільки з Telegram.'; $('err').hidden = false;
+  }
+  var sentAt = 0;
+  function showErr(text, link) {
+    var box = $('err'), a = el('a', 'tg-go', 'Відкрити в Telegram'); a.href = 'https://t.me/pivoboom_kalynova_bot';
+    box.replaceChildren(ico('alert'), el('span', null, nb(text))); if (link) box.append(a);
+    box.hidden = false; scrollToEl(box, { block: 'center' });
   }
 
   function offerAgain() {
     var last = null; try { last = JSON.parse(store('pb_last') || 'null'); } catch (e) {}
     if (!Array.isArray(last)) return;
+    last = last.filter(Array.isArray);
     var ok = last.filter(function (r) { return ALL[r[0]] && r[1] > 0 && r[1] <= maxFor(ALL[r[0]].unit); });
     if (!ok.length) return;
-    $('again-txt').textContent = ok.map(function (r) { return ALL[r[0]].name + ' ' + amount(r[1], ALL[r[0]].unit); }).join(', ');
-    $('again').hidden = false;
-    $('again').addEventListener('click', function () {
-      ok.forEach(function (r) { qty[r[0]] = r[1]; });
-      render(); update(); $('again').hidden = true; haptic();
-      $('when').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var map = {}; ok.forEach(function (r) { map[r[0]] = r[1]; });
+    var t = totals(map), names = {}, gone = [];
+    // що з минулого замовлення закінчилось — назвати чесно (раніше позиції мовчки зникали)
+    (M.off || []).concat(M.snacks_off || []).forEach(function (x) { names[x.id] = x.name; });
+    Object.keys(M.moved || {}).forEach(function (id) { names[id] = M.moved[id].name; });
+    last.forEach(function (r) { if (!ALL[r[0]] && names[r[0]] && gone.indexOf(names[r[0]]) < 0) gone.push(names[r[0]]); });
+    var lst = $('again-txt'), some = ok.length > 3 ? 2 : ok.length; lst.replaceChildren();   // до трьох позицій — усі, більше — перші дві й «і ще 2»
+    ok.slice(0, some).forEach(function (r) {
+      var x = el('span'); x.append(el('span', null, nb(ALL[r[0]].name)), el('span', 'q', ' — ' + amount(r[1], ALL[r[0]].unit))); lst.append(x, ' ');
     });
+    if (ok.length > some) lst.append(el('span', null, 'і ще ' + (ok.length - some)));
+    $('again-sum').textContent = sumFull(t) || nb('ціна — на касі');
+    $('again-miss').textContent = gone.length ? nb('Зараз немає: ' + gone.join(', ') + ' — решту додамо.') : ''; $('again-miss').hidden = !gone.length;
+    $('again').hidden = false;
+    $('again').onclick = function () {
+      ok.forEach(function (r) { qty[r[0]] = Math.max(qty[r[0]] || 0, r[1]); });   // «Додати» только добавляет: уже выбрано больше — столько и остаётся
+      buzz('bulk'); render(); $('again').hidden = true; update();
+      var h = $('order-h').querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true });   // кнопки «Додати» больше нет — диктор и клавиатура продолжают с заказа
+      scrollToEl($('order-h'), { block: 'start', then: function () {   // показываем, что добавили; ко времени ведёт «Разом … · оберіть час ↓»
+        replay(document.querySelector('.sum'), 'flash');
+        if (!$('slot').value) { askTime('Оберіть час — і можна замовляти', false); replay(RING, 'go'); }
+      } });
+    };
   }
 
-  function start() {
-    render();
-    var ph = el('option', null, 'Оберіть час'); ph.value = ''; ph.disabled = true; ph.selected = true; $('slot').append(ph);   // без часу за замовчуванням
-    slots().forEach(function (s) { var o = el('option', null, s.t); o.value = s.v; $('slot').append(o); });
-    $('slot').addEventListener('change', function () { $('slot-f').classList.remove('need'); $('slot-need').hidden = true; update(); haptic(); });
-    if (inTg && tg.MainButton) { try { tg.MainButton.setParams({ color: '#F5C214', text_color: '#141414' }); tg.MainButton.onClick(send); } catch (e) {} }
-    else { $('bar').hidden = false; $('send').addEventListener('click', send); }
+  function start(m) {   // меню пришло
+    M = m;
+    renderShop(m.shop); store('pb_shop', JSON.stringify(m.shop));
+    render(); refreshSlots(true);
+    if (!(inTg && tg.MainButton)) { $('bar').hidden = false; document.body.classList.add('has-bar'); }
     offerAgain();
     update();
+    view(m.items.length || m.featured || (m.snacks || []).length || (m.packs || []).length ? 'ok' : 'empty');
+    anim($('taps'), [{ opacity: 0.01 }, { opacity: 1 }], { duration: 200, easing: EASE.out });
+    spotCat(); nudgeStrip();
   }
 
-  document.getElementById('hero').style.setProperty('--hero', 'url("img/hero.jpg")');
-  fetch('menu.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (m) {
-    M = m;
-    var tk = dayKey(new Date()), sp = m.shop.special || {}, th = hoursOn(tk), lim = dayKey(new Date(Date.now() + 14 * 86400000));
-    $('chip-hours').textContent = sp[tk] ? 'сьогодні ' + hm(th.open) + '–' + hm(th.close) : 'щодня ' + m.shop.open + '–' + m.shop.close;
-    var hol = Object.keys(sp).sort().filter(function (k) { return k > tk && k <= lim; }).map(function (k) {   // найближчі свята — окремим ярликом
-      var s = sp[k], p = k.split('-');
-      return Number(p[2]) + '.' + p[1] + ' — ' + (s.open && s.close ? s.open + '–' + s.close : s.close ? 'до ' + s.close : 'з ' + s.open);
+  // Что на экране: load — каркас · ok — меню · empty — меню пустое · fail — меню не пришло (или не разобралось)
+  var SKELETON = $('taps').innerHTML, hadOrder = ((store('pb_last') || '').match(/\["/g) || []).length;   // скільки позицій у минулому замовленні
+  function view(s) {
+    var ul = $('taps'), wait = s === 'load', menu = wait || s === 'ok';
+    if (wait && !ul.classList.contains('is-loading')) ul.innerHTML = SKELETON;
+    ul.classList.toggle('is-loading', wait); if (wait) ul.setAttribute('aria-busy', 'true'); else ul.removeAttribute('aria-busy');
+    var n = !wait && M ? M.items.length : 0, now = el('span', 'wide', 'зараз ');   // «12 сортів зараз на кранах»; на вузькому екрані — без «зараз»
+    $('taps-sub').replaceChildren(); if (wait) $('taps-sub').append('Завантажуємо меню…'); else if (n) $('taps-sub').append(count(n, 'сорт', 'сорти', 'сортів') + ' ', now, 'на кранах');
+    $('taps-h').classList.toggle('is-loading-h', wait);
+    $('sk-feat').hidden = !wait; $('sk-again').hidden = !wait || !hadOrder; $('sk-again').style.setProperty('--n', Math.min(hadOrder, 3));
+    $('cats').hidden = $('taps-h').hidden = $('taps-c').hidden = !menu;
+    $('menu-empty').hidden = s !== 'empty'; $('load-err').hidden = s !== 'fail';
+  }
+  function fail(e, net) {   // net — не дошло по сети; иначе сломались мы сами, и советовать «перевірте інтернет» нечестно
+    if (window.console) console.error(e);
+    M = null; $('load-err-t').hidden = !net;
+    ['feat', 'again', 'snacks-h', 'packs-h', 'order-h', 'order', 'when-h', 'when', 'bar'].forEach(function (id) { $(id).hidden = true; });
+    $('snacks').replaceChildren(); $('packs').replaceChildren();
+    view('fail');
+  }
+  function load(p) {
+    view('load');
+    p.then(function (m) {
+      try { if (!m || !m.shop || !Array.isArray(m.items)) throw new Error('menu.json: немає shop або items'); start(m); } catch (e) { fail(e, false); }
+    }, function (e) { fail(e, true); });
+  }
+
+  // 18+ — сразу, не дожидаясь меню. Пока ворота открыты, страница под ними недоступна ни пальцу, ни клавиатуре, ни голосу (inert)
+  function openGate() {
+    var g = $('gate'), b = $('gate-ok'), under = [document.querySelector('.wrap'), $('bar')];
+    under.forEach(function (x) { x.inert = true; });
+    g.hidden = false; b.classList.add('quiet'); b.focus({ preventScroll: true });
+    document.addEventListener('keydown', function () { b.classList.remove('quiet'); }, { once: true });
+    b.addEventListener('click', function () {
+      store('pb_18', '1');
+      under.forEach(function (x) { x.inert = false; });   // сразу, не дожидаясь ухода окна: следующее касание — уже по меню
+      buzz('tap'); g.style.pointerEvents = 'none';
+      if (!g.animate) { g.hidden = true; return; }
+      var calm = reduced(), run = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 150 : 180, delay: calm ? 0 : 20, easing: calm ? 'linear' : EASE.out, fill: 'both' });
+      anim(g.querySelector('.box'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 140, easing: EASE.exit, fill: 'forwards' });
+      run.onfinish = function () { g.hidden = true; };   // всё окно уходит за 200 мс
+      setTimeout(run.onfinish, 400);   // страховка: анимации на паузе (окно свернули) — ворота всё равно закрыты
+    }, { once: true });
+  }
+
+  // ---- один раз при открытии ----
+  if (store('pb_18') !== '1') openGate();
+  $('next').hidden = !inTg; $('noapp').hidden = inTg;
+  BOTTLES.forEach(function (text, i) {
+    var b = el('button', 'opt', text); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function () {
+      if (setBottle(i, b.getAttribute('aria-pressed') !== 'true')) buzz('tick'); else { buzz('limit'); shake($('comment-n')); }   // 200 знаків уже зайняті
     });
-    if (hol.length) { $('chip-hol').textContent = '🎄 ' + hol.join(' · '); $('chip-hol').hidden = false; }
-    $('chip-addr').textContent = m.shop.address;
-    if (!inTg) $('noapp').hidden = false;
-    if (store('pb_18') === '1') start();
-    else { $('gate').hidden = false; start(); $('gate-ok').addEventListener('click', function () { store('pb_18', '1'); $('gate').hidden = true; }); }
-  }).catch(function () {
-    document.querySelector('.wrap').append(el('p', 'err', 'Не завантажилось меню. Перевірте інтернет і відкрийте ще раз.'));
+    $('bottles').append(b);
   });
+  $('comment').addEventListener('input', syncComment);
+  try { var was = JSON.parse(store('pb_shop') || 'null'); if (was && was.open && was.close && was.address) renderShop(was); } catch (e) {}   // години й адреса — ще до меню
+  $('slot').addEventListener('change', function () {
+    var f = $('slot-f'), first = !f.classList.contains('done'); ringOff();
+    f.classList.remove('need', 'need2'); f.classList.toggle('done', !!$('slot').value); $('slot-need').hidden = true; asked = 0;
+    syncOpts(); refreshSlots(true); update(); buzz(first ? 'tap' : 'tick');
+  });
+  $('slot').addEventListener('blur', function () { refreshSlots(true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshSlots(true); });
+  window.addEventListener('focus', function () { refreshSlots(false); });
+  setInterval(function () { if (!document.hidden) refreshSlots(false); }, 60000);
+  if (inTg && tg.MainButton) {
+    try { tg.MainButton.setParams({ color: '#F5C214', text_color: '#141414' }); tg.MainButton.onClick(send); } catch (e) {}
+    try { if (since('7.10')) tg.setBottomBarColor('#0E0A06'); } catch (e) {}   // иначе в светлой теме Telegram полоса вокруг кнопки белая
+    try { if (since('7.7') && typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes(); } catch (e) {}   // список тянут вниз — окно с заказом не должно закрываться
+  } else $('send').addEventListener('click', send);
+  initCats($('cats'));
+  $('chip-addr').addEventListener('click', function (e) {   // у Telegram карту відкриває він сам, замовлення лишається відкритим
+    buzz('tap'); if (inTg && tg.openLink) try { tg.openLink(this.href); e.preventDefault(); } catch (err) {}
+  });
+  $('load-again').addEventListener('click', function () { buzz('tap'); load(fetchMenu()); });
+  window.addEventListener('online', function () { if (!$('load-err').hidden) load(fetchMenu()); });   // интернет вернулся — пробуем сами
+  load(window.__menuP);
+  // фото шапки — после меню и шрифтов (низкий приоритет), показываем уже раскодированным
+  var hero = new Image(); hero.fetchPriority = 'low'; hero.src = 'img/hero.jpg';
+  var heroIn = function () { if (!hero.naturalWidth) return; $('hero').style.setProperty('--hero', 'url("img/hero.jpg")'); $('hero').classList.add('hero-in'); };
+  if (hero.decode) hero.decode().then(heroIn, heroIn); else hero.onload = heroIn;
 })();
 </script>
 </body>
