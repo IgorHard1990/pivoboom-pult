@@ -5,124 +5,377 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Моя зміна · ПивоБум</title>
-<!-- «Моя зміна» — приложение продавцов ПивоБума (Игорь 14.12.2026). Исходник: ~/pivoboom-staff-bot/zmina/index.html,
-     выкладывает zmina.py build (через update_pult_app.sh). Данные — data.enc, ключ продавцов в кнопке меню #k=… -->
+<!-- «Моя зміна» — сторінка продавців. Дані — data.enc, ключ — у кнопці меню (#k=…) -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--fg:#efebe4;--muted:#a39d93;--bg:#12110f;--panel:#1e1d1a;--tile:#2a2620;--line:#33302a;--ok:#4cbf7a;--yellow:#F5C214;--amber:#F2AE0E;--red:#ef5b4f;--ink:#141414;--cream:#FFF6DC;--night:#0E0A06;--night2:#1A120A;color-scheme:dark}
+/* Жёлтый: сплошной — «нажми» (один на экран), контур с тоном — «выбрано». Зелёный — сделано. Красный и янтарный — «закінчилось» и «майже», красный ещё — ошибка.
+   Текст 48 · 36 · 28 · 24 · 20 · 18 · 16 · 15 · 14 · 13, толщины 400 / 600 / 700. Скругления 20 · 14 · 10 · круг. Отступы 4 · 8 · 12 · 16 · 24. */
+:root{
+  --bg:#12110f;--well:#151310;--panel:#1e1d1a;--raise:#2c2820;--sheet:#1f1c17;--line:#33302a;--edge:#3a352b;
+  --cream:#FFF6DC;--fg:#efebe4;--soft:#c4bcae;--hint:#b0a99d;--ink:#141414;--ink2:#4d3900;
+  --yellow:#F5C214;--tint:rgba(245,194,20,.13);--pick:#2b2410;
+  --ok:#4cbf7a;--bad:#ff8a7f;--bad-fg:#ffd3cd;--bad-bg:#3a1b17;--bad-line:#8a3a33;
+  --end:#ef6b60;--end-dot:#ff6a5c;--low:#e0a512;--low-dot:#ffc233;
+  --r1:20px;--r2:14px;--r3:10px;
+  --t-press:70ms;--t-out:120ms;--t-s:180ms;--t-m:240ms;--t-l:320ms;--t-spring:380ms;
+  --e-out:cubic-bezier(.22,1,.36,1);--e-exit:cubic-bezier(.4,0,1,1);--e-sheet:cubic-bezier(.32,.72,0,1);--e-spring:cubic-bezier(.25,1.4,.45,1);
+  color-scheme:dark}
+@supports (transition-timing-function:linear(0,1)){:root{--e-spring:linear(0,.048,.163,.312,.47,.62,.751,.858,.94,.999,1.037,1.058,1.067,1.067,1.061,1.052,1.041,1.03,1.021,1.013,1.006,1.002,.998,.997,.996,.995,.996,.996,.997,.998,.998,.999,1)}}
+
+/* --- основа --- */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--fg)}
-body{font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:var(--tg-viewport-stable-height,100vh)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding:12px 0 112px}
+body{font:16px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:var(--tg-viewport-stable-height,100vh)}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
-main{max-width:480px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px))}
-section{display:grid;gap:12px;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
-.hero{padding:12px;border-radius:19px;color:var(--cream);background:radial-gradient(90% 160% at 92% -10%,rgba(242,174,14,.26),transparent 58%),radial-gradient(60% 120% at -5% 110%,rgba(217,38,28,.14),transparent 60%),linear-gradient(160deg,var(--night2),var(--night));display:flex;align-items:center;gap:12px;min-width:0}
-.hero img{display:block;height:33px;width:auto}
-.hero b{padding-left:12px;border-left:1px solid rgba(255,246,220,.28);font-size:14px;line-height:1.1;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+button,.photo{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible,.photo:focus-within:has(:focus-visible){outline:2px solid var(--yellow);outline-offset:2px}
+p,h1,h2,dl,dd{margin:0}
+svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* --- каркас: экран во всю высоту, большая кнопка всегда на одном месте --- */
+main{max-width:480px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));overflow-x:clip}
+@supports not (overflow-x:clip){html{overflow-x:hidden}}
+section{display:flex;flex-direction:column;gap:12px;min-height:calc(var(--tg-viewport-stable-height,100vh) - 12px - env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:center;gap:10px;min-height:44px}
+.top h1{font-size:24px;line-height:28px;font-weight:700;letter-spacing:-.02em;color:var(--cream)}
+.back{display:flex;align-items:center;gap:2px;min-height:44px;margin-left:-6px;padding:0 10px 0 0;color:var(--soft);font-size:16px;font-weight:600;white-space:nowrap}
+.back svg{width:20px;height:20px;stroke-width:2.2;transform:scaleX(-1)}
+h2{margin:4px 2px 0;font-size:14px;line-height:18px;font-weight:600;color:var(--soft)}
+.sticky{position:sticky;bottom:0;z-index:3;display:grid;gap:10px;margin:auto 0 calc(-16px - env(safe-area-inset-bottom,0px));padding:28px 0 calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(18,17,15,0),var(--bg) 24px);pointer-events:none}
+.sticky>*{pointer-events:auto}
+
+/* --- «картка зміни»: одна шапка на загрузке, сообщении и главной --- */
+.day{border-radius:var(--r1);border:1px solid rgba(245,194,20,.24);overflow:hidden;
+  background:radial-gradient(110% 120% at 100% 0,rgba(242,174,14,.34),transparent 58%),radial-gradient(70% 90% at 0 100%,rgba(217,38,28,.16),transparent 60%),linear-gradient(160deg,#21160a,#120d07);background-origin:border-box}
+.hero{display:flex;align-items:center;gap:12px;min-height:62px;padding:14px 16px 12px;color:var(--cream)}
+.hero img{display:block;height:30px;width:auto}
 .hero .who{margin-left:auto;display:grid;justify-items:end;gap:3px;min-width:0}
-.hero .who b{padding-left:0;border-left:0;font-size:12.5px}
-.hero .who span{color:var(--amber);font-weight:600;white-space:nowrap}
-.card{padding:13px;border-radius:12px;background:var(--panel);border:1px solid var(--line);min-width:0}
-.pl{display:inline-block;padding:2px 9px;border-radius:6px;background:var(--yellow);color:var(--ink);font-size:12px;font-weight:700;line-height:1.55;letter-spacing:.07em;text-transform:uppercase}
-.big{margin-top:6px;font-size:40px;font-weight:750;letter-spacing:-.025em;line-height:1.05}
-.big small{margin-left:.15em;font-size:.5em;color:var(--muted)}
-.sub{margin:6px 0 0;color:var(--muted);font-size:14px}
-.sub b{color:var(--fg);font-weight:600}
-.tile{display:grid;grid-template-columns:34px 1fr 16px;align-items:center;column-gap:11px;min-height:70px;padding:12px 13px;border-radius:14px;background:var(--tile);color:var(--cream);text-align:left;width:100%}
-.tile svg{width:30px;height:30px;fill:none;stroke:var(--yellow);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.tile svg.chev{width:16px;height:16px;stroke:var(--muted);stroke-width:2.2}
-.tile b{display:block;font-size:16px;font-weight:680;line-height:1.15}
-.tile span span{display:block;margin-top:3px;font-size:13px;line-height:1.25;color:var(--muted)}
-.cta{display:block;width:100%;padding:15px 12px 14px;border-radius:16px;background:var(--yellow);color:var(--ink);text-align:center;font-size:18px;font-weight:780;letter-spacing:-.01em;line-height:1.15}
-.cta small{display:block;margin-top:3px;font-size:12.5px;font-weight:600;letter-spacing:0;color:#5c4300}
-.cta:disabled{background:#3a362d;color:#8f897f;cursor:default}
-.cta:not(:disabled):active{transform:translateY(1px);filter:brightness(.95)}
-.ghost{display:block;width:100%;padding:13px 12px;border-radius:14px;border:1px solid var(--line);color:var(--cream);font-weight:600;text-align:center}
-.top{display:flex;align-items:center;gap:6px;min-height:40px}
-.back{padding:8px 10px 8px 0;color:var(--amber);font-weight:650;font-size:16px;white-space:nowrap}
-.top h1{margin:0;font-size:19px;font-weight:720;letter-spacing:-.01em}
-h2{margin:6px 2px 0;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:13px;background:var(--panel);border:1px solid var(--line)}
-.seg button{padding:11px 6px;border-radius:9px;font-weight:650;color:var(--muted);line-height:1.2}
-.seg button[aria-checked="true"]{background:var(--tile);color:var(--cream);box-shadow:inset 0 0 0 1.5px var(--yellow)}
-.list{display:grid;gap:6px}
-.row{display:grid;grid-template-columns:34px 1fr 22px;align-items:center;gap:11px;min-height:52px;padding:8px 12px;border-radius:12px;background:var(--panel);border:1.5px solid var(--line);text-align:left;width:100%}
-.row i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1.5px solid #5a5240;color:var(--amber);font-style:normal;font-weight:750;font-size:14px}
-.row i svg{width:18px;height:18px;fill:none;stroke:var(--amber);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.row b{font-weight:620;font-size:15.5px;line-height:1.2;min-width:0;overflow-wrap:anywhere}
-.row .tick{width:22px;height:22px;fill:none;stroke:var(--yellow);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
-.row[aria-pressed="true"]{border-color:var(--yellow);background:#2a2410}
-.row[aria-pressed="true"] .tick{visibility:visible}
-input.text{width:100%;padding:13px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:16px}
-input.text:focus{outline:0;border-color:var(--amber)}
-.field{display:grid;gap:8px}
-.lbl{font-weight:650;font-size:15px;color:var(--cream)}
-.hint{color:var(--muted);font-size:13px}
-.hint.bad{color:var(--red)}
-.money{display:flex;align-items:baseline;gap:6px;border-bottom:1.5px solid var(--line);padding-bottom:4px}
-.money:focus-within{border-color:var(--amber)}
-.money input{flex:1;min-width:0;width:100%;border:0;background:none;color:var(--fg);font:inherit;font-size:34px;font-weight:750;letter-spacing:-.02em;padding:2px 0}
-.money input:focus{outline:0}
-.money input::placeholder{color:#57524a}
-.money i{font-style:normal;font-size:20px;color:var(--muted);font-weight:650}
-.stepper{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:8px}
-.stepper button{height:52px;border-radius:12px;background:var(--tile);color:var(--cream);font-size:28px;font-weight:500;line-height:1}
-.stepper button:active{background:#3a3428}
-.stepper output{text-align:center;font-size:32px;font-weight:750}
-.tr{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center}
-.tr .money input{font-size:24px}
-.tr button{height:44px;border-radius:10px;color:var(--muted);font-size:22px}
-.photo{display:grid;place-items:center;min-height:132px;border-radius:12px;border:2px dashed #4a4536;color:var(--amber);font-weight:650;text-align:center;cursor:pointer;overflow:hidden}
-.photo .empty{display:grid;justify-items:center;gap:6px;padding:14px}
-.photo svg{width:34px;height:34px;fill:none;stroke:var(--amber);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.photo img{display:block;width:100%;max-height:260px;object-fit:cover}
-.photo.has{border-style:solid;border-color:var(--line)}
-.photo.slim{min-height:64px}
-.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.shot{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000}
-.shot img{display:block;width:100%;height:100%;object-fit:cover}
-.shot button{position:absolute;top:5px;right:5px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:19px;line-height:1}
-.lbl small{margin-left:6px;font-weight:500;font-size:13px;color:var(--muted)}
-.list.picked .row[aria-pressed="false"]{display:none}
-.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.cats button{position:relative;display:grid;justify-items:center;align-content:center;gap:4px;min-height:62px;padding:8px 4px;border-radius:12px;background:var(--panel);border:1.5px solid var(--line);color:var(--muted);font-weight:650;font-size:13.5px;line-height:1.15;text-align:center}
-.cats svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.cats button[aria-selected="true"]{border-color:var(--yellow);color:var(--cream);background:#2a2410}
-.cats button[aria-selected="true"] svg{stroke:var(--yellow)}
-.cats button.has::after{content:"";position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--yellow)}
-.grp{display:grid;grid-template-columns:34px 1fr auto 16px;align-items:center;gap:11px;min-height:52px;padding:8px 12px;border-radius:12px;background:var(--tile);border:1.5px solid var(--line);color:var(--cream);text-align:left;width:100%}
-.grp i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1.5px solid #5a5240}
-.grp i svg{width:18px;height:18px;fill:none;stroke:var(--amber);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.grp b{font-weight:650;font-size:15.5px;line-height:1.2;min-width:0;overflow-wrap:anywhere}
-.grp b small{display:block;margin-top:2px;font-size:13px;font-weight:600;color:var(--yellow)}
-.grp em{font-style:normal;font-size:13px;color:var(--muted)}
-.grp .chev{width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
-.grp[aria-expanded="true"] .chev{transform:rotate(90deg)}
-.grp.has{border-color:var(--yellow)}
-.gi{display:grid;gap:6px;margin-left:16px;padding-left:12px;border-left:2px solid var(--line)}
-.gi .row{min-height:48px}
-@media (prefers-reduced-motion:reduce){.grp .chev{transition:none}}
-h2 .chg{margin-left:8px;padding:2px 0;color:var(--amber);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.sticky{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-18px - env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(18,17,15,0),var(--bg) 28%)}
-.err{margin:0;padding:10px 12px;border-radius:10px;background:rgba(239,91,79,.12);color:#ffb4ac;font-size:14px}
-.note{margin:0;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:13.5px}
-.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.62)}
-.sheet .panel{width:100%;max-width:480px;display:grid;gap:10px;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-radius:20px 20px 0 0;background:#1b1a17;border-top:1px solid var(--line)}
-.sheet h2{margin:0 0 2px;font-size:17px;letter-spacing:0;text-transform:none;color:var(--cream)}
-dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px 14px;padding:12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
-dt{color:var(--muted)}
-dd{margin:0;text-align:right;font-weight:650;color:var(--cream);overflow-wrap:anywhere}
-dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
-.done{justify-items:center;text-align:center;padding-top:28px}
-.okmark{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:rgba(76,191,122,.14);border:2px solid var(--ok)}
-.okmark svg{width:44px;height:44px;fill:none;stroke:var(--ok);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.done h1{margin:6px 0 0;font-size:24px;letter-spacing:-.01em}
-.done .sub{max-width:34ch;font-size:15px;color:#c9c3b9}
-.done .cta,.done .ghost{max-width:360px}
-.spin{display:inline-block;width:16px;height:16px;margin-right:8px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;vertical-align:-3px;animation:spin .8s linear infinite}
+.hero .who b{margin-right:-.12em;font-size:13px;line-height:15px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.hero .who span{font-size:14px;line-height:18px;font-weight:600;white-space:nowrap}
+#plan{padding:4px 16px 14px}
+.pl{display:block;font-size:14px;line-height:18px;font-weight:600;color:#e6d6ab}
+.big{font-size:48px;line-height:54px;font-weight:700;letter-spacing:-.015em;color:var(--cream);font-variant-numeric:proportional-nums}
+.big small{margin-left:.14em;font-size:28px;line-height:1;font-weight:600;color:#cbb98a}
+.facts{display:grid;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid rgba(255,246,220,.12)}
+.fact{display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:start;font-size:15px;line-height:20px;color:#ddd3bf}
+.fact svg{width:20px;height:20px;margin-left:-3px;stroke:var(--yellow)}   /* край малюнка — під краєм тексту */
+.fact b{font-weight:700;color:var(--cream)}
+.facts .hint{margin:-4px 0 0 30px}
+.facts.solo{margin-top:0;padding-top:0;border-top:0}   /* плана нет, а свет выключают */
+
+/* --- три действия --- */
+.tile{display:grid;grid-template-columns:56px 1fr 18px;align-items:center;column-gap:12px;flex:1 1 88px;min-height:88px;max-height:132px;width:100%;padding:12px 16px;border-radius:var(--r1);background:var(--raise);border:1px solid var(--edge);color:var(--cream);text-align:left}
+.tile>svg:first-child{width:56px;height:56px;padding:13px;border-radius:var(--r2);background:var(--tint);stroke:var(--yellow);stroke-width:1.5}
+.tile .chev{width:18px;height:18px;margin-left:5px;stroke:#8f8778;stroke-width:2.2}   /* край малюнка — під краєм дати */
+.tile b{display:block;font-size:20px;line-height:24px;font-weight:700;letter-spacing:-.01em}
+.tile span span{display:block;margin-top:3px;font-size:14px;line-height:18px;color:var(--soft);text-wrap:balance}
+.tile.is-main{background:var(--yellow);border-color:transparent;color:var(--ink)}
+.tile.is-main>svg:first-child{background:rgba(20,20,20,.1);stroke:var(--ink)}
+.tile.is-main span span{color:var(--ink2)}
+.tile.is-main .chev{stroke:var(--ink2)}
+
+/* --- большая кнопка: ждёт → готова → отправляет --- */
+.cta{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:60px;padding:8px 16px;border-radius:var(--r1);background:var(--yellow);color:var(--ink);text-align:center;font-size:18px;line-height:22px;font-weight:700;letter-spacing:-.01em}
+.cta small{max-width:100%;margin-top:1px;overflow:hidden;font-size:14px;line-height:18px;font-weight:600;letter-spacing:0;color:var(--ink2);white-space:nowrap;text-overflow:ellipsis}
+.cta:disabled,.cta[aria-disabled="true"]{background:#1b1915;box-shadow:inset 0 0 0 1.5px #4d4638;color:#d8d0c1;font-size:16px;font-weight:600;letter-spacing:0}
+.cta:disabled{cursor:default}
+.cta:is(:disabled,[aria-disabled="true"]) small{color:var(--hint)}
+.cta.busy:disabled{flex-direction:row;gap:10px;background:var(--yellow);box-shadow:none;color:var(--ink);font-size:18px;font-weight:700}
+.cta.steps::before,.cta.steps::after{content:"";position:absolute;left:18px;right:18px;bottom:7px;height:3px;border-radius:2px;background:rgba(20,20,20,.16)}
+.cta.steps::after{background:var(--ink);transform-origin:0 50%;transform:scaleX(var(--p,0))}
+.ghost{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:8px 14px;border-radius:var(--r1);border:1px solid var(--edge);color:var(--cream);font-size:16px;line-height:20px;font-weight:600;text-align:center}
+.spin{display:inline-block;flex:none;width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* --- сообщения рядом с делом --- */
+.hint{font-size:14px;line-height:19px;font-weight:400;color:var(--hint)}
+.hint.bad{color:var(--bad)}
+.hint.warn{color:var(--low-dot)}
+.hint,.note,.err,.left,dd{text-wrap:pretty}
+.facts .hint,#doneTail{text-wrap:balance}   /* последнее слово не висит одно */
+#inPhotoHint{text-wrap:wrap}   /* Safari 26 рвал фразу «видно / суму» */
+#levelHint{margin:-6px 2px -2px}
+#tapsHead{margin:0 2px -2px}   /* на 360 px видно 10 кранов из 12 */
+#cashHint,#inSumHint,#inPaidHint{min-height:38px}   /* подсказка меняется — поля под ней не прыгают */
+.note{padding:12px 14px;border-radius:var(--r2);background:var(--panel);border:1px solid var(--edge);color:var(--soft);font-size:14px;line-height:19px}
+.err{padding:12px 14px;border-radius:var(--r2);background:var(--bad-bg);border:1px solid var(--bad-line);color:var(--bad-fg);font-size:15px;line-height:20px}
+
+/* --- переключатель «одно из двух» --- */
+.seg{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--r2);background:var(--well);border:1px solid var(--line)}
+.seg button{position:relative;min-height:44px;padding:4px 8px;border-radius:var(--r3);font-size:15px;line-height:18px;font-weight:600;color:var(--soft)}
+.seg button::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#332a10;box-shadow:inset 0 0 0 1.5px var(--yellow);opacity:0;pointer-events:none}
+.seg button[aria-checked="true"]{color:var(--cream)}
+.seg button[aria-checked="true"]::after{opacity:1}
+#s-out .seg{grid-template-columns:auto auto}   /* вільне місце — порівну: у короткого й довгого слова однакові поля */
+#s-out .seg button{display:flex;align-items:center;justify-content:center;gap:7px;padding-inline:5px;text-align:left}
+#s-out .seg button::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--end-dot)}
+#s-out .seg [data-level="low"]::before{background:var(--low-dot)}
+#s-out .seg [data-level="finished"]::after{background:#40221d;box-shadow:inset 0 0 0 1.5px var(--end)}
+#s-out .seg [data-level="low"]::after{background:#3a2d0f;box-shadow:inset 0 0 0 1.5px var(--low)}
+
+/* --- разделы «Пиво / Снеки / Пляшки, інше» --- */
+.cats{display:grid;grid-template-columns:1fr 1.04fr 1.6fr;gap:8px}
+.cats button{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 7px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--edge);color:var(--soft);font-size:15px;line-height:18px;font-weight:600;text-align:left}
+.cats svg{flex:none;width:20px;height:20px}
+.cats [data-cat="other"] svg{margin:0 -3px}   /* пляшка вузька — напис по центру */
+.cats button::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--cream);opacity:0;pointer-events:none}
+.cats button[aria-selected="true"]{color:var(--ink)}
+.cats button[aria-selected="true"]::before{opacity:1}
+.cats button.has:not([aria-selected="true"])::after{content:"";position:absolute;top:-4px;right:4px;width:13px;height:13px;border-radius:50%;border:2.5px solid var(--bg);background:var(--yellow)}
+
+/* --- плитки и строки выбора --- */
+.list{display:grid;gap:8px}
+#tapList,#supList,#snackList,#extraList{grid-template-columns:1fr 1fr;grid-auto-flow:dense}
+.row,.grp{position:relative;isolation:isolate;display:grid;align-items:center;gap:10px;width:100%;min-height:54px;padding:9px 11px;border-radius:var(--r2);background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--edge);text-align:left}
+.row{grid-template-columns:36px 1fr}
+.row b,.grp b{min-width:0;font-size:15px;line-height:18px;font-weight:600;color:var(--cream);overflow-wrap:break-word}
+.row i,.grp i{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r3);background:#2d2b28;color:var(--cream);font-style:normal;font-size:20px;line-height:1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:proportional-nums}
+.row i svg,.grp i svg{width:22px;height:22px;stroke:#d9cfba;stroke-width:1.6}
+.row::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--pick);box-shadow:inset 0 0 0 1.5px var(--yellow);opacity:0;pointer-events:none}
+.row[aria-pressed="true"]::before{opacity:1}
+.row[aria-pressed="true"] i,.grp.has i{background:var(--yellow);color:var(--ink)}
+.row[aria-pressed="true"] i svg,.grp.has i svg{stroke:var(--ink)}
+.row .tick{display:none;width:22px;height:22px;stroke:var(--yellow);stroke-width:2.6;opacity:0}
+.row[aria-pressed="true"] .tick{opacity:1}
+.row.fly{z-index:2}
+#extraList .row:last-child,#supList .row:last-child,#extraList .row:nth-last-child(2):nth-child(odd),#supList .row:nth-last-child(2):nth-child(odd),#tapList .row:last-child:nth-child(odd),#snackList .grp:nth-last-child(2):nth-child(4n+1){grid-column:1/-1}
+
+/* снеки: группа — плитка со своей иконкой, внутри — простые строки */
+.grp{z-index:1;grid-template-columns:36px 1fr 14px}
+.grp .chev{width:14px;height:14px;stroke:#8f8778;stroke-width:2.2}
+.grp[aria-expanded="true"]{background:var(--raise);box-shadow:inset 0 0 0 1.5px #6b6350}
+.grp[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.grp.has{background:var(--pick);box-shadow:inset 0 0 0 1.5px var(--yellow)}
+.gi{grid-column:1/-1;overflow:hidden;border:1.5px solid var(--edge);border-radius:var(--r2);background:var(--panel)}
+.gi .row{grid-template-columns:1fr 22px;min-height:50px;padding:8px 14px;border-radius:0;background:none;box-shadow:none}
+.gi .row+.row{border-top:1px solid var(--line)}
+.gi .row i{display:none}
+.gi .row b{font-size:16px;line-height:20px}
+.gi .row .tick{display:block}
+.gi .row::before{border-radius:0;box-shadow:none}
+.gi .row[aria-pressed="true"] b{color:var(--yellow)}
+
+/* поставщики: имя и пояснение; выбранный — одна широкая плитка с «Змінити» */
+.sup{position:relative}
+#supList .row{grid-template-columns:1fr;align-content:center;padding:9px 13px}
+#supList .row b small{display:block;margin-top:1px;font-size:13px;line-height:16px;font-weight:400;color:var(--hint)}
+#supList .row:last-child{grid-template-columns:36px 1fr;padding-left:11px}
+#supList.picked{grid-template-columns:1fr}
+#supList.picked .row{padding-right:93px;padding-left:15px}   /* текст — по краю тексту карток під ним */
+#supList.picked .row[aria-pressed="false"]{display:none}
+.chg{position:absolute;top:0;bottom:0;right:0;z-index:2;padding:0 15px;color:var(--yellow);font-size:15px;font-weight:600}
+
+/* --- карточка вопроса и поля --- */
+.card{position:relative;padding:14px 14px 16px;border-radius:var(--r1);background:var(--panel);border:1px solid var(--line);min-width:0}
+.field{display:grid;gap:10px}
+.card .ghost{border-radius:var(--r2)}
+.lbl{padding-right:30px;font-size:16px;line-height:20px;font-weight:600;color:var(--cream)}
+.lbl small{margin-left:6px;font-size:14px;font-weight:400;color:var(--hint)}
+.card[data-ok]::after{content:"";position:absolute;top:13px;right:14px;width:22px;height:22px;border-radius:50%;
+  background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2312110f' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.5 12.5 3.6 3.6 7.4-8'/%3E%3C/svg%3E") center/100%}
+input.text{width:100%;min-height:52px;padding:12px 14px;border-radius:var(--r2);border:0;background:var(--well);box-shadow:inset 0 0 0 1.5px var(--edge);color:var(--fg);font:inherit;font-size:16px}
+input.text:focus{outline:0;box-shadow:inset 0 0 0 2px var(--yellow)}
+input::placeholder{color:#8a8375;opacity:1}
+.money{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:var(--r2);background:var(--well);box-shadow:inset 0 0 0 1.5px var(--edge);cursor:text}
+.money:focus-within{box-shadow:inset 0 0 0 2px var(--yellow)}
+.card:has(.hint.bad:not([hidden])) .money{box-shadow:inset 0 0 0 1.5px var(--bad-line)}
+.card:has(.hint.bad:not([hidden])) .money:focus-within{box-shadow:inset 0 0 0 2px var(--bad)}
+.card:has(.hint.bad:not([hidden])) .money input{color:var(--bad)}
+.money input{flex:1;min-width:2px;width:100%;padding:0;border:0;background:none;color:var(--cream);font:inherit;font-size:36px;line-height:44px;height:44px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:proportional-nums}
+@supports (field-sizing:content){.money input{flex:0 1 auto;width:auto;field-sizing:content}.money input:placeholder-shown+i{margin-left:-11px}}   /* ₴ сразу за числом; где не умеет — ₴ справа */
+.money input:focus{outline:0}
+.money i{position:relative;top:4px;font-style:normal;font-size:24px;line-height:44px;font-weight:600;color:var(--soft)}   /* ₴ стоїть на рядку числа */
+.tr{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center}
+.tr .money{padding:4px 14px}
+.tr .money input{font-size:24px;line-height:40px;height:40px}
+.tr .money i{top:2px;font-size:18px;line-height:40px}
+.money input:placeholder-shown+i{top:0}   /* поле порожнє — ₴ посередині */
+.tr button{height:48px;border-radius:var(--r2);color:var(--soft);font-size:22px}
+
+.stepper{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;gap:8px}
+.stepper button{height:56px;border-radius:var(--r2);background:var(--raise);border:1px solid var(--edge);color:var(--cream);font-size:28px;line-height:1;font-weight:400}
+.stepper button:last-child{background:var(--tint);border-color:rgba(245,194,20,.45);color:var(--yellow)}
+.stepper output,.stepper .old{grid-area:1/2;color:var(--cream);text-align:center;font-size:36px;line-height:44px;font-weight:700;font-variant-numeric:proportional-nums}
+.stepper .old{pointer-events:none}
+#gMinus.zero{color:#7d766b}
+
+/* --- фото: кнопка камеры, кадр целиком, листы накладной в ряд --- */
+.photo{position:relative;display:grid;place-items:center stretch;min-height:76px;border:1px solid var(--edge);border-radius:var(--r2);background:var(--raise);color:var(--cream);font-size:16px;line-height:20px;font-weight:600;cursor:pointer;overflow:hidden}
+.photo .empty{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:14px;padding:12px}
+.photo .empty svg{width:52px;height:52px;padding:13px;border-radius:50%;background:var(--yellow);stroke:var(--ink)}
+.photo.has{border-color:var(--line);background:#0c0b0a}
+.photo img{display:block;width:100%;max-height:min(56vh,420px);object-fit:contain}
+.photo .veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(18,17,15,.78);color:var(--cream);opacity:0;pointer-events:none}
+.photo.busy{pointer-events:none}
+.photo.busy .veil{opacity:1}
+.photo.busy .empty{opacity:0}
+.photo:not(.busy) .veil .spin{animation:none}
+.pages{grid-template-columns:repeat(3,1fr);column-gap:8px}
+.pages>.lbl,.pages>.hint,.pages>.photo:not(.slim){grid-column:1/-1}
+.shots{display:contents}
+.shot,.photo.slim{position:relative;aspect-ratio:3/4;min-height:0;border-radius:var(--r2);overflow:hidden}
+.shot{border:1px solid var(--line);background:#0c0b0a}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.shot button{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:50%;background:var(--bg);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:20px;line-height:1}
+.shot button::before{content:"";position:absolute;inset:-7px}
+.photo.slim{border:1.5px dashed #5c5443;background:none;font-size:14px;line-height:18px;text-align:center;place-items:center}
+.photo.slim .empty{grid-template-columns:1fr;justify-items:center;gap:8px;padding:8px}
+.photo.slim .empty svg{width:40px;height:40px;padding:9px;background:var(--tint);stroke:var(--yellow)}
+.photo.slim .veil{flex-direction:column;font-size:13px;line-height:16px}
+
+/* --- лист «Перевір перед відправкою» --- */
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.72)}
+.sheet .panel{position:relative;display:flex;flex-direction:column;gap:12px;width:100%;max-width:480px;max-height:calc(100% - 12px - env(safe-area-inset-top,0px));padding:10px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-radius:var(--r1) var(--r1) 0 0;background:var(--sheet);border-top:1px solid #4a4336}
+.sheet .panel>*{flex:none}
+.sheet .panel::before{content:"";flex:none;align-self:center;width:40px;height:4px;border-radius:4px;background:#575040}
+.sheet h2{margin:2px 0 0;font-size:20px;line-height:26px;font-weight:700;color:var(--cream)}
+.sheet h2:focus,.done h1:focus{outline:none}
+.sheet .ghost{min-height:48px;border:0;color:var(--soft)}
+.sheet.off{visibility:hidden;pointer-events:none}
+.sheet.off::before,.sheet.off .panel{visibility:visible}
+#fixEos.wait{visibility:hidden;opacity:0}
+dl{display:grid;grid-template-columns:auto 1fr;grid-auto-rows:max-content;padding:0 16px;border-radius:var(--r2);background:var(--well);border:1px solid var(--line)}
+dt,dd{display:flex;align-items:center;min-height:48px;border-top:1px solid var(--line);font-size:16px;line-height:20px}
+.sheet .panel>dl{flex:0 1 auto;min-height:96px;overflow-y:auto;overscroll-behavior:contain}   /* много строк — листается список, кнопки всегда на месте */
+dt{padding:6px 14px 6px 0;color:var(--soft)}
+dt:has(+dd img){align-items:flex-start;padding-top:14px}   /* підпис біля високого знімка — на місці звичайного рядка */
+dd{justify-content:flex-end;padding:9px 0;text-align:right;font-weight:600;color:var(--cream);overflow-wrap:anywhere}
+dl>dt:first-child,dl>dt:first-child+dd{border-top:0}
+dd b{font-weight:inherit}
+dd b i{font-style:normal;font-size:.68em;line-height:1;font-weight:600;letter-spacing:0;color:var(--soft)}
+dd:is(.cashv,.badv) b i{color:inherit;opacity:.85}
+dd small{display:block;margin-top:1px;font-size:14px;line-height:18px;font-weight:400;color:var(--hint)}
+dt.wide{grid-column:1/-1;min-height:0;padding:12px 0 2px}
+dd.wide{grid-column:1/-1;justify-content:flex-start;min-height:0;padding:0 0 12px;border-top:0;text-align:left}
+dd span{display:flex;gap:4px}
+dd img{display:block;margin:4px 0;border-radius:var(--r3);object-fit:cover}   /* розмір ставить mini() */
+dd.sumv{font-size:24px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow-wrap:normal}
+dd.cashv{color:var(--yellow)}
+dd.warnv{color:var(--low-dot)}
+dd.badv{color:var(--bad)}
+#sum.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),rgba(0,0,0,.15));mask-image:linear-gradient(#000 calc(100% - 28px),rgba(0,0,0,.15))}   /* ниже есть ещё строки */
+dl[data-mode="eos"]>dt:first-child{grid-column:1/-1;min-height:0;padding:14px 0 0}
+dl[data-mode="eos"]>dt:first-child+dd{grid-column:1/-1;justify-content:flex-start;min-height:0;padding:0 0 12px;font-size:36px;line-height:42px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:proportional-nums}
+
+/* --- «Передано» --- */
+.done{align-items:center;text-align:center}
+.okmark{position:relative;display:grid;place-items:center;width:96px;height:96px;margin-top:auto;border-radius:50%;background:var(--ok);overflow:hidden}
+.okmark svg{display:block;width:52px;height:52px;stroke:#10231a;stroke-width:2.8}
+.okmark .wipe{position:relative;display:block;width:52px;height:52px;overflow:hidden}
+.okmark .pour{display:none}
+.done h1{margin-top:12px;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em;color:var(--cream)}
+.done .sub{max-width:34ch;font-size:16px;line-height:23px;color:var(--soft);white-space:pre-line;text-wrap:balance}
+.done .end{width:100%;display:grid;gap:8px;margin-top:auto;padding-top:16px}
+.sent{padding:11px 18px;border-radius:var(--r2);background:var(--panel);color:var(--cream);font-size:16px;line-height:22px;font-weight:600;text-wrap:balance}   /* что ушло */
+.sent span{display:block}
+.left{width:100%;margin-top:4px;padding:12px 16px 14px;border-radius:var(--r2);background:var(--panel);border:1px solid var(--edge);font-size:16px;line-height:22px;text-align:left}
+.left b{display:block;margin-bottom:2px;font-size:14px;line-height:18px;font-weight:600;color:var(--soft)}
+.done.shift .okmark{background:#2a2008}
+.done.shift .okmark svg{stroke:var(--ink)}
+.done.shift .pour{display:block;position:absolute;inset:0;background:linear-gradient(#fff6dc 0 13px,#f9d24a 13px,var(--yellow) 45%,#eeb00f)}
+
+/* --- «Немає звʼязку» и загрузка --- */
+.msg{display:grid;justify-items:center;gap:10px;margin:auto 0;text-align:center}
+.msg i{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:rgba(242,174,14,.14)}
+.msg svg{width:42px;height:42px;stroke:var(--yellow);stroke-width:1.6}
+.msg h1{margin-top:8px;font-size:24px;line-height:30px;font-weight:700;letter-spacing:-.02em;color:var(--cream)}
+.msg p{max-width:30ch;font-size:16px;line-height:23px;color:var(--soft);text-wrap:balance}
+.sk{display:block;border-radius:var(--r1);background:#24211b}
+.day .sk{background:rgba(255,246,220,.09);border-radius:8px}
+#s-load .t{flex:1 1 88px;min-height:88px;max-height:132px}   /* розміри — як у .tile: прийшли дані — нічого не стрибнуло */
+#s-load div.t{display:grid}
+#s-load div.t>*{grid-area:1/1}
+#loadTxt{place-self:center;position:relative}   /* інакше плитка, що «дихає», лягає поверх напису */
+
+/* --- чего не хватает: кольцо у поля --- */
+.ring{position:fixed;z-index:5;border:2px solid var(--yellow);pointer-events:none;opacity:0}
+
+/* --- движение: двигаются только transform и opacity --- */
+.row:active,.grp:active,.back:active,.chg:active,.seg button:active{opacity:.7;transition:opacity var(--t-press) linear 30ms}
+@media (prefers-reduced-motion:no-preference){
+  .tile,.cta,.ghost,.cats button,.stepper button,.photo,.shot button{transition:transform var(--t-spring) var(--e-spring)}
+  .tile:active,.cta:not(:disabled):active,.ghost:active,.cats button:active,.photo:active{transform:scale(.975);transition:transform var(--t-press) var(--e-out)}
+  .stepper button:active,.shot button:active{transform:scale(.9);transition:transform var(--t-press) var(--e-out)}
+  .row::before,.cats button::before{transition:opacity var(--t-s) var(--e-out)}
+  .row[aria-pressed="true"]::before,.cats button[aria-selected="true"]::before{transition-duration:var(--t-out)}
+  .row .tick{transform:scale(.4);transition:opacity var(--t-out) linear}
+  .row[aria-pressed="true"] .tick{transform:none;transition:transform var(--t-spring) var(--e-spring),opacity 60ms linear}
+  .cats button.has::after,.card[data-ok]::after{animation:z-pop var(--t-spring) var(--e-spring) backwards}
+  .grp .chev{transition:transform var(--t-m) var(--e-out)}
+  .photo .veil,.photo .empty{transition:opacity var(--t-out) linear}
+  .cta.steps::after{transition:transform 500ms var(--e-out)}
+  #fixEos{transition:transform var(--t-spring) var(--e-spring),opacity var(--t-s) var(--e-out),visibility 0s}
+  #fixEos.wait{transition:opacity var(--t-out) linear,visibility 0s var(--t-out)}
+  .sheet::before{animation:z-fade var(--t-s) linear backwards}
+  .sheet .panel{animation:z-up var(--t-l) var(--e-sheet) backwards}
+  .sheet.off::before{animation:z-fade 200ms linear reverse forwards}
+  .sheet.off .panel{animation:z-down 200ms var(--e-exit) forwards}
+  .sk{animation:z-breathe .9s linear 300ms infinite alternate}
+  #loadTxt{animation:z-fade var(--t-s) linear 3s backwards}
+  .err:not([hidden]),.hint.bad,.hint.warn:not([hidden]),#outNote:not([hidden]),[data-slow]:not([hidden]){animation:z-rise var(--t-m) var(--e-out) backwards}
+}
+@media (prefers-reduced-motion:reduce){
+  :is(.tile,.cta:not(:disabled),.ghost,.cats button,.photo,.stepper button):active{opacity:.7}
+  .spin{animation:z-breathe .9s linear infinite alternate}
+  .sheet .panel,.sheet::before,.err:not([hidden]),.hint.bad,.hint.warn:not([hidden]),#outNote:not([hidden]),[data-slow]:not([hidden]){animation:z-fade 150ms linear backwards}
+}
+@keyframes z-fade{from{opacity:.01}}
+@keyframes z-rise{from{opacity:.01;transform:translateY(8px)}}
+@keyframes z-pop{from{opacity:.01;transform:scale(.3)}}
+@keyframes z-up{from{transform:translateY(100%)}}
+@keyframes z-down{to{transform:translateY(100%)}}
+@keyframes z-breathe{to{opacity:.4}}
+
+@media (min-height:820px){.tile,#s-load .t{max-height:148px}}
+
+/* --- крупный шрифт телефона: списки в столбик, слова целые --- */
+.zoom #tapList,.zoom #supList,.zoom #snackList,.zoom #extraList{grid-template-columns:1fr}
+.zoom .cats svg{display:none}
+.zoom .top h1{font-size:21px}
+.zoom .sheet h2{font-size:18px}
+.zoom #s-out .seg{grid-template-columns:1fr 1fr}
+.zoom .pages{grid-template-columns:1fr 1fr}
+.zoom .photo.slim{aspect-ratio:auto;min-height:150px}
+.zoom .tile{flex:1 0 auto}   /* довгий підпис не вилазить за плитку */
+
+/* --- узкие телефоны: слова в плитках не рвутся (375), всё чуть плотнее (360) --- */
+@media (max-width:389px){
+  .row,.grp{gap:8px;padding:9px}
+  .row{grid-template-columns:30px 1fr}
+  .grp{grid-template-columns:30px 1fr 12px}
+  .grp .chev{width:12px;height:12px}
+  .row i,.grp i{width:30px;height:30px;font-size:18px}
+  .row i svg,.grp i svg{width:20px;height:20px}
+  #supList .row:last-child{grid-template-columns:30px 1fr}
+}
+/* 340–354: колонки ще дві, а «Жашківський» і «кукурудза» вже не влазять */
+@media (min-width:339.02px) and (max-width:354px){.row b,.grp b{font-size:14px;letter-spacing:-.01em}}
+@media (max-width:374px){
+  .fact{gap:8px;font-size:14px}
+  .facts .hint{margin-left:28px}
+  .tile{grid-template-columns:52px 1fr 16px}
+  .tile .chev{margin-left:3px}
+  .tile>svg:first-child{width:52px;height:52px;padding:12px}
+  .cats button{gap:5px;font-size:14px}
+  dl{padding:0 14px}
+  dt{padding-right:10px}
+  #inSumHint{min-height:57px}
+}
+/* --- екран 320 (айфон зі «збільшеним» дисплеєм): списки в один стовпчик --- */
+@media (max-width:339px){
+  #tapList,#supList,#snackList,#extraList{grid-template-columns:1fr}
+  .tile{flex:1 0 auto;grid-template-columns:44px 1fr 14px}
+  .tile>svg:first-child{width:44px;height:44px;padding:10px}
+  .cats svg{display:none}
+  .seg button{padding:4px 2px;font-size:14px}
+  .cta{font-size:17px}
+  .pages{grid-template-columns:1fr 1fr}
+  .photo.slim{aspect-ratio:auto;min-height:150px}
+}
 </style>
 </head>
 <body>
@@ -135,130 +388,160 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
 <symbol id="ok" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
 <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 <symbol id="snack" viewBox="0 0 24 24"><path d="M3.5 12h17a8.5 7.5 0 0 1-17 0z"/><path d="M7.2 12c-.5-2.3.8-4.2 2.9-4.5M12.6 12c-.1-2.7 1.5-4.6 3.8-4.6M9.9 7.6c.4-2 1.9-3.3 3.9-3.3"/></symbol>
+<symbol id="receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z"/><path d="M9.2 8h5.6M9.2 11.4h5.6M9.2 14.8h3"/></symbol>
+<symbol id="gift" viewBox="0 0 24 24"><path d="M4 9h16v3.5H4zM5.6 12.5h12.8v7.7H5.6zM12 9v11.2"/><path d="M12 9C9.2 9 7.4 7.9 7.4 6.2a1.9 1.9 0 0 1 1.9-1.9C11 4.3 12 6.6 12 9zM12 9c2.8 0 4.6-1.1 4.6-2.8a1.9 1.9 0 0 0-1.9-1.9C13 4.3 12 6.6 12 9z"/></symbol>
+<symbol id="bulb" viewBox="0 0 24 24"><path d="M12 3.5a6 6 0 0 0-3.7 10.7c.7.6 1.1 1.2 1.2 2h5c.1-.8.5-1.4 1.2-2A6 6 0 0 0 12 3.5z"/><path d="M9.8 19h4.4M10.8 21.3h2.4M4 3.5 20.5 20"/></symbol>
+<symbol id="squid" viewBox="0 0 24 24"><path d="M12 2.8c2.7 2.3 4 5 4 8 0 1.7-.9 2.9-2.2 3.2h-3.6C8.9 13.7 8 12.5 8 10.8c0-3 1.3-5.7 4-8z"/><path d="M8.3 8.2 5.8 10.6l2.3.9M15.7 8.2l2.5 2.4-2.3.9"/><path d="M9.7 14v3.6c0 1.2-.7 1.9-1.9 1.9M11.3 14v6.5M12.9 14v6.5M14.4 14v3.6c0 1.2.7 1.9 1.9 1.9"/></symbol>
+<symbol id="chicken" viewBox="0 0 24 24"><path d="M14.8 3.7c3.2-.3 5.7 2.1 5.5 5.3-.3 3.7-3 5.9-6.7 5.9-1.5 0-2.3.4-3 1.1l-1.5 1.5a2 2 0 1 1-2.5 1.4 2 2 0 1 1 1.3-2.5l1.5-1.5c.7-.7 1.1-1.5 1.1-3 0-4.3 1.5-7.9 4.3-8.2z"/><path d="M15.3 6.7c1.3 0 2.1.8 2.1 2.1"/></symbol>
+<symbol id="fish" viewBox="0 0 24 24"><path d="M3 12c2-3.5 4.7-5.1 7.7-5.1 2.6 0 4.7 1.4 6.3 3.6L21 7.6v8.8l-4-2.9c-1.6 2.2-3.7 3.6-6.3 3.6C7.7 17.1 5 15.5 3 12z"/><path d="M7.7 11h.01M12 9.5c.9 1.6.9 3.4 0 5"/></symbol>
+<symbol id="cheese" viewBox="0 0 24 24"><path d="M3.5 13.2 14.6 5.6c3.3.7 5.7 3.5 5.9 7.6v5.6h-17z"/><path d="M3.5 13.2h17"/><circle cx="8.6" cy="16.1" r="1"/><circle cx="14.7" cy="16" r="1.2"/></symbol>
+<symbol id="nut" viewBox="0 0 24 24"><path d="M12 3.3c4 3.2 6 6.2 6 9.7a6 6 0 0 1-12 0c0-3.5 2-6.5 6-9.7z"/><path d="M12 8.3v7.4M9.3 11v3.4M14.7 11v3.4"/></symbol>
+<symbol id="peanut" viewBox="0 0 24 24"><path d="M12 3a4.1 4.1 0 0 1 3.5 6.2c-.6 1-.6 1.9.2 2.9a5.1 5.1 0 1 1-7.4 0c.8-1 .8-1.9.2-2.9A4.1 4.1 0 0 1 12 3z"/><path d="M12 6.6h.01M10.4 15h.01M13.6 15h.01M12 17.8h.01"/></symbol>
+<symbol id="pack" viewBox="0 0 24 24"><path d="M6.3 3.7h11.4l-.9 2.9 1 10.8-1 2.9H7.2l-1-2.9 1-10.8z"/><path d="M7.2 6.6h9.6M6.3 17.4h11.4"/><circle cx="12" cy="12" r="2.5"/></symbol>
+<symbol id="chip" viewBox="0 0 24 24"><path d="M12 4.2c4 3.2 6.8 7.9 8 13.3-5 2-11 2-16 0 1.2-5.4 4-10.1 8-13.3z"/><path d="M12 9.5h.01M9.2 14h.01M14.6 13.7h.01M12 16.2h.01"/></symbol>
+<symbol id="sausage" viewBox="0 0 24 24"><path d="M4.3 8.6c0 7 4.1 11.1 11.1 11.1a2.5 2.5 0 0 0 0-5c-4.1 0-6.1-2-6.1-6.1a2.5 2.5 0 0 0-5 0z"/><path d="M6.8 6.1V3.6M17.9 17.2h2.5"/><path d="M12.6 6.3c0 3.1 1.9 5 5 5"/></symbol>
+<symbol id="cap" viewBox="0 0 24 24"><path d="M5 10.5h14v6.3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M6.7 10.5V7.7a2 2 0 0 1 2-2h6.6a2 2 0 0 1 2 2v2.8M8.7 13.5v2.5M12 13.5v2.5M15.3 13.5v2.5"/></symbol>
+<symbol id="handle" viewBox="0 0 24 24"><path d="M5.5 17.5v-4a6.5 6.5 0 0 1 13 0v4h-3.2v-4a3.3 3.3 0 0 0-6.6 0v4z"/></symbol>
+<symbol id="wifi" viewBox="0 0 24 24"><path d="m3.5 3.5 17 17M3 9.4a13 13 0 0 1 3.6-2.3M21 9.4a13 13 0 0 0-10.2-3.5M6.3 13.1a8.3 8.3 0 0 1 3.6-2M17.7 13.1a8.3 8.3 0 0 0-2.6-1.7M9.4 16.5a4 4 0 0 1 5.1 0M12 19.7h.01"/></symbol>
+<symbol id="door" viewBox="0 0 24 24"><path d="M6 20.5V4.7A1.2 1.2 0 0 1 7.2 3.5h9.6A1.2 1.2 0 0 1 18 4.7v15.8M3.5 20.5h17M14.5 12.2h.01"/></symbol>
 </defs></svg>
 <main>
 
 <section id="s-load">
-  <div class="hero"><img src="../logo.png" alt="ПивоБум"><b>Моя зміна</b></div>
-  <p class="note"><span class="spin"></span>Завантажую…</p>
+  <div class="day"><div class="hero"><img src="../logo.png" width="122" height="30" alt="ПивоБум"><span class="who"><b>Моя зміна</b><span data-today></span></span></div>
+    <div style="padding:22px 16px 14px" aria-hidden="true"><i class="sk" style="width:58%;height:54px"></i><i class="sk" style="width:76%;height:20px;margin-top:23px"></i><i class="sk" id="loadMore" style="width:58%;height:20px;margin-top:8px" hidden></i></div>
+  </div>
+  <i class="sk t" aria-hidden="true"></i><i class="sk t" aria-hidden="true"></i>
+  <div class="t"><i class="sk" aria-hidden="true"></i><p class="hint" id="loadTxt" role="status">Завантажую…</p></div>
 </section>
 
 <section id="s-msg" hidden>
-  <div class="hero"><img src="../logo.png" alt="ПивоБум"><b>Моя зміна</b></div>
-  <p class="note" id="msgText"></p>
-  <button class="ghost" id="msgRetry" hidden>Спробувати ще раз</button>
+  <div class="day"><div class="hero"><img src="../logo.png" width="122" height="30" alt="ПивоБум"><span class="who"><b>Моя зміна</b><span data-today></span></span></div></div>
+  <div class="msg"><i><svg aria-hidden="true"><use id="msgIcon" href="#wifi"/></svg></i><h1 id="msgHead"></h1><p id="msgText"></p></div>
+  <button class="cta" id="msgRetry" hidden>Спробувати ще раз</button>
 </section>
 
 <section id="s-home" hidden>
-  <div class="hero"><img src="../logo.png" alt="ПивоБум"><span class="who"><b>Моя зміна</b><span id="today"></span></span></div>
-  <div class="card" id="plan" hidden><span class="pl">План на сьогодні</span>
-    <div class="big"><span id="planSum"></span><small>₴</small></div>
-    <p class="sub" id="planSub"></p>
+  <div class="day"><div class="hero"><img src="../logo.png" width="122" height="30" alt="ПивоБум"><span class="who"><b>Моя зміна</b><span id="today"></span></span></div>
+    <div id="plan" hidden><span class="pl">План на сьогодні</span>
+      <div class="big"><span id="planSum"></span><small>₴</small></div>
+      <div class="facts" id="planSub"></div>
+    </div>
   </div>
-  <button class="tile" id="goOut"><svg><use href="#beer"/></svg><span><b>Закінчилось</b><span>пиво, снеки чи пляшки — одним дотиком</span></span><svg class="chev"><use href="#chev"/></svg></button>
-  <button class="tile" id="goIn"><svg><use href="#box"/></svg><span><b>Привезли товар</b><span>фото накладної — і все</span></span><svg class="chev"><use href="#chev"/></svg></button>
-  <button class="cta" id="goEos">Закрити зміну<small>готівка, глінтвейн, фото звіту</small></button>
-  <p class="note" id="noTg" hidden>Надсилати можна лише з Telegram: відкрий «Моя зміна» кнопкою в чаті з ботом.</p>
+  <button class="tile" id="goOut"><svg aria-hidden="true"><use href="#beer"/></svg><span><b>Закінчилось</b><span>пиво, снеки чи пляшки — одним дотиком</span></span><svg class="chev" aria-hidden="true"><use href="#chev"/></svg></button>
+  <button class="tile" id="goIn"><svg aria-hidden="true"><use href="#box"/></svg><span><b>Привезли товар</b><span>фото накладної — і все</span></span><svg class="chev" aria-hidden="true"><use href="#chev"/></svg></button>
+  <button class="tile is-main" id="goEos"><svg aria-hidden="true"><use href="#receipt"/></svg><span><b>Закрити зміну</b><span>готівка, глінтвейн, фото звіту</span></span><svg class="chev" aria-hidden="true"><use href="#chev"/></svg></button>
+  <p class="note" id="noTg" hidden>Надсилати можна лише з&nbsp;Telegram: відкрий «Мою&nbsp;зміну» кнопкою в&nbsp;чаті з&nbsp;ботом.</p>
 </section>
 
 <section id="s-out" hidden>
-  <div class="top"><button class="back" data-home>‹ Назад</button><h1>Що закінчилось?</h1></div>
+  <div class="top"><button class="back" data-home><svg aria-hidden="true"><use href="#chev"/></svg>Назад</button><h1>Що закінчилось?</h1></div>
   <div class="seg" role="radiogroup" aria-label="Наскільки">
     <button role="radio" aria-checked="true" data-level="finished">Закінчилось</button>
     <button role="radio" aria-checked="false" data-level="low">Майже закінчилось</button>
   </div>
+  <p class="hint" id="levelHint" aria-live="polite"></p>
   <div class="cats" role="tablist" aria-label="Що саме">
-    <button role="tab" aria-selected="true" data-cat="beer"><svg><use href="#beer"/></svg>Пиво</button>
-    <button role="tab" aria-selected="false" data-cat="snack"><svg><use href="#snack"/></svg>Снеки</button>
-    <button role="tab" aria-selected="false" data-cat="other"><svg><use href="#bottle"/></svg>Пляшки, інше</button>
+    <button role="tab" aria-selected="true" data-cat="beer"><svg aria-hidden="true"><use href="#beer"/></svg>Пиво</button>
+    <button role="tab" aria-selected="false" data-cat="snack"><svg aria-hidden="true"><use href="#snack"/></svg>Снеки</button>
+    <button role="tab" aria-selected="false" data-cat="other"><svg aria-hidden="true"><use href="#bottle"/></svg>Пляшки, інше</button>
   </div>
   <div class="list" id="catBeer" data-panel="beer">
     <h2 id="tapsHead">На кранах</h2>
     <div class="list" id="tapList"></div>
-    <p class="note" id="noTaps" hidden>Карта кранів ще не готова — обери «Пляшки, інше» і напиши, що закінчилось.</p>
+    <p class="note" id="noTaps" hidden>Карта кранів ще не&nbsp;готова&nbsp;— обери «Пляшки,&nbsp;інше» і&nbsp;напиши, що&nbsp;закінчилось.</p>
   </div>
   <div class="list" id="catSnack" data-panel="snack" hidden>
     <div class="list" id="snackList"></div>
-    <p class="note" id="noSnacks" hidden>Список снеків ще не готовий — обери «Пляшки, інше» і напиши, що закінчилось.</p>
+    <p class="note" id="noSnacks" hidden>Список снеків ще не&nbsp;готовий&nbsp;— обери «Пляшки,&nbsp;інше» і&nbsp;напиши, що&nbsp;закінчилось.</p>
   </div>
   <div class="list" id="catOther" data-panel="other" hidden>
     <div class="list" id="extraList"></div>
-    <input class="text" id="otherText" maxlength="80" placeholder="Що саме? Наприклад: стаканчики 0,5" hidden>
+    <input class="text" id="otherText" aria-label="Що закінчилось" maxlength="80" enterkeyhint="done" placeholder="Наприклад: вино для глінтвейну" hidden>
   </div>
-  <p class="err" id="outErr" hidden></p>
-  <div class="sticky"><button class="cta" id="sendOut" disabled>Обери, що закінчилось</button></div>
+  <div class="sticky"><p class="note" data-notg hidden>Надсилати можна лише з&nbsp;Telegram: відкрий «Мою&nbsp;зміну» кнопкою в&nbsp;чаті з&nbsp;ботом.</p><p class="note" id="outNote" hidden></p><p class="note" data-slow role="status" hidden>Повільний інтернет&nbsp;— ще надсилаю…</p><p class="err" id="outErr" role="alert" hidden></p><button class="cta" id="sendOut" disabled>Обери, що закінчилось</button></div>
 </section>
 
 <section id="s-eos" hidden>
-  <div class="top"><button class="back" data-home>‹ Назад</button><h1>Закрити зміну</h1></div>
-  <label class="card field" for="cash"><span class="lbl">Готівка в касі разом з розміном</span>
-    <span class="money"><input id="cash" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0"><i>₴</i></span>
-    <span class="hint" id="cashHint">Порахуй усі гроші в касі, разом з розміном.</span>
+  <div class="top"><button class="back" data-home><svg aria-hidden="true"><use href="#chev"/></svg>Назад</button><h1>Закрити зміну</h1></div>
+  <label class="card field" for="cash"><span class="lbl" id="cashLbl">Готівка в&nbsp;касі разом з&nbsp;розміном</span>
+    <span class="money"><input id="cash" placeholder=" " aria-labelledby="cashLbl" aria-describedby="cashHint" inputmode="decimal" autocomplete="off" enterkeyhint="done"><i>₴</i></span>
+    <span class="hint" id="cashHint">Порахуй усі гроші: ящик, розмін і&nbsp;те, що&nbsp;лежить&nbsp;окремо. Не&nbsp;переписуй зі&nbsp;звіту.</span>
   </label>
-  <div class="card field"><span class="lbl">Глінтвейн — скільки продано</span>
+  <div class="card field"><span class="lbl">Глінтвейн&nbsp;— скільки продано</span>
     <div class="stepper"><button id="gMinus" aria-label="Менше">−</button><output id="glint" aria-live="polite">0</output><button id="gPlus" aria-label="Більше">+</button></div>
+    <span class="hint">Стаканів за день. Не було&nbsp;— лишай 0.</span>
   </div>
   <div class="card field"><span class="lbl">Перекази по QR</span>
     <div class="seg" role="radiogroup" aria-label="Перекази">
       <button role="radio" aria-checked="true" data-tr="all">Усі вже в групі</button>
       <button role="radio" aria-checked="false" data-tr="more">Є ще, яких нема</button>
     </div>
+    <span class="hint" id="trHint">Не було жодного&nbsp;— теж лишай «Усі&nbsp;вже&nbsp;в&nbsp;групі».</span>
+    <span class="hint warn" id="trDark" hidden></span>
     <div class="list" id="trList" hidden></div>
     <button class="ghost" id="trAdd" hidden>+ ще переказ</button>
   </div>
   <div class="card field"><span class="lbl">Фото «Зведений звіт»</span>
     <label class="photo" id="photoBox"><input type="file" id="photo" accept="image/*" hidden>
-      <span class="empty" id="photoEmpty"><svg><use href="#cam"/></svg><span id="photoTxt">Сфотографувати звіт</span></span>
-      <img id="photoImg" alt="Фото звіту" hidden></label>
-    <span class="hint" id="photoHint" hidden>Не той кадр? Натисни на фото — і зроби новий.</span>
+      <span class="empty" id="photoEmpty"><svg aria-hidden="true"><use href="#cam"/></svg><span id="photoTxt">Сфотографувати звіт</span></span>
+      <img id="photoImg" alt="Фото звіту" hidden><span class="veil" aria-hidden="true"><span class="spin"></span>Готую фото…</span></label>
+    <span class="hint" id="photoHint">Увесь «Зведений&nbsp;звіт» з&nbsp;копійками: Готівки&nbsp;в&nbsp;касі, Внесено, Знято, Виторг.</span>
   </div>
-  <div class="sticky"><button class="cta" id="checkEos" disabled>Закрити зміну</button></div>
+  <div class="sticky"><p class="note" data-notg hidden>Надсилати можна лише з&nbsp;Telegram: відкрий «Мою&nbsp;зміну» кнопкою в&nbsp;чаті з&nbsp;ботом.</p><button class="cta" id="checkEos" disabled>Закрити зміну</button></div>
 </section>
 
 <section id="s-in" hidden>
-  <div class="top"><button class="back" data-home>‹ Назад</button><h1>Привезли товар</h1></div>
-  <h2>Хто привіз<button class="chg" id="supChange" type="button" hidden>змінити</button></h2>
-  <div class="list" id="supList"></div>
-  <input class="text" id="supOther" maxlength="60" placeholder="Хто саме? Наприклад: сир, кабаноси" hidden>
-  <div class="card field"><span class="lbl">Фото накладної</span>
+  <div class="top"><button class="back" data-home><svg aria-hidden="true"><use href="#chev"/></svg>Назад</button><h1>Привезли товар</h1></div>
+  <h2>Хто привіз</h2>
+  <div class="sup"><div class="list" id="supList"></div><button class="chg" id="supChange" type="button" hidden>Змінити</button></div>
+  <input class="text" id="supOther" aria-label="Хто привіз" maxlength="60" enterkeyhint="done" placeholder="Назва фірми або що привезли" hidden>
+  <div class="card field pages"><span class="lbl">Фото накладної</span>
     <div class="shots" id="shots" hidden></div>
     <label class="photo" id="inPhotoBox"><input type="file" id="inPhoto" accept="image/*" hidden>
-      <span class="empty"><svg><use href="#cam"/></svg><span id="inPhotoTxt">Сфотографувати накладну</span></span></label>
-    <span class="hint" id="inPhotoHint">Уся накладна в кадрі, щоб було видно суму. Дві сторінки — додай ще фото.</span>
+      <span class="empty"><svg aria-hidden="true"><use href="#cam"/></svg><span id="inPhotoTxt">Сфотографувати накладну</span></span><span class="veil" aria-hidden="true"><span class="spin"></span>Готую фото…</span></label>
+    <span class="hint" id="inPhotoHint">Уся накладна в&nbsp;кадрі, щоб було видно суму. Дві&nbsp;сторінки&nbsp;— додай ще&nbsp;фото.</span>
   </div>
-  <label class="card field" for="inSum"><span class="lbl">Сума накладної<small>якщо видно</small></span>
-    <span class="money"><input id="inSum" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0"><i>₴</i></span>
-    <span class="hint" id="inSumHint">Внизу накладної: «Всього» або «Разом». Не видно — залиш порожнім.</span>
+  <label class="card field" for="inSum"><span class="lbl" id="inSumLbl">Сума накладної<small>якщо видно</small></span>
+    <span class="money"><input id="inSum" placeholder=" " aria-labelledby="inSumLbl" aria-describedby="inSumHint" inputmode="decimal" autocomplete="off" enterkeyhint="done"><i>₴</i></span>
+    <span class="hint" id="inSumHint">Внизу: «Всього» або «Разом», не&nbsp;«Загальний борг». Не&nbsp;видно&nbsp;— залиш порожнім.</span>
   </label>
   <div class="card field"><span class="lbl">Віддали водію гроші з каси?</span>
+    <span class="hint">Рахуємо всі гроші, які водій забрав з&nbsp;каси,&nbsp;— і&nbsp;за&nbsp;стару накладну теж.</span>
     <div class="seg" role="radiogroup" aria-label="Гроші з каси">
       <button role="radio" aria-checked="false" data-pay="no">Ні</button>
       <button role="radio" aria-checked="false" data-pay="yes">Так, з каси</button>
     </div>
-    <span class="money" id="inPaidBox" hidden><input id="inPaid" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" aria-label="Скільки віддали водію"><i>₴</i></span>
-    <span class="hint" id="inPaidHint" hidden>Скільки віддали водію. У касі — «Зняття готівки → Оплата за товар».</span>
+    <label class="money" id="inPaidBox" hidden><input id="inPaid" placeholder=" " aria-describedby="inPaidHint" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Скільки віддали водію"><i>₴</i></label>
+    <span class="hint" id="inPaidHint" hidden>Скільки віддали водію. У&nbsp;касі&nbsp;— «Зняття готівки&nbsp;→ Оплата за&nbsp;товар».</span>
   </div>
   <label class="card field" for="inNote"><span class="lbl">Щось не так?<small>необовʼязково</small></span>
-    <input class="text" id="inNote" maxlength="200" placeholder="Не довезли, бій, інша ціна…">
+    <input class="text" id="inNote" maxlength="200" enterkeyhint="done" placeholder="Не довезли, бій, повернення…">
   </label>
-  <div class="sticky"><button class="cta" id="checkIn" disabled>Обери, хто привіз</button></div>
+  <div class="sticky"><p class="note" data-notg hidden>Надсилати можна лише з&nbsp;Telegram: відкрий «Мою&nbsp;зміну» кнопкою в&nbsp;чаті з&nbsp;ботом.</p><button class="cta" id="checkIn" disabled>Обери, хто привіз</button></div>
 </section>
 
 <section id="s-done" class="done" hidden>
-  <div class="okmark"><svg><use href="#ok"/></svg></div>
-  <h1 id="doneTitle"></h1>
+  <div class="okmark"><i class="pour"></i><span class="wipe"><svg aria-hidden="true"><use href="#ok"/></svg></span></div>
+  <h1 id="doneTitle" tabindex="-1"></h1>
+  <p class="sent" id="doneSent" hidden></p>
   <p class="sub" id="doneText"></p>
-  <button class="cta" id="doneMore" hidden>Ще щось закінчилось</button>
-  <button class="ghost" data-home>На головну</button>
+  <p class="left" id="doneLeft" hidden><b>Залишилось</b><span></span></p>
+  <p class="hint" id="doneTail" hidden></p>
+  <div class="end"><button class="cta" id="doneMore" hidden>Ще щось закінчилось</button><button class="ghost" data-home>На головну</button></div>
 </section>
 
 </main>
 
 <div class="sheet" id="confirm" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="confirmHead">
-    <h2 id="confirmHead">Перевір перед відправкою</h2>
+    <h2 id="confirmHead" tabindex="-1">Перевір перед відправкою</h2>
     <dl id="sum"></dl>
-    <p class="err" id="eosErr" hidden></p>
+    <p class="err" id="sumWarn" role="alert" hidden></p>
+    <p class="hint warn" id="sumSoft" hidden></p>
+    <p class="hint" id="sumTail" hidden>Хтось (не&nbsp;водій) брав гроші з&nbsp;каси або докладав? Напиши боту в&nbsp;чат: скільки й&nbsp;за&nbsp;що.</p>
+    <p class="note" data-slow role="status" hidden>Повільний інтернет&nbsp;— ще надсилаю…</p>
+    <p class="err" id="eosErr" role="alert" hidden></p>
     <button class="cta" id="sendEos">Усе вірно — надіслати</button>
     <button class="ghost" id="fixEos">Виправити</button>
   </div>
@@ -280,7 +563,7 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
   const tick = () => { try { if (has('6.1')) tg.HapticFeedback.selectionChanged(); } catch (e) {} };
   const guard = (on) => { try { if (has('6.2')) { if (on) tg.enableClosingConfirmation(); else tg.disableClosingConfirmation(); } } catch (e) {} };
 
-  // ---------- ключ и данные ----------
+  // --- ключ и данные ---
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const b64u = (s) => b64(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4));
   const KEYN = 'zmina_key';
@@ -298,11 +581,12 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
   }
   async function loadData(k) {
     let e;
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
     try {
-      const r = await fetch('data.enc?t=' + Date.now(), { cache: 'no-store' });
+      const r = await fetch('data.enc?t=' + Date.now(), { cache: 'no-store', signal: stop.signal });
       if (!r.ok) throw new Error('http');
       e = await r.json();
-    } catch (x) { const err = new Error('net'); err.kind = 'net'; throw err; }
+    } catch (x) { const err = new Error('net'); err.kind = 'net'; throw err; } finally { clearTimeout(t); }
     try {
       const ck = await crypto.subtle.importKey('raw', b64u(k), { name: 'AES-GCM' }, false, ['decrypt']);
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, ck, b64(e.ct));
@@ -310,7 +594,7 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     } catch (x) { const err = new Error('key'); err.kind = 'key'; throw err; }
   }
 
-  // ---------- время, деньги ----------
+  // --- время, деньги ---
   const kyivParts = (opts) => {
     for (const tz of ['Europe/Kyiv', 'Europe/Kiev']) {
       try { return Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, ...opts }).formatToParts(new Date()).map((x) => [x.type, x.value])); } catch (e) {}
@@ -324,70 +608,264 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
   const dayLabel = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} ${MON[m - 1]}`; };
   const fmt = (x) => {
     const r = Math.round(x * 100) / 100, w = Math.trunc(r), c = Math.round((r - w) * 100);
-    return String(w).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (c ? ',' + String(c).padStart(2, '0') : '');
+    return String(w).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (c ? ',' + String(c).padStart(2, '0') : '');
   };
+  const uah = (x) => el('b', {}, fmt(x) + '\u00a0', el('i', { textContent: '₴' }));   // сума на листі: ₴ дрібніше, як у полях і на головній
   const money = (s) => {
     const t = String(s || '').replace(/[\s  ]/g, '').replace(',', '.');
-    return /^\d{1,6}(\.\d{1,2})?$/.test(t) ? Number(t) : null;
+    return /^\d{1,6}(\.\d{0,2})?$/.test(t) ? Number(t) : null;   // «100,» — ще набирає копійки
   };
+  const inMoney = (e) => e.target.matches && e.target.matches('.money input') && e.target;
+  document.addEventListener('focusout', (e) => { const i = inMoney(e), v = i && money(i.value); if (i && v !== null) i.value = fmt(v); if (i) setTimeout(() => { eosButton(); inButton(); }, 0); });
+  document.addEventListener('focusin', (e) => { const i = inMoney(e); if (i && /\s/.test(i.value)) i.value = i.value.replace(/\s/g, ''); });
+  // клавіатура накрила поле з курсором — піднімаємо; телефон упорався сам — не чіпаємо
+  const eye = () => window.visualViewport || { height: innerHeight, offsetTop: 0 };
+  let eyeH = 0, eyeT = 0;
+  document.addEventListener('focusin', () => { eyeH = Math.max(eyeH, eye().height); });
+  (window.visualViewport || window).addEventListener('resize', () => { clearTimeout(eyeT); eyeT = setTimeout(() => {
+    const v = eye(), i = document.activeElement, open = v.height < eyeH - 100;
+    eyeH = v.height;
+    if (!open || !i || i.tagName !== 'INPUT') return;
+    const r = i.getBoundingClientRect(), top = v.offsetTop, low = Math.min(innerHeight - foot(), top + v.height);
+    if (r.top < top || r.bottom > low) scrollBy(0, (r.top + r.bottom - top - low) / 2);
+  }, 150); });
   const el = (tag, props, ...kids) => { const n = document.createElement(tag); Object.assign(n, props || {}); n.append(...kids); return n; };
   const strong = (t) => el('b', { textContent: t });
-  const svgUse = (id, cls) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); if (cls) s.setAttribute('class', cls); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
+  const svgUse = (id, cls) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); if (cls) s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
 
-  // ---------- экраны ----------
+  const warn = (n, t) => { n.textContent = t || ''; n.hidden = !t; };
+  // переноси, лише на екрані: коротке слово — з наступним, число — з одиницею («250 г»)
+  const nb = (s) => String(s).replace(/(^|[\s(«])([а-яіїєґa-z]{1,2}\.?) (?=\S)/gi, '$1$2\u00a0').replace(/(\d) (?=[а-яіїєґ]{1,2}(?![а-яіїєґ]))/gi, '$1\u00a0');
+  const cap = (s) => nb(s.charAt(0).toUpperCase() + s.slice(1));   // отправляем как набрано
+  // одна межа на всі суми: із зайвим нулем майже завжди вище
+  const BIG = 15000, FEW = 1000, BIG_TXT = 'Дуже велика сума\u00a0— перевір, чи\u00a0немає зайвого\u00a0нуля.', FEW_TXT = 'Менше 1\u00a0000\u00a0₴\u00a0— розмін порахований?';
+  // крупний шрифт телефона — списки в один стовпчик
+  { const p = el('span', { textContent: 'x' }); p.style.cssText = 'position:absolute;visibility:hidden;font:100px/1 Arial'; document.body.append(p); document.documentElement.classList.toggle('zoom', p.getBoundingClientRect().height > 112); p.remove(); }
+
+  // --- движение: только transform и opacity; «меньше движения» — короткое проявление ---
+  const OUT = 'cubic-bezier(.22,1,.36,1)';
+  const SPRING = getComputedStyle(document.documentElement).getPropertyValue('--e-spring').trim() || OUT;
+  const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const settle = (a, ms) => setTimeout(() => { try { if (a.playState === 'running') a.finish(); } catch (e) {} }, ms + 500);   // анімація не пішла — показуємо кінцевий вигляд
+  const anim = (n, kf, ms, o) => { try { const a = n.animate(kf, { duration: ms, easing: OUT, fill: 'backwards', ...o }); settle(a, ms + ((o && o.delay) || 0)); return a; } catch (e) { return null; } };   // старый телефон — просто без движения
+  const rise = (n, y = 8, ms = 240, delay = 0) => n && (calm() ? anim(n, { opacity: [0.01, 1] }, 120) : anim(n, { opacity: [0.01, 1], transform: [`translateY(${y}px)`, 'none'] }, ms, { delay }));
+  const bump = (t) => { try { if (has('6.1')) tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+  document.addEventListener('touchstart', () => {}, { passive: true });   // без слушателя iPhone не показывает :active
+  // второй тап в ту же точку сразу после смены экрана, листа или «×» не считается. Время — самого касания: телефон мог подтормозить
+  const tap = { x: 0, y: 0, t: -1e9 };
+  const lock = () => { tap.t = performance.now(); requestAnimationFrame(() => { if (tap.t > 0) tap.t = performance.now(); }); };
+  document.addEventListener('click', (e) => {
+    const d = e.timeStamp - tap.t;
+    if (e.isTrusted && (d < 0 || (d < 400 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 40))) { e.preventDefault(); e.stopPropagation(); return; }
+    tap.t = -1e9; tap.x = e.clientX; tap.y = e.clientY;
+  }, true);
+  // FLIP: запомнить, где стояли, → поменять → доехать. Появившееся проявляется
+  const foot = () => { const s = document.querySelector('main > section:not([hidden]) .sticky'); return s ? s.offsetHeight - 16 : 0; };   // высота закреплённого низа без тени
+  const peek = (n) => scrollBy(0, Math.max(0, n.getBoundingClientRect().bottom - innerHeight + foot() + 16));   // не прячется под нижней кнопкой
+  const flip = (sel, change, fresh = 14, stay = null) => {
+    const all = () => [...document.querySelectorAll(sel)].filter((n) => n.offsetParent), old = new Map(all().map((n) => [n, n.getBoundingClientRect()]));
+    const seen = (r) => r && r.bottom > 0 && r.top < innerHeight;
+    all().forEach((n) => (n.zFlip && n.zFlip.cancel()));
+    change();
+    if (stay && stay.offsetParent) peek(stay);
+    if (calm()) return;
+    let k = 0, y = 0;   // y — насколько уехал предыдущий: появившееся под ним едет с ним
+    for (const n of all()) {
+      const b = n.getBoundingClientRect(), a = old.get(n), dx = a ? a.left - b.left : 0, dy = a ? a.top - b.top : 0;
+      if (a) y = dy;
+      if (!seen(b) && !seen(a)) continue;
+      if (!a) n.zFlip = rise(n, y + fresh, Math.abs(y) > 200 ? 300 : 240, y ? 0 : Math.min(k++, 4) * 30);
+      else if (Math.abs(dx) + Math.abs(dy) > 0.5) n.zFlip = anim(n, { transform: [`translate(${dx}px,${dy}px)`, 'none'] }, Math.abs(dy) > 200 ? 300 : 240);
+    }
+  };
+  // «одно из»: подсветка переезжает с прошлого варианта на новый
+  const slide = (from, to, ps) => {
+    if (!to || from === to || calm()) return;
+    if (!from) { anim(to, { opacity: [0.01, 1], transform: ['scale(.9)', 'none'] }, 180, { pseudoElement: ps }); return; }
+    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+    anim(to, { transform: [`translate(${a.left + a.width / 2 - b.left - b.width / 2}px,0) scaleX(${a.width / b.width})`, 'none'] }, 240, { pseudoElement: ps });
+  };
+  const choose = (group, attr, to, ps) => { const from = group.find((x) => x.getAttribute(attr) === 'true'); group.forEach((x) => x.setAttribute(attr, String(x === to))); slide(from, to, ps); };
+  // нижняя кнопка; at — поле, которого не хватает: нажали на серую — покажем его
+  const cta = (b, text, off, at, note) => {   // note — вторая строка: что именно уйдёт
+    const was = !b.classList.contains('busy') && (b.disabled || b.getAttribute('aria-disabled') === 'true'), lit = was && !off, same = b.textContent === text + (note || '');   // после отправки кнопка и так жёлтая — не мигает
+    b.classList.remove('busy', 'steps');
+    b.zAt = off && at ? at : null;
+    b.disabled = off && !at;
+    if (b.zAt) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+    if (!same) b.replaceChildren(text, ...(note ? [el('small', { textContent: note })] : []));
+    if (b.offsetParent && !calm() && (lit || !same)) anim(b, { opacity: [lit ? 0.45 : 0.7, 1] }, 180);
+  };
+  // отправка: крутилка; p — доля сделанных шагов, без p — без полоски
+  const sending = (b, text, p) => {
+    if (!b.querySelector('.spin')) b.replaceChildren(el('span', { className: 'spin' }), el('span'));
+    if (b.lastChild.textContent !== text) { b.lastChild.textContent = text; if (!calm()) anim(b.lastChild, { opacity: [0.3, 1] }, 180); }
+    b.disabled = true;
+    b.classList.add('busy');
+    b.classList.toggle('steps', p !== undefined);
+    if (p !== undefined) b.style.setProperty('--p', p);
+  };
+  // ошибка: строка всплывает, кнопка коротко «качает головой»
+  const failed = (box, text, b) => {
+    haptic('error');
+    if (box.id === 'eosErr') $('sumSoft').hidden = $('sumTail').hidden = true;   // не пішло — зараз важливо лише це
+    box.textContent = text;
+    box.hidden = false;
+    sumMore();
+    if (!calm()) anim(b, { transform: ['none', 'translateX(-5px)', 'translateX(4px)', 'translateX(-2px)', 'none'] }, 320, { easing: 'ease-out' });
+  };
+  // число степпера: больше — снизу вверх, меньше — сверху вниз
+  const roll = (n, v) => {
+    const was = n.textContent, d = Number(v) > Number(was) ? 1 : -1;
+    if (was === String(v)) return;
+    n.parentNode.querySelectorAll('.old').forEach((x) => x.remove());
+    n.textContent = String(v);
+    if (calm() || !n.offsetParent) return;
+    const old = n.cloneNode(true);
+    ['id', 'aria-live'].forEach((x) => old.removeAttribute(x));
+    old.setAttribute('aria-hidden', 'true');
+    old.textContent = was;
+    old.className = 'old';
+    n.after(old);
+    anim(n, { opacity: [0.01, 1], transform: [`translateY(${d * 18}px)`, 'none'] }, 180);
+    const a = anim(old, { opacity: [1, 0], transform: ['none', `translateY(${-d * 18}px)`] }, 120, { fill: 'both' });
+    if (a) a.onfinish = () => old.remove(); else old.remove();
+  };
+  // чего не хватает: доехать до поля и обвести его кольцом
+  const nudge = (n) => {
+    if (!n || !n.offsetParent) return;
+    bump('light');
+    const r0 = n.getBoundingClientRect(), pad = 4, bottom = innerHeight - foot() - 12;
+    if (r0.top < 8 || r0.top + Math.min(r0.height, 160) > bottom) scrollBy(0, r0.top - Math.max(8, (bottom - r0.height) / 2));
+    const r = n.getBoundingClientRect(), top = Math.max(4, r.top - pad), ring = el('div', { className: 'ring' });
+    ring.style.cssText = `left:${r.left - pad}px;top:${top}px;width:${r.width + 2 * pad}px;height:${Math.min(r.bottom + pad, bottom + 16) - top}px;border-radius:16px`;
+    document.body.append(ring);
+    const a = anim(ring, calm() ? { opacity: [0, 1, 1, 0], offset: [0, 0.1, 0.9, 1] } : { opacity: [0, 1, 0.4, 1, 1, 0], transform: ['scale(1.04)', 'none', 'none', 'none', 'none', 'none'], offset: [0, 0.12, 0.35, 0.55, 0.85, 1] }, 1300, { easing: 'linear' });
+    if (a) a.onfinish = () => ring.remove(); else setTimeout(() => ring.remove(), 1300);
+    setTimeout(() => addEventListener('scroll', () => ring.remove(), { once: true, passive: true }), 150);   // стали листать сами — кольцо не мешает
+  };
+
+  // --- экраны ---
   let D = null, screen = 's-load';
+  const DEPTH = { 's-load': 0, 's-msg': 0, 's-home': 1, 's-out': 2, 's-in': 2, 's-eos': 2, 's-done': 3 };
   const show = (id) => {
+    const was = screen, dir = Math.sign(DEPTH[id] - DEPTH[was]);
     for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== id;
     screen = id;
     window.scrollTo(0, 0);
+    if (was !== id) { lock(); enter($(id), was, dir); }
     try { if (has('6.1') && tg.BackButton) { if (['s-out', 's-eos', 's-in', 's-done'].includes(id)) tg.BackButton.show(); else tg.BackButton.hide(); } } catch (e) {}
   };
-  const home = () => { $('confirm').hidden = true; show('s-home'); };
-  const sheetOpen = () => !$('confirm').hidden;
-  try { if (has('6.1') && tg.BackButton) tg.BackButton.onClick(() => { if (sheetOpen()) $('confirm').hidden = true; else home(); }); } catch (e) {}
-  document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', home));
-  const message = (text, retry) => { $('msgText').textContent = text; $('msgRetry').hidden = !retry; show('s-msg'); };
-  const post = async (path, body, headers) => {
-    const r = await fetch(D.server.replace(/\/$/, '') + path, { method: 'POST', headers: headers || { 'Content-Type': 'application/json' }, body: body instanceof Blob ? body : JSON.stringify(body) });
-    let j = null;
-    try { j = await r.json(); } catch (e) {}
-    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'HTTP ' + r.status);
-    return j;
+  // вперёд — справа, назад — слева; первый показ главной — карточки по очереди
+  const enter = (s, was, dir) => {
+    if (s.id === 's-done') return;   // его играет done()
+    if (calm()) { anim(s, { opacity: [0.01, 1] }, 120, { easing: 'linear' }); return; }
+    if (s.id === 's-home' && dir > 0) { [...s.children].filter((n) => !n.hidden).slice(1).forEach((n, k) => rise(n, 12, 280, k * 45)); return; }
+    anim(s, { opacity: [0.3, 1], transform: [`translateX(${dir * 28}px)`, 'none'] }, 240);
   };
+  const home = () => { if (busy) return; sheet(false); if (D) renderHome(); show('s-home'); };
+  const sheetOpen = () => !$('confirm').hidden && !$('confirm').classList.contains('off');
+  // сторінка під листом не натискається і не читається вголос; фокус — на заголовок
+  let sheetT = 0;
+  const sumMore = () => { const n = $('sum'); n.classList.toggle('more', n.scrollHeight - n.scrollTop - n.clientHeight > 8); };
+  $('sum').addEventListener('scroll', sumMore, { passive: true });
+  const sheet = (on) => {
+    const c = $('confirm');
+    if (on === sheetOpen()) return;
+    clearTimeout(sheetT);
+    document.querySelector('main').inert = on;
+    c.classList.toggle('off', !on);
+    if (!on) $(sheetMode === 'in' ? 'checkIn' : 'checkEos').focus({ preventScroll: true });
+    if (!on) { lock(); sheetT = setTimeout(() => { c.hidden = true; c.classList.remove('off'); }, calm() ? 0 : 200); return; }   // пока уезжает, страница под ним уже живая
+    c.hidden = false;
+    $('sum').scrollTop = 0;
+    sumMore();
+    lock();
+    bump('light');
+    try { c.querySelector('.panel').getAnimations().forEach((a) => settle(a, 320)); } catch (e) {}
+    $('confirmHead').focus({ preventScroll: true });
+    const rows = [...$('sum').children];
+    rows.forEach((n, k) => rise(n, 8, 240, calm() ? 0 : 90 + (k >> 1) * 40));   // строки по очереди
+    if (!calm()) ['sumWarn', 'sumSoft', 'sumTail'].forEach((id) => { if (!$(id).hidden) rise($(id), 8, 240, 90 + (rows.length >> 1) * 40); });   // предупреждение — следом за строками
+  };
+  try { if (has('6.1') && tg.BackButton) tg.BackButton.onClick(() => { if (busy) return; if (sheetOpen()) sheet(false); else home(); }); } catch (e) {}
+  document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', home));
+  const message = (head, text, retry) => { $('msgHead').textContent = head; $('msgText').textContent = text; $('msgIcon').setAttribute('href', retry ? '#wifi' : '#door'); $('msgRetry').hidden = !retry; show('s-msg'); };
+  const post = async (path, body, headers) => {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), path === '/zphoto' ? Math.max(90000, body.size / 6) : 20000);   // мережа «висить» — не чекаємо без кінця
+    try {
+      const r = await fetch(D.server.replace(/\/$/, '') + path, { method: 'POST', headers: headers || { 'Content-Type': 'application/json' }, body: body instanceof Blob ? body : JSON.stringify(body), signal: stop.signal });
+      let j = null;
+      try { j = await r.json(); } catch (e) {}
+      if (!r.ok || !j || !j.ok) { const err = new Error((j && j.error) || 'HTTP ' + r.status); err.server = true; throw err; }
+      return j;
+    } finally { clearTimeout(t); }
+  };
+  const failTxt = (e, tail) => (e && e.server ? 'Сервер не прийняв. Спробуй ще раз, не\u00a0вийде\u00a0— напиши в\u00a0групу.' : 'Не вийшло надіслати. Перевір інтернет і\u00a0натисни ще\u00a0раз' + tail);
   const canSend = () => !!(initData && D && D.server);
+  // одна відправка за раз: поки летить, лист не закриваємо, «Назад» чекає
+  let busy = false;
+  let slowT = 0;
+  const flying = (on) => { busy = on; clearTimeout(slowT); const slow = (x) => { document.querySelectorAll('[data-slow]').forEach((n) => { n.hidden = !x; }); sumMore(); }; slow(false); if (on) slowT = setTimeout(() => slow(true), 8000); document.body.classList.toggle('busy', on); $('fixEos').classList.toggle('wait', on); updGuard(); };   // место кнопки остаётся
 
-  // ---------- главная ----------
+  // підпис Telegram старший за 36 год бот не приймає — просимо відкрити наново
+  const tooOld = () => {
+    const at = +new URLSearchParams(initData).get('auth_date') || 0;
+    if (!at || Date.now() / 1000 - at < 30 * 3600) return false;
+    sheet(false);
+    message('Сторінку відкрито давно', 'Закрий «Мою\u00a0зміну» і\u00a0відкрий знову кнопкою в\u00a0чаті з\u00a0ботом.', false);
+    return true;
+  };
+
+  // --- главная ---
+  // світло: що минуло — не показуємо; кінець не пізніше за початок — це вже завтра
+  const hm = (t) => { const [x, y] = String(t).split(':').map(Number); return x * 60 + (y || 0); };
+  const span = ([x, z]) => x + '\u2060–\u2060' + z;   // проміжок не рветься між рядками
+  const today = () => (D.days && D.days[kyivISO()]) || {};
+  let homeWas = '';
   function renderHome() {
-    const iso = kyivISO();
+    const iso = kyivISO(), day = today(), now = kyivMin(), left = (day.light || []).filter(([x, z]) => hm(z) + (hm(z) <= hm(x) ? 1440 : 0) > now);
+    const cur = left.find(([x]) => hm(x) <= now), next = left.filter(([x]) => hm(x) > now).map(span).join(', ');
+    document.querySelectorAll('#noTg,[data-notg]').forEach((n) => { n.hidden = canSend(); });
+    const is = [iso, day.plan, cur, next, D.bonus].join('|');
+    if (is === homeWas) return;   // нічого не змінилось — не перемальовуємо
+    homeWas = is;
     $('today').textContent = dayLabel(iso);
-    const day = D.days && D.days[iso];
-    $('plan').hidden = !(day && day.plan);
-    if (day && day.plan) {
+    $('plan').hidden = !(day.plan || cur || next);
+    document.querySelectorAll('#plan .pl,#plan .big').forEach((n) => { n.hidden = !day.plan; });
+    const box = $('planSub'), fact = (icon, ...t) => box.append(el('div', { className: 'fact' }, svgUse(icon), el('span', {}, ...t)));
+    box.textContent = '';
+    box.classList.toggle('solo', !day.plan);
+    if (day.plan) {
       $('planSum').textContent = fmt(day.plan);
-      const sub = $('planSub');
-      sub.textContent = '';
-      sub.append('Закриєш план — ', strong('+' + fmt(D.bonus || 100) + ' ₴'), ' до зарплати.');
-      if (day.light && day.light.length) sub.append(' Світла не буде ', strong(day.light.map(([a, z]) => a + '–' + z).join(', ')), '.');
+      fact('gift', 'Закриєш план\u00a0— ', strong('+' + fmt(D.bonus || 100) + '\u00a0₴'), ' до\u00a0зарплати');
     }
-    $('noTg').hidden = canSend();
+    if (cur) { fact('bulb', 'Світла нема до ', strong(cur[1])); box.append(el('p', { className: 'hint', textContent: 'Без світла\u00a0— оплата по\u00a0QR, суму одразу в\u00a0групу.' })); }
+    if (next) fact('bulb', 'Світла не буде ', strong(next));
   }
+  setInterval(() => { if (!document.hidden && screen === 's-home' && D && !busy) renderHome(); }, 60000);
 
-  // ---------- «Закінчилось» ----------
+  // --- «Закінчилось» ---
   let level = 'finished', pick = null;
   const LEVEL_TXT = { finished: 'закінчилось', low: 'майже закінчилось' };
+  const LEVEL_HINT = { finished: 'Порожньо\u00a0— більше немає.', low: 'Ще є, але пора замовити.' };
+  const MANY = /Lay.?s|Chipster|HROOM|X-?Cut|Long Chips|До бочкового|Попкорн|KRAMBALS/i;   // пачка, де кілька смаків
   function row(badge, label, data) {
     const b = el('button', { className: 'row', type: 'button' });
     b.setAttribute('aria-pressed', 'false');
     const i = el('i');
-    if (typeof badge === 'string') i.textContent = badge; else i.append(badge);
-    b.append(i, el('b', { textContent: label }), svgUse('ok', 'tick'));
+    if (badge === '—') i.append(svgUse('beer')); else if (typeof badge === 'string') i.textContent = badge; else i.append(badge);
+    b.append(i, el('b', { textContent: nb(label) }), svgUse('ok', 'tick'));
     b.addEventListener('click', () => {
+      if (busy) return;
       tick();
       pick = data;
-      document.querySelectorAll('#s-out .row').forEach((r) => r.setAttribute('aria-pressed', String(r === b)));
-      markGroups();
-      $('otherText').hidden = !data.other;
-      if (data.other) setTimeout(() => $('otherText').focus(), 50);
+      flip('#snackList .grp, #snackList .gi:not([hidden]), #otherText', () => {
+        document.querySelectorAll('#s-out .row').forEach((r) => r.setAttribute('aria-pressed', String(r === b)));
+        markGroups();
+        $('otherText').hidden = !data.other;
+        if (data.other) $('otherText').focus();   // прямо в дотику — інакше айфон не покаже клавіатуру
+      });
       $('outErr').hidden = true;
       outButton();
     });
@@ -401,18 +879,19 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     $('tapsHead').hidden = !(D.taps && D.taps.length);
     $('noTaps').hidden = !!(D.taps && D.taps.length);
     renderSnacks();
-    showCat('beer');
+    showCat('beer', true);
     const ex = $('extraList');
     ex.textContent = '';
-    for (const x of D.extras || []) ex.append(row(svgUse('bottle'), x, { item: x, label: x }));
-    ex.append(row(svgUse('pen'), 'Інше — напишу сам(а)', { other: true }));
+    for (const x of D.extras || []) ex.append(row(svgUse(/^Корки/.test(x) ? 'cap' : /^Ручки/.test(x) ? 'handle' : 'bottle'), x, { item: x, label: x }));
+    ex.append(row(svgUse('pen'), 'Інше\u00a0— напишу\u00a0сам(а)', { other: true }));
     $('otherText').value = '';
     $('otherText').hidden = true;
     $('outErr').hidden = true;
     markGroups();
     outButton();
   }
-  // снеки: группа раскрывается по нажатию, открыта одна за раз; в заголовке видно, что выбрано внутри
+  // снеки: открыта одна группа за раз; в заголовке видно, что выбрано внутри
+  const GROUP_ICON = { 'Кальмар': 'squid', 'Курка, джерки, свинина': 'chicken', 'Риба': 'fish', 'Сир': 'cheese', 'Горіхи': 'nut', 'Арахіс, кранч, кукурудза': 'peanut', 'Пачки та грінки': 'pack', 'Crunchips, Takis, палички': 'chip', 'Кабаноси': 'sausage' };   // новая группа — общая иконка
   function renderSnacks() {
     const sl = $('snackList');
     sl.textContent = '';
@@ -421,30 +900,37 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
       const head = el('button', { className: 'grp', type: 'button' });
       head.setAttribute('aria-expanded', 'false');
       const ic = el('i');
-      ic.append(svgUse('snack'));
-      const nm = el('b', { textContent: g.g });
-      const picked = el('small');
-      picked.hidden = true;
-      nm.append(picked);
-      head.append(ic, nm, el('em', { textContent: String(g.items.length) }), svgUse('chev', 'chev'));
+      ic.append(svgUse(GROUP_ICON[g.g] || 'snack'));
+      head.append(ic, el('b', { textContent: nb(g.g) }), svgUse('chev', 'chev'));
       const box = el('div', { className: 'gi' });
       box.hidden = true;
       for (const [id, label] of g.items) box.append(row(svgUse('snack'), label, { snack: id, label }));
       head.addEventListener('click', () => {
+        lock();
         tick();
         const open = head.getAttribute('aria-expanded') !== 'true';
-        sl.querySelectorAll('.grp').forEach((h) => { h.setAttribute('aria-expanded', 'false'); h.nextElementSibling.hidden = true; });
-        head.setAttribute('aria-expanded', String(open));
-        box.hidden = !open;
-        if (open) setTimeout(() => { try { head.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } catch (e) {} }, 30);
+        flip('#snackList .grp, #snackList .gi', () => {
+          const y = head.getBoundingClientRect().top;
+          sl.querySelectorAll('.grp').forEach((h) => { h.setAttribute('aria-expanded', 'false'); h.nextElementSibling.hidden = true; });
+          head.setAttribute('aria-expanded', String(open));
+          box.hidden = !open;
+          // заголовок остаётся под пальцем; строки не помещаются — страница поднимается ровно настолько
+          let d = head.getBoundingClientRect().top - y;
+          if (open) d += Math.min(Math.max(0, box.getBoundingClientRect().bottom - d - innerHeight + foot() + 8), y - 8);
+          scrollBy(0, d);
+        }, -10);
       });
       sl.append(head, box);
     }
     $('noSnacks').hidden = !!sl.children.length;
   }
-  function showCat(c) {
-    document.querySelectorAll('#s-out [data-cat]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cat === c)));
+  function showCat(c, quiet) {
+    const tabs = [...document.querySelectorAll('#s-out [data-cat]')], i = (x) => tabs.findIndex(x);
+    const was = i((b) => b.getAttribute('aria-selected') === 'true'), now = i((b) => b.dataset.cat === c);
+    tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cat === c)));
     document.querySelectorAll('#s-out [data-panel]').forEach((x) => { x.hidden = x.dataset.panel !== c; });
+    if (was !== now && !quiet && !calm()) anim(document.querySelector(`#s-out [data-panel="${c}"]`), { opacity: [0.01, 1], transform: [`translateX(${Math.sign(now - was) * 18}px)`, 'none'] }, 220);
+    outButton();
   }
   document.querySelectorAll('#s-out [data-cat]').forEach((b) => b.addEventListener('click', () => { tick(); showCat(b.dataset.cat); }));
   function markGroups() {
@@ -452,11 +938,7 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
       b.classList.toggle('has', !!document.querySelector(`#s-out [data-panel="${b.dataset.cat}"] .row[aria-pressed="true"]`));
     });
     document.querySelectorAll('#snackList .grp').forEach((h) => {
-      const r = h.nextElementSibling.querySelector('.row[aria-pressed="true"]');
-      const s = h.querySelector('b small');
-      h.classList.toggle('has', !!r);
-      s.hidden = !r;
-      s.textContent = r ? 'обрано: ' + r.querySelector('b').textContent : '';
+      h.classList.toggle('has', !!h.nextElementSibling.querySelector('.row[aria-pressed="true"]'));
     });
   }
   function outLabel() {
@@ -465,52 +947,88 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     return pick.label;
   }
   function outButton() {
-    const b = $('sendOut'), lab = outLabel();
-    b.disabled = !lab || !canSend();
-    b.textContent = !pick ? 'Обери, що закінчилось' : !lab ? 'Напиши, що саме' : `Надіслати: ${lab} — ${LEVEL_TXT[level]}`;
+    if (busy) return;
+    const lab = outLabel();
+    const lh = $('levelHint');
+    if (lh.textContent !== LEVEL_HINT[level]) { lh.textContent = LEVEL_HINT[level]; if (lh.offsetParent) anim(lh, { opacity: [0.01, 1] }, 120, { easing: 'linear' }); }
+    warn($('outNote'), pick && pick.snack && MANY.test(pick.label) && (level === 'low' ? 'Мало всіх смаків? Якщо одного' : 'Закінчились усі смаки? Якщо один') + '\u00a0— «Пляшки,\u00a0інше»\u00a0→ «Інше», напиши\u00a0який.');
+    cta($('sendOut'), !pick ? 'Обери, що закінчилось' : !lab ? 'Напиши, що саме' : 'Надіслати: ' + LEVEL_TXT[level], !lab || !canSend(), !lab && canSend() ? $('otherText') : null, pick ? lab && cap(lab) : $('catOther').hidden && 'нема в\u00a0списку\u00a0— «Пляшки, інше»');
   }
   document.querySelectorAll('#s-out [data-level]').forEach((b) => b.addEventListener('click', () => {
+    if (busy) return;
     tick();
     level = b.dataset.level;
-    document.querySelectorAll('#s-out [data-level]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    choose([...document.querySelectorAll('#s-out [data-level]')], 'aria-checked', b, '::after');
     outButton();
   }));
   $('otherText').addEventListener('input', outButton);
-  $('goOut').addEventListener('click', () => { level = 'finished'; document.querySelectorAll('#s-out [data-level]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.level === 'finished'))); renderOut(); show('s-out'); });
+  ['otherText', 'supOther', 'inNote'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); }));
+  // з головної — завжди з початку; «Ще щось закінчилось» — той самий рівень, вкладка й група
+  let outWas = null;
+  function openOut(was) {
+    if (tooOld()) return;
+    level = was ? was.level : 'finished';
+    document.querySelectorAll('#s-out [data-level]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.level === level)));
+    renderOut();
+    const g = was && document.querySelectorAll('#snackList .grp')[was.group];
+    if (was) showCat(was.cat, true);
+    if (g) { g.setAttribute('aria-expanded', 'true'); g.nextElementSibling.hidden = false; }
+    show('s-out');
+    if (g && g.offsetParent) scrollBy(0, Math.min(Math.max(0, g.nextElementSibling.getBoundingClientRect().bottom - innerHeight + foot() + 8), g.getBoundingClientRect().top - 8));
+  }
+  $('goOut').addEventListener('click', () => openOut(null));
   $('sendOut').addEventListener('click', async () => {
+    if ($('sendOut').zAt) {   // сіра: показуємо, чого бракує — поле або відкритий список
+      if (pick) showCat('other', true);
+      nudge(pick ? $('otherText') : document.querySelector('#s-out [data-panel]:not([hidden])'));
+      if (pick) $('otherText').focus({ preventScroll: true });
+      return;
+    }
     const lab = outLabel();
-    if (!lab || !canSend()) return;
+    if (busy || !lab || !canSend() || tooOld()) return;
     const data = pick.beer ? { beer: pick.beer, tap: pick.tap, level } : pick.snack ? { snack: pick.snack, level } : { item: lab, level };
     const b = $('sendOut');
-    b.disabled = true;
-    b.textContent = 'Надсилаю…';
+    flying(true);
+    $('outErr').hidden = true;
+    sending(b, 'Надсилаю…');
     try {
       await post('/zmina', { initData, kind: 'out', data });
+      flying(false);
       haptic('success');
-      const m = kyivMin(), day = m >= 660 && m < 1320;
-      done('Передано', `${lab} — ${LEVEL_TXT[level]}. ` + (day ? 'За хвилину буде в групі.' : 'Записано. Вночі в групу не пишемо.'), true);
+      const day = inDay(1319);
+      outWas = { level, cat: document.querySelector('#s-out [data-cat][aria-selected="true"]').dataset.cat, group: [...document.querySelectorAll('#snackList .grp')].findIndex((g) => g.getAttribute('aria-expanded') === 'true') };
+      done('Передано', { sent: cap(LEVEL_TXT[level]) + ':' + ((lab + LEVEL_TXT[level]).length > 30 ? '\n' : ' ') + cap(lab), text: day ? 'За хвилину буде в групі.' : 'Записано. ' + NIGHT, tail: day && 'Помилка або не зʼявиться за\u00a05\u00a0хвилин\u00a0— напиши в\u00a0групу.', more: true });
     } catch (e) {
-      haptic('error');
-      $('outErr').textContent = 'Не вийшло надіслати. Перевір інтернет і натисни ще раз.';
-      $('outErr').hidden = false;
+      flying(false);
       outButton();
+      failed($('outErr'), failTxt(e, '.'), b);
     }
   });
 
-  // ---------- «Закрити зміну» ----------
-  let glint = 0, trMode = 'all', photoBlob = null, photoId = null, photoUrl = null, dirty = false, dirtyIn = false, sheetMode = 'eos';
-  const updGuard = () => guard(dirty || dirtyIn);
-  const markDirty = () => { if (!dirty) { dirty = true; updGuard(); } };
-  const markIn = () => { if (!dirtyIn) { dirtyIn = true; updGuard(); } };
+  // --- «Закрити зміну» ---
+  let glint = 0, trMode = 'all', photoBlob = null, photoId = null, photoUrl = null, dirty = false, dirtyIn = false, sheetMode = 'eos', fixAt = null;   // fixAt — куди веде «Виправити»
+  // мініатюра: увесь кадр; розмір відомий одразу — лист не стрибає
+  const mini = (from, alt, w, h) => { const k = from.naturalWidth / from.naturalHeight || 0.75; return el('img', { src: from.src, alt, width: Math.round(Math.min(w, h * k)), height: Math.round(Math.min(h, w / k)) }); };
+  const updGuard = () => guard(busy || dirty || dirtyIn);
+  const DARK_TXT = 'Фото темне\u00a0— цифр не\u00a0видно. Натисни «Виправити» і\u00a0зніми ще\u00a0раз.';
+  const DRAFT = 'zmina_eos';
+  const saveDraft = () => lsSet(DRAFT, JSON.stringify({ t: Date.now(), cash: $('cash').value, glint, trMode, tr: trInputs().map((i) => i.value) }));
+  const markDirty = () => { if (!dirty) { dirty = true; updGuard(); } saveDraft(); };
+  const DRAFT_IN = 'zmina_in';
+  const markIn = () => {
+    if (!dirtyIn) { dirtyIn = true; updGuard(); }
+    lsSet(DRAFT_IN, JSON.stringify({ t: Date.now(), sup: sup && sup.id, name: $('supOther').value, sum: $('inSum').value, pay, paid: $('inPaid').value, note: $('inNote').value }));
+  };
+  const nice = (s) => { const v = money(s); return v === null ? s || '' : fmt(v); };   // з чернетки — одразу з пробілами
   function trRow(val) {
     const wrap = el('div', { className: 'tr' });
-    const inp = el('input', { inputMode: 'decimal', autocomplete: 'off', placeholder: '0', value: val || '' });
+    const inp = el('input', { inputMode: 'decimal', autocomplete: 'off', placeholder: ' ', value: val || '' });
     inp.setAttribute('aria-label', 'Сума переказу');
     inp.addEventListener('input', () => { markDirty(); eosButton(); });
-    const box = el('span', { className: 'money' }, inp, el('i', { textContent: '₴' }));
+    const box = el('label', { className: 'money' }, inp, el('i', { textContent: '₴' }));
     const del = el('button', { type: 'button', textContent: '×' });
     del.setAttribute('aria-label', 'Прибрати');
-    del.addEventListener('click', () => { wrap.remove(); if (!$('trList').children.length) $('trList').append(trRow('')); trAddState(); eosButton(); });
+    del.addEventListener('click', () => { lock(); flip('#s-eos > .card, #s-eos > .sticky, #trList .tr, #trAdd', () => { wrap.remove(); if (!$('trList').children.length) $('trList').append(trRow('')); trAddState(); }, -8); markDirty(); eosButton(); });
     wrap.append(box, del);
     return wrap;
   }
@@ -520,127 +1038,200 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     if (trMode === 'all') return { ok: true, list: [] };
     const vals = trInputs().map((i) => i.value.trim()).filter(Boolean);
     const list = vals.map(money);
-    return { ok: list.length > 0 && list.every((x) => x !== null && x >= 1), list };
+    return { ok: list.length > 0 && list.every((x) => x !== null && x >= 1 && x <= 50000), list };   // межі — як у бота
   }
+  const okCard = (id, on) => $(id).closest('.card').toggleAttribute('data-ok', !!on);
+  let trTouched = false;
   function eosButton() {
+    okCard('glint', glint > 0);
+    okCard('trList', trMode === 'all' ? trTouched : transfers().ok);
+    okCard('photoBox', photoBlob && !photoBlob.dark);
     const cash = money($('cash').value), tr = transfers();
-    const hint = $('cashHint');
+    const hint = $('cashHint'), few = cash !== null && cash < FEW && document.activeElement !== $('cash');   // «мало» — коли вийшла з поля, а не на першій цифрі
+    okCard('cash', cash !== null && cash >= FEW && cash <= BIG);
+    hint.classList.toggle('warn', few);
     if ($('cash').value.trim() && cash === null) { hint.textContent = 'Лише цифри, наприклад 4550 або 4550,50.'; hint.classList.add('bad'); }
-    else if (cash !== null && cash > 50000) { hint.textContent = 'Дуже велика сума — перевір, чи немає зайвого нуля.'; hint.classList.add('bad'); }
-    else { hint.textContent = 'Порахуй усі гроші в касі, разом з розміном.'; hint.classList.remove('bad'); }
-    const b = $('checkEos');
-    const missing = cash === null ? 'Впиши готівку' : !tr.ok ? 'Впиши суму переказу' : !photoBlob ? 'Додай фото звіту' : null;
-    b.disabled = !!missing || !canSend();
-    b.textContent = missing || 'Закрити зміну';
+    else if (cash !== null && cash > BIG) { hint.textContent = BIG_TXT; hint.classList.add('bad'); }
+    else { hint.textContent = few ? FEW_TXT : 'Порахуй усі гроші: ящик, розмін і\u00a0те, що\u00a0лежить\u00a0окремо. Не\u00a0переписуй зі\u00a0звіту.'; hint.classList.remove('bad'); }
+    const missing = cash === null ? 'Впиши готівку' : cash > 500000 ? 'Перевір готівку' : !tr.ok ? (tr.list.some((x) => x > 50000) ? 'Перевір суму переказу' : 'Впиши суму переказу') : !photoBlob ? 'Додай фото звіту' : null;
+    const at = cash === null || cash > 500000 ? $('cash').closest('.card') : !tr.ok ? $('trList') : $('photoBox');
+    cta($('checkEos'), preparing ? 'Готую фото…' : missing || 'Закрити зміну', !!missing || !canSend() || preparing > 0, missing && canSend() && !preparing ? at : null);
   }
   $('cash').addEventListener('input', () => { markDirty(); eosButton(); });
   $('cash').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
-  const setGlint = (v) => { glint = Math.max(0, Math.min(200, v)); $('glint').textContent = String(glint); };
-  $('gMinus').addEventListener('click', () => { tick(); setGlint(glint - 1); markDirty(); });
-  $('gPlus').addEventListener('click', () => { tick(); setGlint(glint + 1); markDirty(); });
+  const setGlint = (v) => { glint = Math.max(0, Math.min(200, v)); roll($('glint'), glint); $('gMinus').classList.toggle('zero', !glint); };
+  const step = (d) => {
+    const was = glint;
+    setGlint(glint + d);
+    if (glint !== was) { tick(); markDirty(); eosButton(); return; }
+    bump('rigid');   // упор: 0 или 200
+    if (!calm()) anim($('glint'), { transform: ['none', `translateX(${d * 5}px)`, `translateX(${-d * 3}px)`, 'none'] }, 220);
+  };
+  $('gMinus').classList.add('zero');
+  $('gMinus').addEventListener('click', () => step(-1));
+  $('gPlus').addEventListener('click', () => step(1));
+  // був без світла — оплати йшли по QR, їх найлегше забути
+  const trHints = () => {
+    const off = today().light ? today().light.filter(([x]) => hm(x) <= kyivMin()).map(span).join(', ') : '';
+    $('trHint').hidden = trMode === 'more';
+    warn($('trDark'), trMode !== 'more' && off && `Без світла ${off}\u00a0— перевір, чи\u00a0всі за\u00a0цей\u00a0час у\u00a0групі.`);
+  };
   document.querySelectorAll('#s-eos [data-tr]').forEach((b) => b.addEventListener('click', () => {
     tick();
     trMode = b.dataset.tr;
-    document.querySelectorAll('#s-eos [data-tr]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-    $('trList').hidden = trMode !== 'more';
-    if (trMode === 'more' && !trInputs().length) $('trList').append(trRow(''));
-    if (trMode === 'more') setTimeout(() => { const i = trInputs()[0]; if (i && !i.value) i.focus(); }, 50);
-    trAddState();
+    trTouched = true;
+    choose([...document.querySelectorAll('#s-eos [data-tr]')], 'aria-checked', b, '::after');
+    flip('#s-eos > .card, #s-eos > .sticky, #trList .tr, #trAdd', () => {
+      $('trList').hidden = trMode !== 'more';
+      trHints();
+      if (trMode === 'more' && !trInputs().length) $('trList').append(trRow(''));
+      trAddState();
+      const i = trMode === 'more' && trInputs()[0];
+      if (i && !i.value) i.focus();
+    }, -8, trMode === 'more' ? $('trAdd') : null);
     markDirty();
     eosButton();
   }));
-  $('trAdd').addEventListener('click', () => { $('trList').append(trRow('')); trAddState(); const i = trInputs().pop(); if (i) i.focus(); eosButton(); });
+  $('trAdd').addEventListener('click', () => { lock(); flip('#s-eos > .card, #s-eos > .sticky, #trList .tr, #trAdd', () => { $('trList').append(trRow('')); trAddState(); }, -8, $('trAdd')); const i = trInputs().pop(); if (i) i.focus(); eosButton(); });
 
+  // поки знімок готується, кнопка чекає — інакше піде старий кадр
+  let preparing = 0;
+  const prep = (d) => { preparing += d; eosButton(); inButton(); };
+  // знімок не відкрився — шлемо як є, якщо це справжній JPEG (інше бот не прийме)
+  const raw = async (f) => { try { const b = new Uint8Array(await f.slice(0, 2).arrayBuffer()); return f.size <= 2.8e6 && b[0] === 0xff && b[1] === 0xd8 ? f : null; } catch (e) { return null; } };
   async function shrink(file, max, q) {
     const url = URL.createObjectURL(file);
     try {
-      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; setTimeout(rej, 15000); i.src = url; });
       const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas');
       c.width = Math.round(img.naturalWidth * s);
       c.height = Math.round(img.naturalHeight * s);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const t = document.createElement('canvas'), g = (t.width = t.height = 24, t.getContext('2d'));   // середня яскравість 0…255
+      g.drawImage(c, 0, 0, 24, 24);
+      const d = g.getImageData(0, 0, 24, 24).data;
+      let light = 0;
+      for (let i = 0; i < d.length; i += 4) light += (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 576;
       const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', q));
       if (!blob) throw new Error('blob');
+      blob.dark = light < 28;
       return blob;
     } finally { URL.revokeObjectURL(url); }
   }
+  let shotN = 0;   // перезняла, поки готувався попередній кадр, — у звіт іде останній
   $('photo').addEventListener('change', async (ev) => {
     const f = ev.target.files && ev.target.files[0];
     ev.target.value = '';
     if (!f) return;
-    $('photoTxt').textContent = 'Готую фото…';
+    const my = ++shotN;
+    $('photoBox').classList.add('busy');   // штора — и поверх старого кадра
+    prep(1);
     let blob = null;
     try {
       blob = await shrink(f, 2000, 0.85);
       if (blob.size > 2.8e6) blob = await shrink(f, 1600, 0.75);
-    } catch (e) { blob = f.size <= 2.8e6 ? f : null; }
-    $('photoTxt').textContent = 'Сфотографувати звіт';
-    if (!blob) { $('photoHint').textContent = 'Фото не вийшло — спробуй ще раз.'; $('photoHint').hidden = false; $('photoHint').classList.add('bad'); return; }
+    } catch (e) { blob = await raw(f); }
+    if (my !== shotN) return prep(-1);
+    if (!blob) { prep(-1); haptic('error'); $('photoBox').classList.remove('busy'); flip('#s-eos > .card', () => { const h = $('photoHint'); h.textContent = 'Фото не вийшло\u00a0— спробуй ще раз.'; h.hidden = false; h.classList.add('bad'); }, -6, $('photoHint')); return; }
     photoBlob = blob;
     photoId = null;
     if (photoUrl) URL.revokeObjectURL(photoUrl);
     photoUrl = URL.createObjectURL(blob);
-    $('photoImg').src = photoUrl;
-    $('photoImg').hidden = false;
-    $('photoEmpty').hidden = true;
-    $('photoBox').classList.add('has');
-    $('photoHint').textContent = 'Не той кадр? Натисни на фото — і зроби новий.';
-    $('photoHint').classList.remove('bad');
-    $('photoHint').hidden = false;
+    const img = $('photoImg'), first = img.hidden;
+    img.src = photoUrl;
+    try { await img.decode(); } catch (e) { /* покажется, как загрузится */ }
+    if (my !== shotN) return prep(-1);
+    flip('#s-eos > .card, #s-eos > .sticky', () => {
+      img.hidden = false;
+      $('photoEmpty').hidden = true;
+      $('photoBox').classList.add('has');
+      $('photoHint').textContent = blob.dark ? 'Темно\u00a0— натисни на\u00a0фото й\u00a0зніми ще\u00a0раз.' : 'Усе видно, з копійками? Ні\u00a0— натисни на\u00a0фото й\u00a0зніми ще\u00a0раз.';
+      $('photoHint').classList.toggle('bad', !!blob.dark);
+      $('photoHint').hidden = false;
+    }, -6, $('photoHint'));
+    $('photoBox').classList.remove('busy');   // под шторой уже новый кадр
+    prep(-1);
+    if (!calm()) anim(img, first ? { opacity: [0.01, 1], transform: ['scale(1.05)', 'none'] } : { transform: ['scale(1.05)', 'none'] }, 320);
+    bump('light');
     markDirty();
     eosButton();
   });
 
-  $('goEos').addEventListener('click', () => { eosButton(); show('s-eos'); });
+  $('goEos').addEventListener('click', () => { if (tooOld()) return; trHints(); eosButton(); show('s-eos'); });
   $('checkEos').addEventListener('click', () => {
+    if ($('checkEos').zAt) return nudge($('checkEos').zAt);
     const cash = money($('cash').value), tr = transfers();
-    if (cash === null || !tr.ok || !photoBlob) return;
+    if (cash === null || cash > 500000 || !tr.ok || !photoBlob) return;
     const dl = $('sum');
     dl.textContent = '';
-    const add = (k, v) => dl.append(el('dt', { textContent: k }), el('dd', {}, v));
-    add('Готівка в касі', fmt(cash) + ' ₴');
-    add('Глінтвейн', String(glint));
-    add('Перекази по QR', tr.list.length ? tr.list.map(fmt).join(' + ') + ' ₴' : 'усі вже в групі');
-    add('Фото звіту', el('img', { src: photoUrl, alt: 'Фото звіту' }));
+    dl.dataset.mode = 'eos';
+    const add = (k, v, cls) => dl.append(el('dt', { textContent: k }), el('dd', { className: cls || '' }, v));
+    add('Готівка в касі', uah(cash), cash > BIG && 'badv');
+    add('Глінтвейн', glint ? String(glint) : '0\u00a0— не продавали', !glint && 'warnv');
+    add('Перекази по QR', tr.list.length ? tr.list.map(fmt).join(' + ') + '\u00a0₴' : 'усі вже в групі');
+    add('Фото звіту', mini($('photoImg'), 'Фото звіту', 156, 140));
+    // одне попередження за раз, червоне важливіше
+    const now = kyivMin(), dark = cash <= BIG && photoBlob.dark;
+    warn($('sumWarn'), cash > BIG ? BIG_TXT : dark && DARK_TXT);
+    warn($('sumSoft'), !dark && (cash < FEW ? FEW_TXT : cash <= BIG && now >= 660 && now < 1050 && `Зараз ${Math.floor(now / 60)}:${String(now % 60).padStart(2, '0')}. Точно закриваєш зміну?`));
+    $('sumTail').hidden = false;
+    fixAt = dark ? $('photoBox') : cash > BIG || cash < FEW ? $('cash').closest('.card') : null;
     sheetMode = 'eos';
     $('eosErr').hidden = true;
-    $('sendEos').disabled = false;
-    $('sendEos').textContent = 'Усе вірно — надіслати';
-    $('confirm').hidden = false;
+    cta($('sendEos'), 'Усе вірно — надіслати', false);
+    sheet(true);
   });
-  $('fixEos').addEventListener('click', () => { $('confirm').hidden = true; });
-  $('confirm').addEventListener('click', (e) => { if (e.target === $('confirm')) $('confirm').hidden = true; });
+  $('fixEos').addEventListener('click', () => { if (busy) return; const at = fixAt; sheet(false); if (at) setTimeout(() => { if (!sheetOpen()) nudge(at); }, 220); });
+  $('confirm').addEventListener('click', (e) => { if (!busy && e.target === $('confirm')) sheet(false); });
   $('sendEos').addEventListener('click', async () => {
+    if (busy || tooOld()) return;
     if (sheetMode === 'in') return sendIn();
     const cash = money($('cash').value), tr = transfers();
     if (cash === null || !tr.ok || !photoBlob || !canSend()) return;
     const b = $('sendEos');
-    b.disabled = true;
+    flying(true);
     $('eosErr').hidden = true;
     try {
       if (!photoId) {
-        b.textContent = 'Надсилаю фото…';
+        sending(b, 'Надсилаю фото…', 0.08);
         photoId = (await post('/zphoto', photoBlob, { 'X-Init-Data': initData, 'Content-Type': 'image/jpeg' })).id;
       }
-      b.textContent = 'Надсилаю звіт…';
+      sending(b, 'Надсилаю звіт…', 0.7);
       await post('/zmina', { initData, kind: 'eos', data: { cash, glint, transfers: tr.list, photo: photoId } });
+      flying(false);
       haptic('success');
       dirty = false;
       updGuard();
-      $('confirm').hidden = true;
-      const m = kyivMin(), day = m >= 660 && m <= 1350;
-      done('Зміну закрито', (day ? 'Звіт з фото за хвилину буде в групі.' : 'Звіт записано. Вночі в групу не пишемо.') + ' Дякую за зміну!', false);
+      sheet(false);
+      const day = inDay(1350);
+      done('Зміну закрито', { sent: `Готівка ${fmt(cash)}\u00a0₴ · глінтвейн\u00a0${glint}`, text: (day ? 'Звіт з\u00a0фото за\u00a0хвилину буде в\u00a0групі.' : 'Звіт записано. ' + NIGHT) + '\nДякую за зміну!', left: 'Замкни двері, смикни ручку й\u00a0скинь у\u00a0групу коротке відео.', tail: day && TAIL });
       resetEos();
     } catch (e) {
-      haptic('error');
-      $('eosErr').textContent = 'Не вийшло надіслати. Перевір інтернет і натисни ще раз — нічого не загубиться.';
-      $('eosErr').hidden = false;
-      b.disabled = false;
-      b.textContent = 'Надіслати ще раз';
+      flying(false);
+      cta(b, 'Надіслати ще раз', false);
+      failed($('eosErr'), failTxt(e, '\u00a0— нічого не\u00a0загубиться.'), b);
     }
   });
+  function loadDraft() {   // сторінка перезавантажилась (камера, памʼять) — цифри повертаємо, фото зняти ще раз
+    let d = null;
+    try { d = JSON.parse(lsGet(DRAFT)); } catch (e) {}
+    if (!d || !(Date.now() - d.t < 72e5)) { lsSet(DRAFT, null); return; }
+    $('cash').value = nice(d.cash);
+    setGlint(+d.glint || 0);
+    if (d.trMode === 'more') {
+      trMode = 'more';
+      document.querySelectorAll('#s-eos [data-tr]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.tr === 'more')));
+      for (const v of d.tr && d.tr.length ? d.tr : ['']) $('trList').append(trRow(nice(v)));
+      $('trList').hidden = false;
+      trAddState();
+    }
+    dirty = true;
+    updGuard();
+  }
   function resetEos() {
+    trTouched = false;
+    lsSet(DRAFT, null);
     $('cash').value = '';
     setGlint(0);
     trMode = 'all';
@@ -654,33 +1245,61 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     $('photoImg').removeAttribute('src');
     $('photoEmpty').hidden = false;
     $('photoBox').classList.remove('has');
-    $('photoHint').hidden = true;
+    $('photoHint').textContent = 'Увесь «Зведений\u00a0звіт» з\u00a0копійками: Готівки\u00a0в\u00a0касі, Внесено, Знято, Виторг.';
+    $('photoHint').classList.remove('bad');
   }
 
-  // ---------- «Привезли» ----------
-  let sup = null, pay = null, shots = [];
+  // --- «Привезли» ---
+  let sup = null, pay = null, shots = [], draftSup = null;   // draftSup — чия чернетка відкрилась
   const MAX_SHOTS = 3;
-  const SUM_HINT = 'Внизу накладної: «Всього» або «Разом». Не видно — залиш порожнім.';
-  const PHOTO_HINT = 'Уся накладна в кадрі, щоб було видно суму. Дві сторінки — додай ще фото.';
+  const SUM_HINT = 'Внизу: «Всього» або «Разом», не\u00a0«Загальний борг». Не\u00a0видно\u00a0— залиш порожнім.';
+  const PAID_HINT = $('inPaidHint').textContent;
+  const BIG_SUM = 'Дуже велика сума. Це не\u00a0«Загальний борг»? Треба «Всього» або\u00a0«Разом».';
+  const PHOTO_HINT = 'Уся накладна в\u00a0кадрі, щоб було видно суму. Дві\u00a0сторінки\u00a0— додай ще\u00a0фото.';
+  const photoHint = () => (sup && sup.id === 'syr' ? PHOTO_HINT.replace(/Дві.*/, 'Рукописна накладна теж\u00a0підходить.') : PHOTO_HINT);   // від руки — один аркуш
+  const supParts = (t) => (t.match(/^(.+?)\s*\((.+)\)$/) || [null, t]).slice(1);   // «Назва (пояснення)» — пояснення другим рядком
+  const supName = (t, also) => { const p = supParts(t), main = p[0], more = [also, p[1]].filter(Boolean).join('\u00a0· '); return el('b', {}, nb(main), ...(more ? [el('small', { textContent: nb(more) })] : [])); };
+  const supItems = () => [...(D.suppliers || []).map((s) => ({ id: s.id, label: s.name, also: s.also })), { id: 'other', label: 'Інший\u00a0— напишу\u00a0сам(а)', other: true }];
+  function loadIn() {   // чернетка живе дві години: далі це вже інша накладна
+    let d = null;
+    try { d = JSON.parse(lsGet(DRAFT_IN)); } catch (e) {}
+    if (!d || !(Date.now() - d.t < 72e5)) { lsSet(DRAFT_IN, null); return; }
+    draftSup = d.sup;
+    sup = supItems().find((s) => s.id === d.sup) || null;
+    $('supOther').value = d.name || '';
+    $('inSum').value = nice(d.sum);
+    $('inPaid').value = nice(d.paid);
+    $('inNote').value = d.note || '';
+    pay = d.pay === 'yes' || d.pay === 'no' ? d.pay : null;
+    document.querySelectorAll('#s-in [data-pay]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.pay === pay)));
+    $('inPaidBox').hidden = $('inPaidHint').hidden = pay !== 'yes';
+    dirtyIn = true;
+    updGuard();
+  }
   function renderIn() {
     const list = $('supList');
     list.textContent = '';
-    const items = (D.suppliers || []).map((s) => ({ id: s.id, label: s.name }));
-    items.push({ id: 'other', label: 'Інший — напишу сам(а)', other: true });
-    for (const s of items) {
+    for (const s of supItems()) {
       const b = el('button', { className: 'row', type: 'button' });
       b.setAttribute('aria-pressed', String(!!sup && sup.id === s.id));
-      const i = el('i');
-      if (s.other) i.append(svgUse('pen')); else i.textContent = s.label.trim().charAt(0);
-      b.append(i, el('b', { textContent: s.label }), svgUse('ok', 'tick'));
+      if (s.other) b.append(el('i', {}, svgUse('pen')), el('b', { textContent: s.label })); else b.append(supName(s.label, s.also));
       b.addEventListener('click', () => {
+        if (list.classList.contains('picked')) return;   // свёрнуто: список открывает только «Змінити»
         tick();
-        if (list.classList.contains('picked')) { pickedList(false); return; }  // свёрнуто — нажали на выбранного: показать всех
         sup = s;
-        list.querySelectorAll('.row').forEach((r) => r.setAttribute('aria-pressed', String(r === b)));
-        pickedList(true);
-        $('supOther').hidden = !s.other;
-        if (s.other) setTimeout(() => $('supOther').focus(), 50);
+        if (!$('inPhotoHint').classList.contains('bad')) $('inPhotoHint').textContent = photoHint();
+        lock();
+        // выбранный поднимается наверх поверх остальных
+        b.classList.add('fly');
+        flip(IN_PARTS, () => {
+          list.querySelectorAll('.row').forEach((r) => r.setAttribute('aria-pressed', String(r === b)));
+          pickedList(true);
+          if (draftSup && s.id !== draftSup) wipeSums();
+          $('supOther').hidden = !s.other;
+          if (s.other) $('supOther').focus();
+          scrollTo(0, 0);
+        }, 0);
+        setTimeout(() => b.classList.remove('fly'), 320);
         markIn();
         inButton();
       });
@@ -691,18 +1310,29 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     renderShots();
     inButton();
   }
-  function pickedList(on) {  // выбрали поставщика — список сворачивается до него, «змінити» разворачивает
+  const IN_PARTS = '#supList .row, #supChange, #supOther, #s-in > .card';
+  const unfold = () => flip(IN_PARTS, () => pickedList(false), 0);
+  function pickedList(on) {  // список сворачивается до выбранного, «Змінити» разворачивает
     $('supList').classList.toggle('picked', on);
     $('supChange').hidden = !on;
   }
-  $('supChange').addEventListener('click', () => { tick(); pickedList(false); });
+  $('supChange').addEventListener('click', () => { lock(); tick(); unfold(); });
+  const dim = () => shots.findIndex((s) => s.blob.dark);   // перший темний кадр
   function renderShots() {
-    const box = $('shots');
+    const box = $('shots'), h = $('inPhotoHint'), dark = dim() >= 0;
+    h.textContent = dark ? 'Темно\u00a0— прибери фото\u00a0(«×») і\u00a0зніми ще\u00a0раз.' : photoHint();
+    h.classList.toggle('bad', dark);
     box.textContent = '';
     shots.forEach((s, n) => {
       const del = el('button', { type: 'button', textContent: '×' });
       del.setAttribute('aria-label', 'Прибрати фото ' + (n + 1));
-      del.addEventListener('click', () => { URL.revokeObjectURL(s.url); shots.splice(n, 1); renderShots(); inButton(); });
+      del.addEventListener('click', () => {
+        lock();
+        bump('light');
+        flip('#s-in > .card, #inPhotoBox, #inPhotoHint', () => { URL.revokeObjectURL(s.url); shots.splice(n, 1); renderShots(); });
+        if (!calm()) [...box.children].slice(n).forEach((k) => anim(k, { transform: [`translateX(${k.offsetWidth + 8}px)`, 'none'] }, 240));   // соседи сдвигаются
+        inButton();
+      });
       box.append(el('div', { className: 'shot' }, el('img', { src: s.url, alt: 'Фото накладної ' + (n + 1) }), del));
     });
     box.hidden = !shots.length;
@@ -714,19 +1344,23 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     const f = ev.target.files && ev.target.files[0];
     ev.target.value = '';
     if (!f || shots.length >= MAX_SHOTS) return;
-    $('inPhotoTxt').textContent = 'Готую фото…';
+    $('inPhotoBox').classList.add('busy');
+    prep(1);
     let blob = null;
     try {
       blob = await shrink(f, 2200, 0.85);
       if (blob.size > 2.8e6) blob = await shrink(f, 1700, 0.75);
-    } catch (e) { blob = f.size <= 2.8e6 ? f : null; }
+    } catch (e) { blob = await raw(f); }
+    prep(-1);
     const h = $('inPhotoHint');
-    if (!blob) { renderShots(); h.textContent = 'Фото не вийшло — спробуй ще раз.'; h.classList.add('bad'); return; }
+    $('inPhotoBox').classList.remove('busy');
+    if (!blob) { haptic('error'); renderShots(); h.textContent = 'Фото не вийшло\u00a0— спробуй ще раз.'; h.classList.add('bad'); return; }
+    if (shots.length >= MAX_SHOTS) { renderShots(); return; }
     shots.push({ blob, url: URL.createObjectURL(blob), id: null });
-    h.textContent = PHOTO_HINT;
-    h.classList.remove('bad');
     markIn();
-    renderShots();
+    flip('#s-in > .card, #inPhotoBox, #inPhotoHint', renderShots);
+    if (!calm()) anim($('shots').lastElementChild, { opacity: [0.01, 1], transform: ['scale(.8)', 'none'] }, 380, { easing: SPRING });
+    bump('light');
     inButton();
   });
   function inState() {
@@ -738,118 +1372,176 @@ dd img{height:46px;width:auto;border-radius:6px;vertical-align:middle}
     else if (sup.other && name.length < 2) missing = 'Напиши, хто привіз';
     else if (!shots.length) missing = 'Додай фото накладної';
     else if (sumTxt && (amount === null || amount < 1)) missing = 'Сума — лише цифри';
+    else if (amount > 500000) missing = 'Перевір суму накладної';
     else if (!pay) missing = 'Віддали гроші з каси?';
     else if (pay === 'yes' && (paid === null || paid < 1)) missing = 'Впиши, скільки віддали';
-    return { name, amount, paid, missing };
+    else if (paid > 200000) missing = 'Перевір, скільки віддали';
+    const at = () => (!sup ? $('supList') : sup.other && name.length < 2 ? $('supOther') : !shots.length ? $('inPhotoBox')
+      : sumTxt && (amount === null || amount < 1 || amount > 500000) ? $('inSum').closest('.card') : !pay ? document.querySelector('#s-in [data-pay]').parentNode : $('inPaidBox'));
+    return { name, amount, paid, missing, at };
   }
   function inButton() {
     const st = inState(), t = $('inSum').value.trim(), h = $('inSumHint');
+    okCard('shots', shots.length && dim() < 0);
+    okCard('inSum', st.amount !== null && st.amount >= 1 && st.amount <= BIG);
+    okCard('inPaid', pay === 'no' || (pay === 'yes' && st.paid >= 1 && st.paid <= BIG));
+    $('inPaidHint').textContent = st.paid > BIG ? BIG_TXT : PAID_HINT;
+    $('inPaidHint').classList.toggle('bad', st.paid > BIG);
     if (t && (st.amount === null || st.amount < 1)) { h.textContent = 'Лише цифри, наприклад 8355 або 8355,05.'; h.classList.add('bad'); }
-    else if (st.amount !== null && st.amount > 100000) { h.textContent = 'Дуже велика сума — перевір, чи немає зайвого нуля.'; h.classList.add('bad'); }
+    else if (st.amount !== null && st.amount > BIG) { h.textContent = BIG_SUM; h.classList.add('bad'); }
     else { h.textContent = SUM_HINT; h.classList.remove('bad'); }
-    const b = $('checkIn');
-    b.disabled = !!st.missing || !canSend();
-    b.textContent = st.missing || 'Надіслати накладну';
+    cta($('checkIn'), preparing ? 'Готую фото…' : st.missing || 'Надіслати накладну', !!st.missing || !canSend() || preparing > 0, st.missing && canSend() && !preparing ? st.at() : null);
   }
   document.querySelectorAll('#s-in [data-pay]').forEach((b) => b.addEventListener('click', () => {
     tick();
     pay = b.dataset.pay;
-    document.querySelectorAll('#s-in [data-pay]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-    $('inPaidBox').hidden = pay !== 'yes';
-    $('inPaidHint').hidden = pay !== 'yes';
-    if (pay === 'yes') setTimeout(() => { if (!$('inPaid').value) $('inPaid').focus(); }, 50);
+    choose([...document.querySelectorAll('#s-in [data-pay]')], 'aria-checked', b, '::after');
+    flip('#s-in > .card, #inPaidBox, #inPaidHint', () => {
+      $('inPaidBox').hidden = pay !== 'yes';
+      $('inPaidHint').hidden = pay !== 'yes';
+      if (pay === 'yes' && !$('inPaid').value) $('inPaid').focus();
+    }, -8, $('inPaidHint'));
     markIn();
     inButton();
   }));
   ['supOther', 'inSum', 'inPaid', 'inNote'].forEach((id) => $(id).addEventListener('input', () => { markIn(); inButton(); }));
   ['inSum', 'inPaid'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); }));
-  $('goIn').addEventListener('click', () => { renderIn(); show('s-in'); });
+  $('goIn').addEventListener('click', () => { if (tooOld()) return; renderIn(); show('s-in'); });
   $('checkIn').addEventListener('click', () => {
     const st = inState();
-    if (st.missing) return;
+    if (st.missing) return nudge($('checkIn').zAt);
     const dl = $('sum');
     dl.textContent = '';
-    const add = (k, v) => dl.append(el('dt', { textContent: k }), el('dd', {}, v));
-    add('Хто привіз', st.name);
+    dl.dataset.mode = 'in';
+    const add = (k, v, cls) => dl.append(el('dt', { textContent: k }), el('dd', { className: cls || '' }, v));
+    add('Хто привіз', sup.other ? cap(st.name) : supName(st.name, sup.also));
+    const wide = () => [...dl.children].slice(-2).forEach((n) => n.classList.add('wide'));   // довгий текст — на всю ширину
+    if (sup.other && st.name.length > 22) wide();
     const ph = el('span');
-    shots.forEach((s, n) => { if (n) ph.append(' '); ph.append(el('img', { src: s.url, alt: 'Фото ' + (n + 1) })); });
+    const pics = [...$('shots').querySelectorAll('img')];
+    pics.forEach((i, n) => ph.append(pics.length > 1 ? el('img', { src: i.src, alt: 'Фото ' + (n + 1), width: 50, height: 67 }) : mini(i, 'Фото 1', 156, 72)));   // кілька сторінок — однакові прямокутники
     add('Фото накладної', ph);
-    add('Сума накладної', st.amount !== null ? fmt(st.amount) + ' ₴' : 'не вказана');
-    add('З каси водію', pay === 'yes' ? fmt(st.paid) + ' ₴' : 'нічого');
+    add('Сума накладної', st.amount !== null ? uah(st.amount) : 'не вказана', st.amount !== null && 'sumv' + (st.amount > BIG ? ' badv' : ''));
+    add('З каси водію', pay === 'yes' ? uah(st.paid) : 'нічого', pay === 'yes' && 'sumv cashv' + (st.paid > BIG ? ' badv' : ''));
     const note = $('inNote').value.trim();
-    if (note) add('Що не так', note);
+    if (note) { add('Що не так', nb(note)); wide(); }
+    // відповідь «Ні», а в примітці — оплата водію: не забороняємо, тільки питаємо
+    const PAY = /плат[аиіуя]|плач|розрах|рассч|грош|деньг|готівк|наличн|з кас[иі]|(?:(?:відда|отда|дал|забра|взя)[^.;]*?|водію[^.,;]{0,20}?|(?=\d+\D{0,9}водію))\d{3,}(?!\d|\s*(?:шт|мл|л(?:\s|$|[.,])|кг|г(?:\s|$|[.,])|кег|пляш|пач|бан|стак))/i, NOT = /(?:^|\s)(?:не|без)\s+(?:[а-яіїєґ]+\s+)?(?:[а-яіїєґ]{0,4}пла[тч]|розрах|відда|отда|дал|забра|взя|брал|брав)|(?:грош|готівк)\S*\s+(?:водій\s+)?не\s/i;
+    const big = st.amount > BIG || st.paid > BIG, said = !big && pay === 'no' && PAY.test(note) && !NOT.test(note), dark = big || said ? -1 : dim(), odd = !big && dark < 0 && pay === 'yes' && st.amount !== null && Math.abs(st.paid - st.amount) > 0.009 && !note;
+    fixAt = big ? (st.amount > BIG ? $('inSum').closest('.card') : $('inPaidBox')) : said ? document.querySelector('#s-in [data-pay]').parentNode : dark >= 0 ? $('shots').children[dark] : odd ? $('inNote').closest('.card') : null;
+    warn($('sumWarn'), st.amount > BIG ? BIG_SUM : big ? BIG_TXT : dark >= 0 ? DARK_TXT : said && 'У\u00a0примітці є\u00a0оплата, а\u00a0«З\u00a0каси водію»\u00a0— нічого. Водій забрав гроші з\u00a0каси? Натисни\u00a0«Виправити» і\u00a0постав\u00a0«Так».');
+    warn($('sumSoft'), odd && 'Водію віддали іншу суму, ніж у\u00a0накладній. За\u00a0стару чи\u00a0мінус повернення? Допиши в\u00a0«Щось\u00a0не\u00a0так?».');
+    $('sumTail').hidden = true;
     sheetMode = 'in';
     $('eosErr').hidden = true;
-    $('sendEos').disabled = false;
-    $('sendEos').textContent = 'Усе вірно — надіслати';
-    $('confirm').hidden = false;
+    cta($('sendEos'), 'Усе вірно — надіслати', false);
+    sheet(true);
   });
   async function sendIn() {
     const st = inState();
     if (st.missing || !canSend()) return;
     const b = $('sendEos');
-    b.disabled = true;
+    flying(true);
     $('eosErr').hidden = true;
     try {
       for (let n = 0; n < shots.length; n++) {
         if (shots[n].id) continue;
-        b.textContent = shots.length > 1 ? `Надсилаю фото ${n + 1} з ${shots.length}…` : 'Надсилаю фото…';
+        sending(b, shots.length > 1 ? `Надсилаю фото ${n + 1} з ${shots.length}…` : 'Надсилаю фото…', n / (shots.length + 1) + 0.08);
         shots[n].id = (await post('/zphoto', shots[n].blob, { 'X-Init-Data': initData, 'Content-Type': 'image/jpeg' })).id;
       }
-      b.textContent = 'Надсилаю накладну…';
+      sending(b, 'Надсилаю накладну…', shots.length / (shots.length + 1) + 0.08);
       const data = { supplier: sup.id, photos: shots.map((s) => s.id), amount: st.amount, paid: pay === 'yes' ? st.paid : 0 };
       if (sup.other) data.name = st.name;
       const note = $('inNote').value.trim();
       if (note) data.note = note;
       await post('/zmina', { initData, kind: 'in', data });
+      flying(false);
       haptic('success');
-      $('confirm').hidden = true;
-      const m = kyivMin(), day = m >= 660 && m < 1320;
-      done('Накладну передано', (day ? 'За хвилину буде в групі разом з фото.' : 'Записано. Вночі в групу не пишемо.') + ' Паперову накладну поклади в папку.', false);
+      sheet(false);
+      const day = inDay(1319), sum = (x) => fmt(x) + '\u00a0₴';
+      done('Накладну передано', { sent: cap(supParts(st.name)[0]) + '\n' + (st.amount !== null ? sum(st.amount) : 'суму не вказано') + ' · ' + (pay === 'yes' ? 'з каси ' + sum(st.paid) : 'з каси нічого'), text: (day ? 'За\u00a0хвилину буде в\u00a0групі разом з\u00a0фото.' : 'Записано. ' + NIGHT) + '\nПаперову накладну поклади в\u00a0папку.', tail: day && TAIL });
       resetIn();
     } catch (e) {
-      haptic('error');
-      $('eosErr').textContent = 'Не вийшло надіслати. Перевір інтернет і натисни ще раз — нічого не загубиться.';
-      $('eosErr').hidden = false;
-      b.disabled = false;
-      b.textContent = 'Надіслати ще раз';
+      flying(false);
+      cta(b, 'Надіслати ще раз', false);
+      failed($('eosErr'), failTxt(e, '\u00a0— нічого не\u00a0загубиться.'), b);
     }
+  }
+  function wipeSums() {   // чернетка іншого постачальника: його суми не переносимо
+    pay = draftSup = null;
+    ['inSum', 'inPaid', 'inNote'].forEach((id) => { $(id).value = ''; });
+    document.querySelectorAll('#s-in [data-pay]').forEach((x) => x.setAttribute('aria-checked', 'false'));
+    $('inPaidBox').hidden = $('inPaidHint').hidden = true;
   }
   function resetIn() {
     sup = null;
-    pay = null;
     shots.forEach((s) => URL.revokeObjectURL(s.url));
     shots = [];
-    ['supOther', 'inSum', 'inPaid', 'inNote'].forEach((id) => { $(id).value = ''; });
-    document.querySelectorAll('#s-in [data-pay]').forEach((x) => x.setAttribute('aria-checked', 'false'));
-    $('inPaidBox').hidden = true;
-    $('inPaidHint').hidden = true;
+    $('supOther').value = '';
+    wipeSums();
+    lsSet(DRAFT_IN, null);
     dirtyIn = false;
     updGuard();
   }
 
-  function done(title, text, more) {
+  const inDay = (to) => { const m = kyivMin(); return m >= 660 && m <= to; };   // коли бот пише в групу: 11:00–22:00, звіт — до 22:30
+  const NIGHT = 'Поза робочим часом бот у\u00a0групу не\u00a0пише.', TAIL = 'Не зʼявиться в\u00a0групі за\u00a05\u00a0хвилин\u00a0— напиши туди.';
+  function done(title, { sent, text, left, tail, more }) {
     $('doneTitle').textContent = title;
+    $('doneSent').hidden = false;
+    $('doneSent').replaceChildren(...sent.split('\n').map((t) => el('span', { textContent: t })));
     $('doneText').textContent = text;
+    $('doneLeft').hidden = !left;
+    $('doneLeft').lastChild.textContent = left || '';
+    warn($('doneTail'), tail);
     $('doneMore').hidden = !more;
+    const s = $('s-done'), big = title === 'Зміну закрито';
+    s.classList.toggle('shift', big);   // раз в день — келих, в остальные разы — короткая галочка
     show('s-done');
+    $('doneTitle').focus({ preventScroll: true });
+    if (calm()) { anim(s, { opacity: [0.01, 1] }, 150, { easing: 'linear' }); return; }
+    const ring = s.querySelector('.okmark'), wipe = s.querySelector('.wipe'), t = big ? 520 : 90;
+    anim(ring, { opacity: [0.01, 1], transform: ['scale(.6)', 'none'] }, 380, { easing: SPRING });
+    if (big) anim(s.querySelector('.pour'), { transform: ['translateY(101%)', 'none'] }, 620, { delay: 80, easing: 'cubic-bezier(.35,0,.25,1)' });
+    anim(wipe, { transform: ['translateX(-100%)', 'none'] }, 260, { delay: t });   // галочка «пишется» слева направо
+    anim(wipe.firstElementChild, { transform: ['translateX(100%)', 'none'] }, 260, { delay: t });
+    [$('doneTitle'), $('doneSent'), $('doneText'), $('doneLeft'), $('doneTail'), s.querySelector('.end')].filter((n) => !n.hidden).forEach((n, k) => rise(n, 10, 280, 60 + k * 45));
   }
-  $('doneMore').addEventListener('click', () => { level = 'finished'; document.querySelectorAll('#s-out [data-level]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.level === 'finished'))); renderOut(); show('s-out'); });
+  $('doneMore').addEventListener('click', () => openOut(outWas));
 
-  // ---------- старт ----------
+  // --- старт ---
   async function start() {
+    document.querySelectorAll('[data-today]').forEach((n) => { n.textContent = dayLabel(kyivISO()); });   // шапка загрузки = шапка главной
+    // картка — тієї ж висоти, що минулого разу: дані зʼявляються на своєму місці
+    const h = +lsGet('zmina_h') || 0;
+    if (h > 60 && h < 420) { document.querySelector('#s-load .day').style.height = h + 'px'; $('loadMore').hidden = h < 225; }
     show('s-load');
     const k = await getKey();
-    if (!k) return message('Відкрий «Моя зміна» кнопкою в чаті з ботом ПивоБуму — там вона з ключем.', false);
+    if (!k) return message('Відкрий із чату з ботом', 'Кнопка «Моя\u00a0зміна»\u00a0— у\u00a0чаті з\u00a0ботом ПивоБуму, біля поля для\u00a0повідомлення.', false);
     try { D = await loadData(k); }
     catch (e) {
-      if (e.kind === 'key') { lsSet(KEYN, null); return message('Ключ застарів. Закрий і відкрий «Моя зміна» кнопкою в чаті з ботом ще раз.', false); }
-      return message('Немає звʼязку з інтернетом. Перевір мережу і спробуй ще раз.', true);
+      if (e.kind === 'key') { lsSet(KEYN, null); return message('Ця кнопка застаріла', 'Закрий і\u00a0знову відкрий «Мою\u00a0зміну» кнопкою в\u00a0чаті з\u00a0ботом. Не\u00a0допоможе\u00a0— напиши в\u00a0групу.', false); }
+      return message('Немає звʼязку з інтернетом', 'Перевір мережу і спробуй ще раз.', true);
     }
     renderHome();
+    if (!dirty) loadDraft();
+    if (!dirtyIn) loadIn();
     show('s-home');
+    lsSet('zmina_h', document.querySelector('#s-home .day').offsetHeight);
   }
   $('msgRetry').addEventListener('click', start);
+  // повернулись пізніше: дата й план — одразу, крани й снеки — свіжі
+  let freshAt = Date.now();
+  async function refresh() {
+    if (document.hidden || busy || !D) return;
+    if (screen === 's-home') renderHome();
+    if (Date.now() - freshAt < 20 * 60000) return;
+    freshAt = Date.now();
+    try { const k = await getKey(); if (k) { const d = await loadData(k); if (!busy) { D = d; if (screen === 's-home') renderHome(); } } } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('pageshow', refresh);
+  try { if (has('8.0')) tg.onEvent('activated', refresh); } catch (e) {}
   start();
 })();
 </script>
