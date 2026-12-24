@@ -1878,6 +1878,15 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       });
     });
 
+    // «платит Игорь сам»: заплатил до привоза или при нём — кнопка ведёт в окно получателя (сумма + «Я оплатил»). 24.12: у Ягера её не было.
+    const igorPayBtn = (sid) => {
+      const rq = dash.data('requisites');
+      if (!window.pbPay || !rq || rq.status !== 'ok' || !rq.data.some((q) => q.supplier_id === sid && (q.method === 'card' || q.method === 'bank'))) return null;
+      const b = el('button', 'pb-more pb-go', 'Оплатил — вписать сумму');
+      b.type = 'button';
+      b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (window.pbPay.payee) window.pbPay.payee(sid); });
+      return b;
+    };
     dash.draw('ord', (box) => {
       const o = dash.data('ordered');
       if (o.status === 'error') return failed(box);
@@ -1899,6 +1908,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         sm.append(el('span', 'pb-name', typeof pbShort === 'function' ? pbShort(x.supplier_id, x.supplier) : supShort(x.supplier)), sum, meta, chev());
         const body = el('div', 'pb-body'), [cap, items] = ordList(x.contents);
         body.append(el('p', 'pb-cap', 'Что заказали' + (cap ? ' — ' + cap : '')), items);
+        if (x.igor) { const pb = igorPayBtn(x.supplier_id); if (pb) body.append(pb); }
         det.append(sm, body);
         remember(det, 'ord:' + x.id);
         box.append(det);
@@ -2058,6 +2068,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
             ul.append(li);
           });
           body.append(ul);
+          if (myOrd.some((o) => o.igor)) { const pb = igorPayBtn(r.supplier_id); if (pb) body.append(pb); }
         }
         const facts = el('dl', 'pb-facts');
         [['Как платим', r.terms], ['Как заказать', r.contact], ['Тара', r.tara]].forEach(([k, val]) => { if (val) facts.append(fact(k, pbTidy(val))); });
@@ -4661,6 +4672,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       openPayeeSheet(payeeInfo(rq[i], i, rowsOf('obl'), paidLog()), quiet);
       return true;
     };
+    window.pbPay.payee = (sid) => openPayee(sid);   // «платит Игорь сам»: из «Заказано» и карточки поставщика — окно получателя с суммой и «Я оплатил»
     dash.draw('payees', (ul) => {
       const r = dash.data('requisites'), ob = oblRows();
       if (r.status === 'error' || dash.data('obl').status === 'error') { ul.replaceChildren(el('li', 'pb-empty', 'Нет данных')); return; }
