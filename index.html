@@ -1094,6 +1094,48 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   [data-draw="ord"] .pb-row > summary > .pb-chev { grid-area: auto; grid-column: 3; grid-row: 1; align-self: center; }
   a.pb-hero-link[href="#ordered"] { display: none; }
   .pb-go { text-align: left; }
+
+  /* ── Табель (24.12): календарь месяца, цвет — продавец; пунктир — план; жёлтое кольцо — сегодня ── */
+  :root[data-theme="dark"] .pb { --tb-c0: #5FC9A8; --tb-c1: #86B4FF; --tb-c2: #C7A6FF; --tb-c3: #F2A57E; }
+  :root[data-theme="light"] .pb { --tb-c0: #12795A; --tb-c1: #2A5FC0; --tb-c2: #6A45C0; --tb-c3: #A24E1D; }
+  .tbc0 { --tb-c: var(--tb-c0); } .tbc1 { --tb-c: var(--tb-c1); } .tbc2 { --tb-c: var(--tb-c2); } .tbc3 { --tb-c: var(--tb-c3); }
+  .pb-tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .pb-tb-nav { display: flex; align-items: center; gap: 4px; }
+  .pb-tb-mon { min-width: 86px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 650; }
+  .pb-tb-arr { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: var(--pb-fill); color: var(--color-fg); font: inherit; font-size: 20px; line-height: 36px; cursor: pointer; }
+  .pb-tb-arr:disabled { opacity: .3; cursor: default; }
+  .pb-tb-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .pb-tb-wd { text-align: center; font-size: 11px; line-height: 16px; color: var(--color-fg-muted); }
+  .pb-tb-wd.is-we { color: var(--color-fg); font-weight: 600; }
+  .pb-tb-gap { min-height: 56px; }
+  .pb-tb-d { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; min-height: 56px; padding: 4px 1px 3px; border: 1px solid transparent; border-radius: 10px; background: var(--pb-fill); color: var(--color-fg); font: inherit; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  .pb-tb-d .pb-tb-n { align-self: flex-start; padding-left: 4px; font-size: 11px; line-height: 13px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .pb-tb-d .pb-tb-who { max-width: 100%; font-size: 12px; line-height: 15px; font-weight: 650; color: var(--tb-c, var(--color-fg)); white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .pb-tb-d .pb-tb-v { max-width: 100%; font-size: 11px; line-height: 14px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+  .pb-tb-d.is-fact { background: color-mix(in srgb, var(--tb-c, var(--color-fg)) 20%, var(--pb-fill)); }
+  .pb-tb-d.is-fact .pb-tb-v { color: var(--color-fg); font-weight: 600; }
+  .pb-tb-d.is-plan { background: transparent; border: 1.5px dashed var(--tb-c, var(--color-fg-muted)); }
+  .pb-tb-d.is-noreport { background: transparent; border: 1.5px dashed var(--pb-warn-t); }
+  .pb-tb-d.is-noreport .pb-tb-v { color: var(--pb-warn-t); font-weight: 650; }
+  .pb-tb-d.is-off, .pb-tb-d.is-none { background: transparent; border-color: var(--color-border-line); }
+  .pb-tb-d.is-today { box-shadow: 0 0 0 2px var(--pb-amber); }
+  .pb-tb-d.is-today .pb-tb-n { color: var(--color-fg); font-weight: 750; }
+  .pb-tb-sum { margin-top: 12px; }
+  .pb-tb-row { box-sizing: border-box; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 12px; grid-template-areas: "dot nm am chev" ". nt nt chev"; align-items: center; column-gap: 10px; width: 100%; padding: 10px 0; border: 0; border-top: 1px solid var(--color-border-line); background: none; color: var(--color-fg); font: inherit; text-align: left; cursor: pointer; }
+  .pb-tb-row .pb-tb-dot { grid-area: dot; width: 10px; height: 10px; border-radius: 50%; background: var(--tb-c); }
+  .pb-tb-row .pb-tb-nm { grid-area: nm; font-size: 16px; line-height: 22px; font-weight: 600; }
+  .pb-tb-row .pb-tb-am { grid-area: am; font-size: 16px; line-height: 22px; font-weight: 600; white-space: nowrap; }
+  .pb-tb-row .pb-tb-nt { grid-area: nt; font-size: 13px; line-height: 18px; color: var(--color-fg-muted); }
+  .pb-tb-ft { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--color-border-line); font-size: 13px; line-height: 18px; color: var(--color-fg-muted); }
+  .pb-tb-ft b { color: var(--color-fg); font-weight: 650; white-space: nowrap; }
+  .pb-tb-list li { align-items: flex-start; }
+  .pb-tb-list li > span small { display: block; margin-top: 1px; font-size: 11.5px; line-height: 15px; }
+  .pb-tb-list li.is-plan { opacity: .78; }
+  .pb-tb-list li.is-warn > span, .pb-tb-list li.is-warn b { color: var(--pb-warn-t); }
+  .pb-tb-h3 { margin: 16px 0 2px; font-size: 13px; line-height: 18px; font-weight: 650; color: var(--color-fg-muted); }
+  .pb-tb-chip { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 10.5px; line-height: 16px; font-weight: 650; vertical-align: 1px; }
+  .pb-tb-chip.is-ok { background: color-mix(in srgb, var(--color-ok) 18%, transparent); color: var(--pb-ok-t); }
+  .pb-tb-chip.is-due { background: color-mix(in srgb, var(--pb-amber) 22%, transparent); color: var(--pb-warn-t); }
   /* 360 px: зазоры в делах 10 вместо 12 — «Оплатить вывоз мусора» помещается в одну строку */
   @container (max-width: 345px) {
     #decide .pb-todo > li { column-gap: 10px; }
@@ -1484,6 +1526,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <p class="pb-line2 pb-mkline" data-draw="pp-mk" data-source="people_pay"></p>
         <div class="pb-sellers" data-draw="pp-list" data-source="people_pay people"></div>
         <details class="pb-how"><summary>Как считаю</summary><p data-draw="pp-rule" data-source="people"></p><p>Нажали «Выплатил» — запишу, и счёт начнётся со следующей смены. «Скопировать расчёт» — текст по-украински для продавца.</p></details>
+      </section>
+
+      <section class="pb-card" id="p-tabel">
+        <div class="pb-tb" data-draw="tb-grid" data-source="days people people_shifts people_pay"></div>
       </section>
 
       <section class="pb-card is-list" id="p-shifts">
@@ -2479,7 +2525,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     title: 'К выплате всего',
     description: 'Сумма «К выплате продавцам» по всем продавцам.',
     inputs: ['people_pay'],
-    fn: (rows) => [{ total: Math.round(rows.reduce((s, x) => s + x.to_pay, 0) * 100) / 100, n: rows.filter((x) => x.to_pay > 0).length }],
+    fn: (rows) => [{ total: Math.round(rows.reduce((s, x) => s + Math.max(0, x.to_pay), 0) * 100) / 100, n: rows.filter((x) => x.to_pay > 0).length }],  // 24.12: аванс одному (минус) не уменьшает долг другим
   });
 
   dash.calc('people_shifts', {
@@ -5302,6 +5348,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const ruleOf = () => ppl('rule')[0] || { per_shift: 700, pct: 2.5, plan_bonus: 100 };
     dash.draw('pp-rule', (n) => { const R = ruleOf(); n.textContent = dash.data('people').status === 'ok' ? 'За смену ' + rub(R.per_shift) + ', ещё ' + pctTxt(R) + ' от продаж' + (R.plan_bonus ? ' и ' + rub(R.plan_bonus) + ', если план дня выполнен.' : '.') : ''; });
     // Выплаты за смены после «оплачено по» (например, Игорь перевёл только ставку): вычитаются из «К выплате».
+    // 24.12 (Кент: «−600 аванс не обозначен отдельно»): выплата наперёд — «Аванс», не «Выплачено»
+    const isAdv = (x) => !!x.advance || /^аванс/i.test(String(x.note || ''));
     const paidAfterOf = (s) => ppl('payout').filter((x) => x.seller === s.id && x.to && x.to > (s.paid_until || '')).sort((a, b) => a.date.localeCompare(b.date));
     // Текст расчёта для продавца — Игорь копирует и отправляет сам.
     // 19.12: даты списком — «17 і 18 грудня» / «17 и 18 декабря»
@@ -5325,7 +5373,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (s.cur_bonus_n) P.push('Премія за план дня (' + datesL(s.cur_met.split('|'), MGu, 'і') + '): ' + s.cur_bonus_n + ' × ' + rubX(R.plan_bonus) + ' = ' + rubX(s.cur_bonus));
         ppl('tip').filter((x) => x.seller === s.id && x.date >= s.cur_from).forEach((x) => P.push('Чайові ' + dUk(x.date) + ': +' + rubX(Number(x.amount))));
         deds.filter((x) => x.date >= s.cur_from).forEach((x) => P.push((x.label_uk || 'Аванс ' + dUk(x.date)) + ': −' + rubX(Number(x.amount))));
-        paidAfterOf(s).filter((x) => x.to >= s.cur_from).forEach((x) => P.push('Вже виплачено ' + dUk(x.date) + ': −' + rubX(Number(x.amount))));
+        paidAfterOf(s).filter((x) => x.to >= s.cur_from).forEach((x) => P.push((isAdv(x) ? 'Аванс ' : 'Вже виплачено ') + dUk(x.date) + ': −' + rubX(Number(x.amount))));
         P.push('До виплати: ' + rubX(s.to_pay));
         return P.join('\n');
       }
@@ -5339,7 +5387,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (s.bonus_n) L.push('Премія за план дня: ' + s.bonus_n + ' × ' + rubX(R.plan_bonus) + ' = ' + rubX(s.bonus));
       ppl('tip').filter((x) => x.seller === s.id && x.date > (s.paid_until || '')).forEach((x) => L.push('Чайові ' + dUk(x.date) + ': +' + rubX(Number(x.amount))));
       deds.forEach((x) => L.push((x.label_uk || 'Аванс ' + dUk(x.date)) + ': −' + rubX(Number(x.amount))));
-      paidAfterOf(s).forEach((x) => L.push('Вже виплачено ' + dUk(x.date) + ': −' + rubX(Number(x.amount))));
+      paidAfterOf(s).forEach((x) => L.push((isAdv(x) ? 'Аванс ' : 'Вже виплачено ') + dUk(x.date) + ': −' + rubX(Number(x.amount))));
       L.push('До виплати: ' + rubX(s.to_pay));
       return L.join('\n');
     }
@@ -5391,7 +5439,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const tile = el('details', 'pb-stile pb-sell ' + (!due ? 'is-ok' : mk ? 'is-mk' : 'is-warn'));
         const tsm = el('summary');
         const tft = el('span', 'pb-st-ft');
-        tft.append(el('span', 'pb-st-tag' + (due && !mk ? ' is-warn' : ''), mk ? 'отмечено ✓' : !due ? 'всё выплачено' : s.split ? sh(s.cur_n, s.cur_first, s.cur_last) + ' + остаток' : s.shifts_n ? sh(s.shifts_n, s.first, s.last) : 'к выплате'));
+        tft.append(el('span', 'pb-st-tag' + (due && !mk ? ' is-warn' : ''), mk ? 'отмечено ✓' : !due ? (s.to_pay < -0.005 ? (paidAfterOf(s).some(isAdv) ? 'аванс ' : 'переплата ') + rubX(Math.round(-s.to_pay * 100) / 100) : 'всё выплачено') : s.split ? sh(s.cur_n, s.cur_first, s.cur_last) + ' + остаток' : s.shifts_n ? sh(s.shifts_n, s.first, s.last) : 'к выплате'));
         if (ppl('shift_note').some((x) => x.seller === s.id)) tft.append(el('span', 'pb-chip is-need', 'заметка'));
         tsm.append(el('span', 'pb-st-nm', s.name));
         if (due) tsm.append(mark(el('span', 'pb-st-v pb-num', rubX(s.to_pay)), 'people_pay', 'to_pay', i));
@@ -5405,7 +5453,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (s.shifts_n && s.split) {
           // 19.12: остаток с прошлого раза — одной строкой, дальше только смены этой недели и премии с датами
           line('Остаток за ' + rangeTxt(s.tail_first, s.tail_last), mark(el('b', null, rubX(s.tail)), 'people_pay', 'tail', i));
-          const was = paidAfterOf(s).filter((x) => x.to < s.cur_from).map((x) => 'выплата ' + dWords(x.date) + ' ' + rubX(Number(x.amount)))
+          const was = paidAfterOf(s).filter((x) => x.to < s.cur_from).map((x) => (isAdv(x) ? 'аванс ' : 'выплата ') + dWords(x.date) + ' ' + rubX(Number(x.amount)))
             .concat(deds.filter((x) => x.date < s.cur_from).map((x) => (x.label || 'аванс ' + dWords(x.date)) + ' ' + rubX(Number(x.amount))));
           if (was.length) line('уже за вычетом: ' + was.join(', '), el('b'), 'sub');
           line(s.cur_n + NB + plural(s.cur_n, 'смена', 'смены', 'смен') + ' · ' + rangeTxt(s.cur_first, s.cur_last), mark(el('b', null, rubX(s.cur_base)), 'people_pay', 'cur_base', i));
@@ -5417,7 +5465,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           if (met.length && miss.length) line('план не выполнен ' + datesL(miss, MG, 'и'), el('b'), 'sub');
           tips.filter((x) => x.date >= s.cur_from).forEach((x) => line('Чаевые ' + dWords(x.date) + ' · на карту Игоря', el('b', null, '+' + rubX(Number(x.amount)))));
           deds.filter((x) => x.date >= s.cur_from).forEach((x) => line((x.label || 'Аванс ' + dWords(x.date)) + (x.text ? ' · ' + x.text : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
-          paidAfterOf(s).filter((x) => x.to >= s.cur_from).forEach((x) => line('Выплачено ' + dWords(x.date) + (x.short ? ' · ' + x.short : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
+          paidAfterOf(s).filter((x) => x.to >= s.cur_from).forEach((x) => line((isAdv(x) ? 'Аванс ' : 'Выплачено ') + dWords(x.date) + (x.short && !isAdv(x) ? ' · ' + x.short : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
           line('К выплате', mark(el('b', null, rubX(s.to_pay)), 'people_pay', 'to_pay', i), 'total');
         } else if (s.shifts_n) {
           line(s.shifts_n + NB + plural(s.shifts_n, 'смена', 'смены', 'смен') + ' · ' + rangeTxt(s.first, s.last), mark(el('b', null, rubX(s.base)), 'people_pay', 'base', i));
@@ -5427,11 +5475,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           if (s.bonus_n) line('Премия за «План дня» · ' + s.bonus_n + NB + plural(s.bonus_n, 'раз', 'раза', 'раз'), mark(el('b', null, rubX(s.bonus)), 'people_pay', 'bonus', i));
           tips.forEach((x) => line('Чаевые ' + dWords(x.date) + ' · на карту Игоря', el('b', null, '+' + rubX(Number(x.amount)))));
           deds.forEach((x) => line((x.label || 'Аванс ' + dWords(x.date)) + (x.text ? ' · ' + x.text : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
-          paidAfterOf(s).forEach((x) => line('Выплачено ' + dWords(x.date) + (x.short ? ' · ' + x.short : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
+          paidAfterOf(s).forEach((x) => line((isAdv(x) ? 'Аванс ' : 'Выплачено ') + dWords(x.date) + (x.short && !isAdv(x) ? ' · ' + x.short : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
           line('К выплате', mark(el('b', null, rubX(s.to_pay)), 'people_pay', 'to_pay', i), 'total');
         } else {
           tips.forEach((x) => line('Чаевые ' + dWords(x.date) + ' · на карту Игоря', el('b', null, '+' + rubX(Number(x.amount)))));
-          line('Новых смен после выплаты нет', mark(el('b', null, rubX(s.to_pay)), 'people_pay', 'to_pay', i), 'total');
+          paidAfterOf(s).forEach((x) => line((isAdv(x) ? 'Аванс ' : 'Выплачено ') + dWords(x.date) + (x.short && !isAdv(x) ? ' · ' + x.short : ''), el('b', null, '−' + rubX(Number(x.amount))), 'minus'));
+          line(s.to_pay < -0.005 ? 'Вычтем из следующих смен' : 'Новых смен после выплаты нет', mark(el('b', null, rubX(s.to_pay < -0.005 ? -s.to_pay : s.to_pay)), 'people_pay', 'to_pay', i), 'total');
         }
         w.append(ul);
         // Карта для зарплаты (Карина 05.12: моно, без комиссии): номер скрыт, кнопка копирует полностью
@@ -5474,7 +5523,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     });
     dash.draw('pp-mk', (n) => {
       const s = rowsOf('people_pay').filter((x) => x.to_pay > 0 && isMarked('salary-' + x.id)).reduce((a, x) => a + x.to_pay, 0);
-      n.textContent = s ? 'из них ' + rubX(Math.round(s * 100) / 100) + ' уже отмечено' : '';
+      const adv = rowsOf('people_pay').filter((x) => x.to_pay < -0.005).map((x) => x.name + ': ' + (paidAfterOf(x).some(isAdv) ? 'аванс ' : 'переплата ') + rubX(Math.round(-x.to_pay * 100) / 100) + ' — вычтем из следующих смен');
+      n.textContent = [s ? 'из них ' + rubX(Math.round(s * 100) / 100) + ' уже отмечено' : ''].concat(adv).filter(Boolean).join(' · ');
     });
     // Смены подряд у одного продавца: блок — сколько заработал и выплачено ли; внутри — по дням.
     const WDb = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
@@ -5542,6 +5592,222 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       clampList(ul, 8);
       pbQuietIn(ul);
     });
+    // ───── Табель (Игорь 22.12 через Кента; 24.12): месяц календарём — кто в какой день работал и сколько заработал за день,
+    // план смен с часами (праздники); нажал день — расчёт только этого дня; нажал продавца — его лист за месяц (только его дни),
+    // выплаты и авансы отдельными строками, копия для продавца. Деньги дня — правила «Смен» (people_shifts): ставка или shift_rate,
+    // 2,5% выручки (касса + переводы), +премия за «План дня»; день из окна people_shifts берётся оттуда, старше — те же правила.
+    // План — строки plan_shift: денег в них нет, оплата — только по факту смены.
+    let tbMon = '';
+    const MGn = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+    const MGuN = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
+    const WDu = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+    const WDl = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+    const tbSellers = () => ppl('seller').map((x, i) => Object.assign({}, x, { k: i % 4, names: new Set([x.name].concat(Array.isArray(x.aliases) ? x.aliases : String(x.aliases || '').split('|')).map((t) => String(t).trim()).filter(Boolean)) }));
+    const tbName = (sid) => (ppl('seller').find((x) => x.id === sid) || {}).name || sid;
+    const tbPay = (d, sid) => {
+      const R = ruleOf(), rev = Number(d.revenue), o = ppl('shift_rate').find((x) => x.seller === sid && x.date === d.date);
+      const base = o ? Number(o.base) : R.per_shift, met = !!(d.plan && rev >= Number(d.plan));
+      return { pay: Math.round((base + (rev * R.pct) / 100 + (met ? R.plan_bonus : 0)) * 100) / 100, base, base_note: o ? o.note || '' : '',
+        pct_amt: Math.round(((rev * R.pct) / 100) * 100) / 100, bonus: met ? R.plan_bonus : 0, met };
+    };
+    const tbHm = (t) => String(t || '').replace(/^0/, '').replace(/:00$/, '');
+    const tbHours = (p) => (p.start === '11:00' && p.end === '22:00' ? 'план' : tbHm(p.start) + '–' + tbHm(p.end));
+    const tbH = (a) => String(Math.round(a.reduce((s, r) => s + Number(r.p.hours || 0), 0) * 10) / 10).replace('.', ',');
+    const tbMonth = (mon) => {
+      const S = tbSellers(), dz = dash.data('days'), shz = dash.data('people_shifts'), today = todayISO();
+      const win = new Map((shz.status === 'ok' ? shz.data : []).map((x) => [x.date, x]));
+      const fact = new Map((dz.status === 'ok' ? dz.data : []).filter((d) => d.date.startsWith(mon) && d.revenue != null).map((d) => [d.date, d]));
+      const plan = new Map(ppl('plan_shift').filter((x) => x.date.startsWith(mon)).map((x) => [x.date, x]));
+      const [y, m] = mon.split('-').map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), rows = [];
+      for (let i = 1; i <= n; i++) {
+        const date = mon + '-' + String(i).padStart(2, '0'), f = fact.get(date), p = plan.get(date);
+        const r = { date, wd: wdB(date), today: date === today, past: date < today };
+        if (f) {
+          const sx = S.find((q) => q.names.has(f.seller)) || null, w = win.get(date);
+          Object.assign(r, { st: 'fact', s: sx, name: f.seller || '', d: f }, w && w.seller === f.seller ? { pay: w.pay, base: w.base, base_note: w.base_note, pct_amt: w.pct_amt, bonus: w.bonus, met: w.met } : tbPay(f, sx && sx.id));
+          r.settled = !!(sx && sx.paid_until && date <= sx.paid_until);
+        } else if (p) {
+          const sx = S.find((q) => q.id === p.seller) || null;
+          Object.assign(r, { st: r.past ? 'noreport' : 'plan', s: sx, name: sx ? sx.name : p.seller, p });
+        } else r.st = r.past ? 'off' : 'none';
+        rows.push(r);
+      }
+      return { S, rows };
+    };
+    const tbAbbr = (nm) => { const t = String(nm || '').trim(); return t.length <= 4 ? t : t.slice(0, 3); };
+    const tbAria = (r) => dWords(r.date) + ', ' + WDl[r.wd] + (r.name ? ', ' + r.name : '') + (r.st === 'fact' ? ', начислено ' + rubX(r.pay) : r.st === 'plan' ? ', план ' + r.p.start + '–' + r.p.end : r.st === 'noreport' ? ', отчёта нет' : '');
+    const tbNum = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? '' : String(Math.round(Number(v) * 100) / 100).replace('.', ','));
+    const tbConf = (p) => pbTidy(((p.status || 'план') + (p.confirmed ? ': ' + p.confirmed : '')).replace(/\s*\(msg \d+\)/g, ''));
+    // выплаты продавца, которые касаются месяца: выданы в этом месяце или за смены этого месяца
+    const tbPays = (sid, mon) => ppl('payout').filter((x) => (!sid || x.seller === sid) && (x.date.startsWith(mon) || (x.from && x.to && x.from.slice(0, 7) <= mon && x.to.slice(0, 7) >= mon))).sort((a, b) => a.date.localeCompare(b.date));
+    const tbSrc = (x) => (x.src === 'fop' ? 'с ФОП' : x.src === 'cash' ? 'из кассы' : '');
+    function tbTsv(mon, rows) {
+      const L = [['Дата', 'День', 'Продавец', 'Смена', 'Выручка', 'Касса', 'Переводы', 'План дня', 'Ставка', '2,5%', 'Премия', 'Начислено', 'Расчёт'].join('\t')];
+      rows.forEach((r) => {
+        const d = r.d || {}, f = r.st === 'fact';
+        const st = f ? 'отработана' : r.st === 'plan' ? 'план ' + r.p.start + '–' + r.p.end : r.st === 'noreport' ? 'нет отчёта (план ' + r.p.start + '–' + r.p.end + ')' : r.st === 'off' ? 'нет отчёта' : '';
+        L.push([dFull(r.date), WDb[r.wd], r.name || '', st, tbNum(d.revenue), tbNum(d.register), tbNum(d.transfers), tbNum(d.plan),
+          f ? tbNum(r.base) : '', f ? tbNum(r.pct_amt) : '', f ? tbNum(r.bonus) : '', f ? tbNum(r.pay) : '', f ? (r.settled ? 'выплачено' : 'к выплате') : ''].join('\t'));
+      });
+      const pays = tbPays('', mon), ded = ppl('deduction').filter((x) => x.date.startsWith(mon)), tips = ppl('tip').filter((x) => x.date.startsWith(mon));
+      if (pays.length || ded.length || tips.length) {
+        L.push('', ['Дата', 'Продавец', 'Что', 'Сумма', 'За смены', 'Откуда'].join('\t'));
+        pays.forEach((x) => L.push([dFull(x.date), tbName(x.seller), isAdv(x) ? 'аванс' : 'выплата', tbNum(x.amount), x.from && x.to ? dShort(x.from) + '–' + dShort(x.to) : '', tbSrc(x)].join('\t')));
+        ded.forEach((x) => L.push([dFull(x.date), tbName(x.seller), x.label || 'вычет', '-' + tbNum(x.amount), '', ''].join('\t')));
+        tips.forEach((x) => L.push([dFull(x.date), tbName(x.seller), 'чаевые', tbNum(x.amount), '', 'на карту Игоря'].join('\t')));
+      }
+      return L.join('\n');
+    }
+    dash.draw('tb-grid', (box) => {
+      const pz = dash.data('people'), dz = dash.data('days');
+      if (pz.status === 'error' || dz.status === 'error') { box.replaceChildren(el('p', 'pb-empty', 'Нет данных')); return; }
+      if (pz.status !== 'ok' || dz.status !== 'ok') return;
+      const cur = todayISO().slice(0, 7), mon = tbMon || cur, [y, m] = mon.split('-').map(Number);
+      const { S, rows } = tbMonth(mon), R = ruleOf();
+      const shiftM = (k) => { const t = new Date(Date.UTC(y, m - 1 + k, 1)); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0'); };
+      const lastM = ppl('plan_shift').reduce((a, x) => (x.date.slice(0, 7) > a ? x.date.slice(0, 7) : a), cur);
+      const firstM = (dz.data.filter((d) => d.revenue != null && d.seller).map((d) => d.date).sort()[0] || cur).slice(0, 7);
+      box.replaceChildren();
+      const head = el('div', 'pb-tb-head'), nav = el('div', 'pb-tb-nav');
+      const arr = (t, k, on, lbl) => { const b = el('button', 'pb-tb-arr', t); b.type = 'button'; b.disabled = !on; b.setAttribute('aria-label', lbl); b.addEventListener('click', (ev) => { ev.preventDefault(); tbMon = shiftM(k); hap('selection'); dash.draw('tb-grid'); }); return b; };
+      nav.append(arr('‹', -1, shiftM(-1) >= firstM, 'Прошлый месяц'), el('b', 'pb-tb-mon', MGn[m - 1] + (String(y) !== year() ? ' ' + y : '')), arr('›', 1, shiftM(1) <= lastM, 'Следующий месяц'));
+      head.append(el('span', 'pb-plaque', 'Табель'), nav);
+      const cal = el('div', 'pb-tb-cal');
+      ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].forEach((w, i) => cal.append(el('span', 'pb-tb-wd' + (i > 4 ? ' is-we' : ''), w)));
+      for (let i = 0; i < (rows[0].wd + 6) % 7; i++) cal.append(el('span', 'pb-tb-gap'));
+      rows.forEach((r) => {
+        const c = el('button', 'pb-tb-d is-' + r.st + (r.today ? ' is-today' : '') + (r.s ? ' tbc' + r.s.k : ''));
+        c.type = 'button';
+        c.append(el('span', 'pb-tb-n', String(Number(r.date.slice(8)))));
+        if (r.st === 'fact') c.append(el('span', 'pb-tb-who', tbAbbr(r.name)), el('span', 'pb-tb-v', nf.format(Math.round(r.pay))));
+        else if (r.st === 'plan') c.append(el('span', 'pb-tb-who', tbAbbr(r.name)), el('span', 'pb-tb-v', tbHours(r.p)));
+        else if (r.st === 'noreport') c.append(el('span', 'pb-tb-who', tbAbbr(r.name)), el('span', 'pb-tb-v', '?'));
+        c.setAttribute('aria-label', tbAria(r));
+        c.addEventListener('click', (ev) => { ev.preventDefault(); openTbDay(r); });
+        cal.append(c);
+      });
+      const sum = el('div', 'pb-tb-sum');
+      S.forEach((sx) => {
+        const mine = rows.filter((r) => r.s && r.s.id === sx.id), f = mine.filter((r) => r.st === 'fact'), pl = mine.filter((r) => r.st === 'plan'), nr = mine.filter((r) => r.st === 'noreport');
+        if (!f.length && !pl.length && !nr.length) return;
+        const earned = Math.round(f.reduce((a, r) => a + r.pay, 0) * 100) / 100, part = f.filter((r) => r.base !== R.per_shift).length;
+        const nt = [f.length ? f.length + NB + plural(f.length, 'смена', 'смены', 'смен') + (part ? ', из них ' + part + NB + 'неполн.' : '') : '', pl.length ? 'по плану ещё ' + pl.length + NB + '· ' + tbH(pl) + NB + 'ч' : '', nr.length ? nr.length + NB + 'без отчёта' : ''].filter(Boolean).join(' · ');
+        const b = el('button', 'pb-tb-row tbc' + sx.k);
+        b.type = 'button';
+        b.append(el('i', 'pb-tb-dot'), el('span', 'pb-tb-nm', sx.name), el('b', 'pb-tb-am pb-num', f.length ? rubX(earned) : '—'), el('span', 'pb-tb-nt', pbTidy(nt)), el('i', 'pb-chev'));
+        b.addEventListener('click', (ev) => { ev.preventDefault(); openTbSeller(sx, mon); });
+        sum.append(b);
+      });
+      const tot = Math.round(rows.filter((r) => r.st === 'fact').reduce((a, r) => a + r.pay, 0) * 100) / 100;
+      const ft = el('div', 'pb-tb-ft'), ftx = el('span', null, 'Начислено за ' + MGn[m - 1] + ' ');
+      ftx.append(el('b', 'pb-num', rubX(tot)));
+      const cp = el('button', 'pb-act pb-act-ghost', 'Скопировать для Excel');
+      cp.type = 'button';
+      cp.addEventListener('click', (ev) => { ev.preventDefault(); copyText(cp, tbTsv(mon, rows)); });
+      ft.append(ftx, cp);
+      box.append(head, cal, sum, ft);
+      pbQuietIn(box);
+    });
+    function openTbDay(r) {
+      const prev = sheetPrev();
+      closeSheet(true);
+      sheetKey = { k: 'tb' };
+      const R = ruleOf(), [bg, sh] = sheetShell(dWords(r.date) + ', ' + WDl[r.wd], r.name || '');
+      const ul = el('ul', 'pb-calc'), line = (t, v, cls) => { const li = el('li', cls || ''); li.append(el('span', null, pbTidy(t)), el('b', 'pb-num', v)); ul.append(li); };
+      const note = (t) => sh.append(el('p', 'pb-sheet-note', pbTidy(t)));
+      if (r.st === 'fact') {
+        const d = r.d;
+        line('Выручка смены', rubX(Math.round(Number(d.revenue) * 100) / 100));
+        if (d.transfers) line('касса ' + rubX(Number(d.register)) + ' + переводы на карту ' + rubX(Number(d.transfers)), '', 'sub');
+        if (d.plan) line('«План дня» ' + rub(Number(d.plan)) + (r.met ? ' — выполнен ✓' : ' — не выполнен'), '', 'sub');
+        line('Ставка за смену' + (r.base_note ? ' — ' + r.base_note : ''), rubX(r.base));
+        line(pctTxt(R) + ' выручки', rubX(r.pct_amt));
+        line('Премия за «План дня»', r.bonus ? rubX(r.bonus) : '—');
+        line('Начислено за день', rubX(r.pay), 'total');
+        sh.append(ul);
+        if (r.s) {
+          note(r.settled ? 'Выплачено: полный расчёт был по ' + dWords(r.s.paid_until) + '.' : 'Ещё не выплачено — эта смена в «К выплате продавцам».');
+          ppl('payout').filter((x) => x.seller === r.s.id && x.from && x.to && x.from <= r.date && x.to >= r.date)
+            .forEach((x) => note((isAdv(x) ? 'Аванс ' : 'Выплата ') + dWords(x.date) + ' — ' + rubX(Number(x.amount)) + ' за ' + rangeTxt(x.from, x.to) + (tbSrc(x) ? ', ' + tbSrc(x) : '') + '.'));
+          ppl('tip').filter((x) => x.seller === r.s.id && x.date === r.date).forEach((x) => note('Чаевые на карту Игоря: +' + rubX(Number(x.amount)) + '.'));
+          ppl('deduction').filter((x) => x.seller === r.s.id && x.date === r.date).forEach((x) => note((x.label || 'Вычет') + ': −' + rubX(Number(x.amount)) + (x.text ? ' — ' + x.text : '') + '.'));
+          ppl('shift_note').filter((x) => x.seller === r.s.id && x.date === r.date).forEach((x) => note('Заметка: ' + x.note));
+        }
+      } else if (r.st === 'plan' || r.st === 'noreport') {
+        line('Смена по плану', r.p.start + '–' + r.p.end);
+        if (r.p.hours) line('Часов', String(r.p.hours).replace('.', ','));
+        sh.append(ul);
+        if (r.st === 'noreport') note('Отчёта за этот день нет — смена не закрыта. Деньги появятся после вечернего отчёта.');
+        note(tbConf(r.p));
+        if (r.st === 'plan') note(r.today ? 'Смена идёт — деньги за день появятся после вечернего отчёта.' : 'Это план: деньги — только по факту смены.');
+      } else note(r.past ? 'Отчёта за этот день нет.' : 'Смена на этот день ещё не запланирована.');
+      mountSheet(bg, sh, false, prev);
+    }
+    function tbUk(sx, mon, rows) {
+      const [y, m] = mon.split('-').map(Number), R = ruleOf(), f = rows.filter((r) => r.st === 'fact');
+      const L = [sx.name + ', табель за ' + MGuN[m - 1] + ' ' + y + ':'];
+      f.forEach((r) => {
+        const parts = [rubX(r.base), pctTxt(R) + ' ' + rubX(r.pct_amt)].concat(r.bonus ? ['премія ' + rubX(r.bonus)] : []);
+        L.push(dUk(r.date) + ' (' + WDu[r.wd] + '), виторг ' + rubX(Math.round(Number(r.d.revenue) * 100) / 100) + ': ' + parts.join(' + ') + ' = ' + rubX(r.pay) + (r.base_note ? ' (' + r.base_note + ')' : ''));
+      });
+      const earned = Math.round(f.reduce((a, r) => a + r.pay, 0) * 100) / 100;
+      L.push('Разом нараховано за ' + f.length + ' ' + zmin(f.length) + ': ' + rubX(earned));
+      const pays = tbPays(sx.id, mon);
+      ppl('tip').filter((x) => x.seller === sx.id && x.date.startsWith(mon)).forEach((x) => L.push('Чайові ' + dUk(x.date) + ': +' + rubX(Number(x.amount))));
+      ppl('deduction').filter((x) => x.seller === sx.id && x.date.startsWith(mon)).forEach((x) => L.push((x.label_uk || 'Утримано') + ' ' + dUk(x.date) + ': −' + rubX(Number(x.amount))));
+      pays.forEach((x) => L.push((isAdv(x) ? 'Аванс ' : 'Виплачено ') + dUk(x.date) + ': ' + rubX(Number(x.amount)) + (x.from && x.to ? ' (за ' + rngUk(x.from, x.to) + ')' : '')));
+      if (sx.paid_until) L.push('Повний розрахунок закрито по ' + dUk(sx.paid_until) + '.');
+      const pp = rowsOf('people_pay').find((x) => x.id === sx.id);
+      if (pp) L.push(pp.to_pay < -0.005 ? 'Аванс ' + rubX(Math.round(-pp.to_pay * 100) / 100) + ' віднімемо з наступних змін.' : 'До виплати зараз: ' + rubX(pp.to_pay));
+      return L.join('\n');
+    }
+    function openTbSeller(sx, mon) {
+      const prev = sheetPrev();
+      closeSheet(true);
+      sheetKey = { k: 'tb' };
+      const { rows } = tbMonth(mon), [, m] = mon.split('-').map(Number), R = ruleOf();
+      const mine = rows.filter((r) => r.s && r.s.id === sx.id), f = mine.filter((r) => r.st === 'fact');
+      const earned = Math.round(f.reduce((a, r) => a + r.pay, 0) * 100) / 100;
+      const [bg, sh] = sheetShell(sx.name + ' — ' + MGn[m - 1], f.length + NB + plural(f.length, 'смена', 'смены', 'смен') + ' · начислено ' + rubX(earned));
+      const ul = el('ul', 'pb-calc pb-tb-list');
+      mine.forEach((r) => {
+        const li = el('li', r.st === 'plan' ? 'is-plan' : r.st === 'noreport' ? 'is-warn' : ''), tx = el('span');
+        if (r.st === 'fact') {
+          tx.append(document.createTextNode(WDb[r.wd] + ' ' + dShort(r.date) + ' · выручка ' + rub(Math.round(Number(r.d.revenue)))));
+          tx.append(el('span', 'pb-tb-chip ' + (r.settled ? 'is-ok' : 'is-due'), r.settled ? 'выплачено' : 'к выплате'));
+          tx.append(el('small', null, pbTidy(rubX(r.base) + (r.base_note ? ' (' + r.base_note + ')' : '') + ' + ' + pctTxt(R) + ' ' + rubX(r.pct_amt) + (r.bonus ? ' + ' + rubX(r.bonus) + ' за план' : ''))));
+          li.append(tx, el('b', 'pb-num', rubX(r.pay)));
+        } else {
+          tx.append(document.createTextNode(WDb[r.wd] + ' ' + dShort(r.date) + ' · ' + (r.st === 'plan' ? 'план ' : 'нет отчёта, план ') + r.p.start + '–' + r.p.end));
+          li.append(tx, el('b', 'pb-num', r.st === 'plan' ? '—' : '?'));
+        }
+        li.addEventListener('click', () => openTbDay(r));
+        ul.append(li);
+      });
+      if (!mine.length) ul.append(el('li', null, 'В этом месяце смен нет'));
+      sh.append(ul);
+      const pays = tbPays(sx.id, mon), tips = ppl('tip').filter((x) => x.seller === sx.id && x.date.startsWith(mon)), ded = ppl('deduction').filter((x) => x.seller === sx.id && x.date.startsWith(mon));
+      if (pays.length || tips.length || ded.length) {
+        sh.append(el('p', 'pb-tb-h3', 'Выплаты и авансы'));
+        const pl = el('ul', 'pb-calc pb-tb-list');
+        const row = (t, sub, v, cls) => { const li = el('li', cls || ''), tx = el('span', null, pbTidy(t)); if (sub) tx.append(el('small', null, pbTidy(sub))); li.append(tx, el('b', 'pb-num', v)); pl.append(li); };
+        pays.forEach((x) => row(dShort(x.date) + ' · ' + (isAdv(x) ? 'аванс' : 'выплата') + (tbSrc(x) ? ' · ' + tbSrc(x) : ''), x.from && x.to ? (isAdv(x) ? 'в счёт смен после ' + dShort(sx.paid_until || x.from) : 'за смены ' + dRange(x.from, x.to)) : '', rubX(Number(x.amount)), isAdv(x) ? 'minus' : ''));
+        tips.forEach((x) => row(dShort(x.date) + ' · чаевые на карту Игоря', '', '+' + rubX(Number(x.amount))));
+        ded.forEach((x) => row(dShort(x.date) + ' · ' + (x.label || 'вычет'), x.text || '', '−' + rubX(Number(x.amount)), 'minus'));
+        sh.append(pl);
+      }
+      const pp = rowsOf('people_pay').find((x) => x.id === sx.id), tl = el('ul', 'pb-calc');
+      const tline = (t, v, cls) => { const li = el('li', cls || ''); li.append(el('span', null, pbTidy(t)), el('b', 'pb-num', v)); tl.append(li); };
+      if (sx.paid_until) tline('Полный расчёт был по ' + dWords(sx.paid_until), '');
+      if (pp) tline(pp.to_pay < -0.005 ? 'Аванс — вычтем из следующих смен' : 'К выплате сейчас', rubX(Math.abs(pp.to_pay) < 0.005 ? 0 : Math.round(Math.abs(pp.to_pay) * 100) / 100), 'total');
+      sh.append(tl);
+      const act = el('div', 'pb-sheet-act'), cb = el('button', 'pb-act pb-act-ghost', 'Скопировать для продавца');
+      cb.type = 'button';
+      cb.addEventListener('click', (ev) => { ev.preventDefault(); copyText(cb, tbUk(sx, mon, mine)); });
+      act.append(cb);
+      sh.append(act);
+      mountSheet(bg, sh, false, prev);
+    }
     dash.draw('hr-list', (ul) => {
       if (errLi(ul, 'people')) return;
       if (dash.data('people').status !== 'ok') return;
