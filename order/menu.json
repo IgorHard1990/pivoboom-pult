@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23",
+ "updated": "2026-12-24",
  "shop": {
   "name": "Пиво Бум",
   "place": "ЖК Калинова Слобода",
@@ -48,6 +48,16 @@
    "note": "світле · тернопільська класика",
    "style": "light",
    "price": 99,
+   "unit": "л",
+   "step": 0.5,
+   "min": 1
+  },
+  {
+   "id": "batiar",
+   "name": "Веселий Батяр",
+   "note": "світле, м'яке",
+   "style": "light",
+   "price": 96,
    "unit": "л",
    "step": 0.5,
    "min": 1
@@ -312,19 +322,6 @@
   }
  ],
  "off": [
-  {
-   "id": "batiar",
-   "name": "Веселий Батяр",
-   "note": "світле, м'яке",
-   "style": "light",
-   "price": 96,
-   "unit": "л",
-   "step": 0.5,
-   "min": 1,
-   "pos": 2,
-   "off_since": "2026-12-19",
-   "why": "закончилось 19.12"
-  },
   {
    "id": "waissburg",
    "name": "Waissburg Blanche",
