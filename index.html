@@ -1487,7 +1487,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         <details class="pb-fold" id="t-eff"><summary><span>Посты и акции</span><span class="pb-rsum">что дали</span><i class="pb-chev"></i></summary>
           <div class="pb-in" id="effects">
             <ul class="pb-rows pb-cal pb-eff" data-draw="ef-list" data-source="effects"></ul>
-            <details class="pb-how"><summary>Как считаю</summary><p>Покупатели в день за неделю до и неделю после. Выходные учтены. Посты выходят часто, поэтому неделя после поста включает и следующие посты.</p></details>
+            <details class="pb-how"><summary>Как считаю</summary><p>Сравниваю, сколько покупателей в день было за неделю до поста и за неделю после. Если посты идут часто, в неделю после попадают и следующие.</p></details>
           </div>
         </details>
       </section>
@@ -1873,8 +1873,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       node.replaceChildren();
       if (t.status !== 'ok' || !t.data.length || !(t.data[0].overdue > 0) || !od.length) return;
       const now = od.filter(odNow), nx = od.filter((o) => o.status !== 'ask' && o.plan && diff(o.plan) > 0).sort((a, b) => a.plan.localeCompare(b.plan))[0];
-      if (now.length) node.append(el('b', 'bad-t', 'сейчас отдать ' + rub(odSum(now))), now.length < od.length ? ', остальное' + NB + '— по' + NB + 'плану' : '');
-      else node.textContent = 'отдаём по очереди' + (nx ? ', ближайшая' + NB + '— ' + rel(nx.plan) + ', ' + rub(odSum(od.filter((o) => o.status !== 'ask' && o.plan === nx.plan))) : '');
+      if (now.length) node.append(el('b', 'bad-t', 'сейчас отдать ' + rub(odSum(now))), now.length < od.length ? ', остальное' + NB + '— позже' : '');
+      else node.textContent = 'платим по очереди' + (nx ? ', следующая' + NB + '— ' + rel(nx.plan) + ', ' + rub(odSum(od.filter((o) => o.status !== 'ask' && o.plan === nx.plan))) : '');
     });
 
     const part = (name, field, cls) => dash.draw(name, (node) => {
@@ -3960,7 +3960,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const planText = (o, long) => {
       const st = stOf(o);
       if (st === 'paid' || st === 'marked' || o.due_kind === 'delivery' || o.auto || o.kind === 'salary') return '';
-      if (!o.plan) return o.in_plan ? 'до' + NB + planEnd() + ' не' + NB + 'помещается' : '';
+      if (!o.plan) return o.in_plan ? 'не хватит денег до' + NB + planEnd() : '';
       if (st === 'nobill') return '';   // метка уже сказала, когда придёт счёт
       const k = diff(o.plan), when = k <= 0 ? 'сегодня' : dd(o.plan);
       if (o.src === 'invoice' && o.how === 'cash') return (k > 0 || long ? 'водителю ' : 'отдать ') + when;   // в строке — «отдать сегодня»: с «водителю» одно слово падало на вторую строку
@@ -4480,7 +4480,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       ['При привозе', (o) => o.status === 'delivery'],
       ['На этой неделе', (o) => ['today', 'soon', 'later', 'nodue', 'auto', 'nobill'].includes(o.status) && !isLater(o)],
       ['Продавцам', (o) => o.status === 'earned'],
-      ['Позже — по плану', isLater],
+      ['Позже', isLater],
     ];
     // «11 852 ₴ Пивному Дому» · «2 накладные на 20 085 ₴»; когда — «4 января», «4 и 8 января», «позже, с 29 января»
     const PAY_DAT = { 'Пивний Дім': 'Пивному Дому' };
@@ -4512,15 +4512,15 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const lackText = (ds) => up1(dayNm(ds[0].date)) + ' не' + NB + 'хватит' + NB + lackSum(ds[0]) + (ds[1] ? ', ' + dayNm(ds[1].date) + NB + '— уже' + NB + lackSum(ds[1]) : '');
     // Хватит ли денег: смотрим и на общую сумму, и на каждый день плана (cash_days — та же лента, что в «Деньгах»), чтобы две вкладки не спорили
     const cashLines = (w, gap, base, inc, approx) => {
-      const end = weekEnd(), p = el('p', 'pb-oline'), tail = ': есть ' + (approx ? '≈' : '') + rub(base) + ', придёт ≈' + rub(r100(inc));
+      const end = weekEnd(), p = el('p', 'pb-oline'), tail = '';   // Игорь 25.12 «упрости»: без «есть …, придёт …»
       const raw = rowsOf('cash_days').filter((d) => d.date <= end), days = noAskDays(raw), ds = lackDays(days), d0 = ds[0], dsA = ds.length ? [] : lackDays(raw);
       const open = w.filter((o) => !isMarked(o.id)), late = open.filter(isLater), rest = late.concat(open.filter(noFit));
       const thin = ds.length > 0, amber = !thin && gap > 0 && rest.length > 0;
       if (thin) {
         p.append(el('b', 'bad-t', lackText(ds)));
-        // день один — откуда нехватка: «есть», «до этого придёт» и «отдать» складываются в ту же сумму. Отмечен платёж, который в этот план не входит, — не складываются, тогда молчим
-        const come = d0.morning - days[0].morning, odd = localPaid().length > 0 || rowsOf('obl').some((o) => stOf(o) === 'marked' && !(o.plan && o.plan <= d0.date));
-        if (!ds[1] && !odd) p.append(': есть ' + (approx ? '≈' : '') + rub(base) + (come >= 50 ? ', до этого придёт ≈' + rub(r100(come)) : '') + ', отдать ≈' + rub(r100(base + come - d0.bal_plan)));
+        // Игорь 25.12 «упрости»: разбор «есть / до этого придёт / отдать» убран — одна фраза «не хватит …»
+
+
       }
       else if (amber) p.append(el('b', 'warn-t', 'Хватает'), ', если ' + lateWhat(rest) + ' отдать ' + lateWhen(rest) + tail);
       else if (gap > 0) p.append(el('b', 'bad-t', 'Не хватает ≈' + rub(r100(gap))), tail);
@@ -4537,7 +4537,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     };
     // «3 591 ₴» — отмечено, но в учёт ещё не внесено; f — какие платежи считать
     const goneTxt = (f) => { const xs = rowsOf('obl').filter((o) => stOf(o) === 'marked' && o.amount && (f ? f(o) : !byPayto(o.id))).concat(f ? [] : localPaid()); return xs.length ? (xs.some((o) => o.approx) ? '≈' : '') + rub(Math.round(xs.reduce((a, o) => a + o.amount, 0))) : ''; };
-    dash.draw('c-mk', (n) => { const t = goneTxt(); n.textContent = t ? 'минус отмеченное ' + t + ' — внесу в учёт' : ''; });
+    dash.draw('c-mk', (n) => { const t = goneTxt(); n.textContent = t ? 'оплаченное ' + t + ' уже вычтено — внесу в учёт' : ''; });
     dash.draw('big-mk', (n) => { const t = goneTxt((o) => o.src === 'invoice'); n.textContent = t ? 'из них ' + t + ' уже отмечено' : ''; });
     const openSum = (rows) => rows.filter((o) => !isMarked(o.id)).reduce((a, o) => a + (o.amount || 0), 0);
     const approxIn = (rows) => rows.some((o) => o.approx && !isMarked(o.id));
@@ -4592,7 +4592,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       };
       OGROUPS.forEach(([title, inGroup]) => { const rows = w.filter(inGroup).sort(by); group(title, rows, title === 'Просрочено' && rows.some((o) => stOf(o) !== 'marked' && nowPay(o)) ? 'is-bad' : ''); });
       const nd = ob.filter((o) => noDate(o) || o.status === 'ask').sort(by);
-      if (nd.length) { ul.append(grpHead('Без даты — в сумму не вошло', '')); nd.forEach((o) => ul.append(oRow(o, { group: 'Без даты' }))); }
+      if (nd.length) { ul.append(grpHead('Без даты — не посчитано', '')); nd.forEach((o) => ul.append(oRow(o, { group: 'Без даты' }))); }
       const done3 = paidLog().filter((p) => p.local || diff(p.date) >= -2);
       if (done3.length) { ul.append(grpHead('Уже оплачено', '')); done3.forEach((p) => ul.append(paidRowV2(p))); }
       if (!w.length) {
@@ -5362,7 +5362,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     dash.draw('st-money', (n) => {
       const s = first('cash_sum');
       if (!s) { n.textContent = '—'; return; }
-      n.textContent = s.gap > 0 ? 'не хватает ' + rub(r100(s.gap)) : s.after_n || s.short_day ? 'не всё помещается' : 'хватает';
+      n.textContent = s.gap > 0 ? 'не хватает ' + rub(r100(s.gap)) : s.after_n || s.short_day ? 'не на всё хватает' : 'хватает';
     });
     dash.draw('dot-money', (n) => {
       const s = first('cash_sum');
@@ -6119,8 +6119,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     dash.draw('b-why', (n) => {
       const b = first('buyers');
       if (!b) { n.textContent = ''; return; }
-      const num = (v, f) => mark(el('b', 'pb-num', v), 'buyers', f, 0), parts = [num(String(b.now), 'now'), NB + '— в среднем за ' + b.days7 + NB + dayWord(b.days7) + '.'];
-      if (b.target) parts.push(' Чтобы не уйти в минус, нужно ', num(String(b.target), 'target'), ' ' + plural(b.target, 'покупатель', 'покупателя', 'покупателей') + ' в' + NB + 'день по' + NB, num(rub(b.per_check), 'per_check'), NB + '— или чтобы каждый из' + NB, num(String(b.now), 'now'), ' оставлял ', num(rub(b.need_per), 'need_per'), '.');
+      const num = (v, f) => mark(el('b', 'pb-num', v), 'buyers', f, 0), parts = [num(String(b.now), 'now'), ' ' + plural(Math.round(b.now), 'покупатель', 'покупателя', 'покупателей') + ' в' + NB + 'день — в среднем за ' + b.days7 + NB + dayWord(b.days7) + '.'];
+      if (b.target) parts.push(' Чтобы не быть в минусе, нужно ', num(String(b.target), 'target'), ' ' + plural(Math.round(b.target), 'покупатель', 'покупателя', 'покупателей') + '.');
       n.replaceChildren(...parts);
     });
     dash.draw('b-chart', (box) => {
@@ -6185,10 +6185,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           let was = Math.round(x.before), now = Math.round(x.after);  // до десятых уже округлено (15,46 → 15,5), второй раз округлять «пять» вверх нельзя — разница не сойдётся
           if (now - was !== x.delta && x.before % 1 === 0.5 && now - was + 1 === x.delta) was -= 1;
           else if (now - was !== x.delta && x.after % 1 === 0.5 && now - 1 - was === x.delta) now -= 1;
-          nt = 'было ' + was + ' в день → стало ' + now;
+          nt = 'покупателей в день: было ' + was + ', стало ' + now;
         } else if (x.status === 'early') {
           am = el('span', 'am muted-t', 'рано');
-          nt = 'после него ' + x.n_after + ' ' + dayWord(x.n_after) + ' с отчётом кассы, нужно хотя бы 3';
+          nt = x.n_after ? 'прошло ' + x.n_after + ' ' + dayWord(x.n_after) + ' — рано судить' : 'рано судить';
         } else {
           am = el('span', 'am muted-t', '—');
           nt = 'мало отчётов кассы за неделю до';
@@ -6230,13 +6230,14 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const fop = c.fop_known ? c.fop_now : 0, gone = goneTxt();
       const d1 = new Date(Date.parse(c.d0 + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
       const est = !c.fop_known || c.fop_est || !c.cash_date || c.cash_date < d1;
+      const ago = (iso) => (!iso ? '—' : iso === c.d0 ? 'сегодня' : iso === d1 ? 'вчера' : nowDm(iso));
       nowSt(b, est || gone ? 'warn' : 'ok');
       b.append(el('span', 'pb-now-l', 'Свободно сейчас'),
         nowV((est ? '≈' : '') + nf.format(Math.round(c.cash_free + fop)), '₴'),
         el('span', 'pb-now-t', 'касса ' + rub(c.cash_free) + (c.fop_known ? ' + ФОП ' + (c.fop_est ? '≈' : '') + rub(c.fop_now) : ' · ФОП не знаю')),
-        el('span', 'pb-now-n', (c.razmen ? 'без размена ' + rub(c.razmen) + ' · ' : '') + 'касса — пересчёт ' + (c.cash_date ? nowDm(c.cash_date) : '—') + (c.cash_moves ? ' и движения' : '')
-          + ' · ФОП — ' + (c.fop_known ? (c.fop_est ? 'оценка от ' : '') + nowDm(c.fop_date) + (c.fop_time ? NB + c.fop_time : '') : 'впишите в «Деньгах»')));
-      if (gone) b.append(el('span', 'pb-now-n warn-t', 'минус отмеченное ' + gone));
+        el('span', 'pb-now-n', (c.razmen ? 'Размен ' + rub(c.razmen) + ' не считаю. ' : '') + (c.cash_date ? 'Касса — как посчитали ' + ago(c.cash_date) + ' вечером' + (c.cash_moves ? ' и что потом привезли или забрали' : '') + '. ' : 'Касса — примерно. ')
+          + (c.fop_known ? (c.fop_est ? 'ФОП — примерно.' : 'ФОП — ' + ago(c.fop_date) + (c.fop_time ? ' в' + NB + c.fop_time : '') + '.') : 'ФОП впишите в «Деньгах».')));
+      if (gone) b.append(el('span', 'pb-now-n warn-t', 'Оплаченное уже вычтено: ' + gone));
       b.append(el('i', 'pb-chev'));
     });
     // (2) ближайший разрыв по плану денег: день, когда план уходит в минус, или первый срок платежа, который в план не поместился
@@ -6248,14 +6249,16 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const thin = s.over < (s.nodate_sum || 0) || s.over < ordLeft().sum || noAskDays(rowsOf('cash_days')).some((r) => r.bal_plan < 0);
       const bad = s.gap > 0, warn = !bad && (after.length > 0 || !!s.short_day || thin);
       nowSt(b, bad ? 'bad' : warn ? 'warn' : 'ok');
-      const when = (iso) => (!iso ? 'до ' + nowDm(s.d_end) : iso > s.d0 ? nowDm(iso) : iso === s.d0 ? 'сегодня' : 'сейчас');
-      let big, line;
-      if (s.short_day) { big = when(s.short_day); line = 'по плану не хватит ≈' + rub(r100(s.short_gap)); }
-      else if (after.length) { const p = after[0]; big = when(p.due); line = 'по плану не хватит на ' + (p.supplier_id ? pbShort(p.supplier_id, p.label) : p.label) + ' ' + rub(p.amount) + (after.length > 1 ? ' и ещё ' + (after.length - 1) : ''); }
-      else if (bad) { big = when(s.first_red); line = 'не хватает ' + rub(r100(s.gap)) + ' к ' + nowDm(s.d_end); }
-      else { big = 'нет'; line = 'до ' + nowDm(s.d_end) + ' хватает' + (thin ? ', но впритык' : ''); }
-      b.append(el('span', 'pb-now-l', 'Разрыв'), nowV(big), el('span', 'pb-now-t', line),
-        el('span', 'pb-now-n', 'Не учтены: ' + ((t) => (t ? t + ' и ' : ''))(notinList().p.map((x) => x.replace(/ (?=[\d₴])/g, NB).replace(/(до\u00a0\d+) /g, '$1' + NB)).join(', ')) + 'всё, чего нет в Пульте'), el('i', 'pb-chev'));
+      const words = (iso) => noYear(dWords(iso)), dm = (iso) => words(iso).split(NB);
+      const when = (iso) => (!iso ? ((d) => ['до ' + d[0], d[1]])(dm(s.d_end)) : iso > s.d0 ? dm(iso) : [iso === s.d0 ? 'сегодня' : 'сейчас', '']);
+      let lab = 'Не хватит', big, line;
+      if (s.short_day) { big = when(s.short_day); line = 'нужно ещё ≈' + rub(r100(s.short_gap)); }
+      else if (after.length) { const p = after[0], more = after.length - 1; big = when(p.due); line = 'на ' + (p.supplier_id ? pbShort(p.supplier_id, p.label) : p.label) + ' ' + rub(p.amount) + (more ? ' и ещё ' + more + NB + plural(more, 'накладную', 'накладные', 'накладных') : ''); }
+      else if (bad) { big = when(s.first_red); line = 'нужно ещё ' + rub(r100(s.gap)); }
+      else { lab = 'Деньги'; big = ['хватает', '']; line = 'до ' + words(s.d_end) + (thin ? ', но впритык' : ''); }
+      const nt = notinList().p.map((x) => x.replace(/ (?=[\d₴])/g, NB).replace(/(до\u00a0\d+) /g, '$1' + NB)).join(', ');
+      b.append(el('span', 'pb-now-l', lab), nowV(big[0], big[1]), el('span', 'pb-now-t', line),
+        el('span', 'pb-now-n', nt ? 'Не посчитаны: ' + nt + ' и то, чего нет в Пульте' : 'Не посчитано то, чего нет в Пульте'), el('i', 'pb-chev'));
     });
     // (3) что заказать — только подтверждённое: список «Нужно заказать», «закінчилось»/«мало» от продавцов, последняя кега по учёту.
     // Остаток «≈ N дн.» по расчёту сюда не беру (не гадаю); решённое «не дозаказывать» (Хмелевус и др.) список и так не берёт.
@@ -6266,14 +6269,14 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const why = (x) => {
         if (x.src !== 'beer') return pbShort(x.supplier_id, x.supplier);
         const bb = beers.get(x.beer) || {}, t = bb.status_text || '';
-        return bb.status === 'out' ? 'закончилось ' + nowDm(bb.out_since) : /^мало/.test(t) ? 'мало — по словам продавца' : /^последняя кега/.test(t) ? 'последняя кега' : null;
+        return bb.status === 'out' ? 'закончилось ' + nowDm(bb.out_since) : /^мало/.test(t) ? 'продавец: мало' : /^последняя кега/.test(t) ? 'последняя кега' : null;
       };
       const xs = rowsOf('need_list').filter((x) => !isOrdered(x.supplier_id)).map((x) => ({ x, w: why(x) })).filter((r) => r.w != null);
       const urgent = xs.some((r) => r.x.urgent), beer = xs.some((r) => r.x.src === 'beer');
       nowSt(b, urgent ? 'bad' : beer ? 'warn' : xs.length ? null : 'ok');
       b.append(el('span', 'pb-now-l', 'Заказать'));
-      if (!xs.length) { b.append(nowV('нет'), el('span', 'pb-now-t', 'заказывать нечего'), el('span', 'pb-now-n', 'по отметкам продавцов и списку'), el('i', 'pb-chev')); return; }
-      b.append(nowV(String(xs.length), plural(xs.length, 'позиция', 'позиции', 'позиций')));
+      if (!xs.length) { b.append(nowV('нет'), el('span', 'pb-now-t', 'заказывать нечего'), el('i', 'pb-chev')); return; }
+      b.append(nowV(String(xs.length), plural(xs.length, 'товар', 'товара', 'товаров')));
       xs.slice(0, 2).forEach((r) => b.append(el('span', 'pb-now-t pb-now-it', r.x.item + (r.x.qty ? ' — ' + r.x.qty : '')), el('span', 'pb-now-n', r.w)));
       if (xs.length > 2) b.append(el('span', 'pb-now-n', 'и ещё ' + (xs.length - 2)));
       b.append(el('i', 'pb-chev'));
@@ -6285,10 +6288,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const s = first('cash_sum');
       n.replaceChildren();
       if (!s) return;
-      const rest = rowsOf('cash_pays').filter((x) => !x.plan), t = [s.gap > 0 ? 'чтобы закрыть внесённые платежи' : 'после платежей, что уже внесены'];
+      const rest = rowsOf('cash_pays').filter((x) => !x.plan), t = [s.gap > 0 ? 'на все платежи из списка' : 'после всех платежей из списка'];
 
-      if (rest.length === 1) t.push('Не помещается накладная ' + rest[0].label + ', ' + rub(rest[0].amount));
-      else if (rest.length) t.push('Не помещаются ' + rest.length + ' ' + plural(rest.length, 'накладная', 'накладные', 'накладных') + ' на ' + rub(s.after_sum));
+      if (rest.length === 1) t.push('Не хватит на накладную ' + rest[0].label + ', ' + rub(rest[0].amount));
+      else if (rest.length) t.push('Не хватит на ' + rest.length + ' ' + plural(rest.length, 'накладную', 'накладные', 'накладных') + ' (' + rub(s.after_sum) + ')');
       if (!s.fop_known) t.push('Остаток на ФОП не знаю — впишите выше, посчитаю точно');
       t.forEach((x) => n.append(el('span', 'pb-ln', pbTidy(x))));
       const ol = ordLeft(), left = (s.gap > 0 ? -s.gap : s.over) - ol.sum;   // сразу под подписью: хватит ли и на уже заказанное
@@ -6325,7 +6328,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     dash.draw('cf-notin', (n) => {
       if (!first('cash_sum')) { n.textContent = ''; return; }
       const { p, many } = notinList();
-      n.textContent = p.length ? (many ? 'Сюда не вошли: ' : 'Сюда не вошло: ') + notinTxt(p) : '';
+      n.textContent = p.length ? (many ? 'Не посчитаны: ' : 'Не посчитано: ') + notinTxt(p) : '';
     });
     // Лента денег: сколько останется после платежей каждого дня. Всё из готового расчёта cash_days (bal_plan), новых сумм нет.
     // Столбик — день, точка — в этот день платим, самый тонкий день янтарный, минус — красный; ведёшь пальцем — подпись дня
@@ -6357,7 +6360,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const r = rows[i];
         cur = i;
         cols.forEach((c, k) => c.classList.toggle('is-on', k === i));
-        cap.replaceChildren(el('b', null, day(r)), pbTidy((i === thin ? ' — самый тонкий день: ' : ' — ') + (r.pay_plan > 0 ? 'заплатить ' + rub(r.pay_plan) + ' (' + who(r) + ')' : 'платежей нет') + ', '), r.bal_plan < 0 ? el('b', 'bad-t', left(r)) : left(r), r.bal_ask < 0 && r.bal_plan >= 0 ? pbTidy('; если привезут ' + askNames(r.date) + ', не' + NB + 'хватит' + NB + '≈' + rub(r100(-r.bal_ask))) : '');
+        cap.replaceChildren(el('b', null, day(r)), pbTidy((i === thin ? ' — меньше всего денег: ' : ' — ') + (r.pay_plan > 0 ? 'заплатить ' + rub(r.pay_plan) + ' (' + who(r) + ')' : 'платежей нет') + ', '), r.bal_plan < 0 ? el('b', 'bad-t', left(r)) : left(r), r.bal_ask < 0 && r.bal_plan >= 0 ? pbTidy('; если привезут ' + askNames(r.date) + ', не' + NB + 'хватит' + NB + '≈' + rub(r100(-r.bal_ask))) : '');
       };
       const at = (ev) => { const q = line.getBoundingClientRect(); return Math.max(0, Math.min(last, Math.floor((ev.clientX - q.left) / q.width * rows.length))); };
       line.addEventListener('pointerdown', (ev) => { box.dataset.hold = '1'; const i = at(ev); if (i !== cur) { pick(i); hap('selection'); } });
@@ -6484,7 +6487,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       planList(ul, all.filter(([x]) => x.plan && !askPay(x.id)), 'cash_pays', 'plan:');
       const rest = all.filter(([x]) => !x.plan);
       if (rest.length) {
-        ul.append(headRow('Не помещается до ' + (s ? noYear(dWords(s.d_end)) : 'конца плана'), rub(rest.reduce((a, [x]) => a + x.amount, 0)), 'bad-t'));
+        ul.append(headRow('Не хватит денег до ' + (s ? noYear(dWords(s.d_end)) : 'конца плана'), rub(rest.reduce((a, [x]) => a + x.amount, 0)), 'bad-t'));
         rest.forEach(([x, i]) => ul.append(planRow(x, i, 'cash_pays', 'plan:')));
       }
       if (ifs.length) { ul.append(headRow('Если привезут', '')); ifs.forEach(([x, i]) => ul.append(planRow(x, i, 'cash_pays', 'plan:'))); }
