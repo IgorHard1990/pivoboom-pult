@@ -1339,6 +1339,31 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   /* «если привезут · Сыр»: дня нет — без столбца с датой и серым */
   .pb-cashrows > li.is-if:not(.hd, .is-rest) { grid-template-columns: minmax(0, 1fr) auto; }
   .pb-cashrows > li.is-if > :is(span, b) { font-weight: 400; color: var(--color-fg-muted); }
+
+  /* 25.12 (Кент, приёмка): три карточки сверху «Сегодня» — свободно сейчас, ближайший разрыв, что заказать. Цвет полоски — как у плиток поставщиков. */
+  .pb-now { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pb-nowc { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; min-height: 44px; margin: 0; padding: 10px 30px 11px 14px; border: 0; border-radius: 14px; background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-border-line); color: var(--color-fg); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .pb-nowc::before { content: ""; position: absolute; top: 12px; bottom: 12px; left: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--st-c, transparent); }
+  .pb-nowc.is-ok { --st-c: var(--color-ok); } .pb-nowc.is-warn { --st-c: var(--pb-amber); } .pb-nowc.is-bad { --st-c: var(--pb-red); }
+  .pb-nowc.is-wide { grid-column: 1 / -1; }
+  .pb-nowc:empty { display: none; }
+  .pb-nowc > .pb-chev { position: absolute; top: 15px; right: 12px; }
+  .pb-now-l { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-fg-muted); }
+  .pb-now-v { font-size: 28px; font-weight: 750; line-height: 1.1; letter-spacing: -.025em; white-space: nowrap; }
+  .pb-now-v small { margin-left: .2em; font-size: .5em; font-weight: 700; letter-spacing: 0; color: var(--color-fg-muted); }
+  .pb-nowc.is-bad .pb-now-v { color: var(--pb-bad-t); } #now [data-draw="now-gap"].is-ok .pb-now-v { color: var(--pb-ok-t); }
+  .pb-now-t { font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .pb-now-n { font-size: 11.5px; line-height: 1.35; color: var(--color-fg-muted); overflow-wrap: anywhere; }
+  .pb-now-n.warn-t { color: var(--pb-warn-t); }
+  .pb-now-it { margin-top: 3px; }
+  .has-now #decide > .pb-cashline { display: none; }
+  .pb-nowc:active { background-color: color-mix(in srgb, var(--color-fg) 7%, var(--color-panel)); }
+  .pb-nowc:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  @container (min-width: 880px) {
+    .pb-now { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pb-nowc.is-wide { grid-column: auto; }
+    .pb-today { grid-template-areas: "now now" "topay decide" "topay yday" "topay buyers" "topay month" "effects days"; }
+    #now { grid-area: now; }
+  }
 </style>
 </head>
 <body>
@@ -1393,6 +1418,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
   <section class="pb-screen" id="today" role="tabpanel" aria-labelledby="tab-today">
     <div class="pb-today">
+      <section class="pb-now" id="now" aria-label="Главное сейчас">
+        <button type="button" class="pb-nowc is-wide" data-draw="now-free" data-source="cash_start obl"></button>
+        <button type="button" class="pb-nowc" data-draw="now-gap" data-source="cash_sum cash_pays cash_days obl ordered"></button>
+        <button type="button" class="pb-nowc" data-draw="now-ord" data-source="need_list beer_list"></button>
+      </section>
+
       <section class="pb-card is-list" id="decide">
         <h2 class="pb-h2"><span class="pb-plaque">Сделать сегодня</span> <span class="pb-label" data-draw="td-count" data-source="todo_now"></span></h2>
         <button type="button" class="pb-cashline" data-draw="td-cash" data-source="cash_start obl"></button>
@@ -4218,7 +4249,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const root = mountSheet(bg, sh, quiet, prev);
     }
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeSheet(); });
-    const redrawPays = () => { drawn.clear(); ['pp-list', 'todo', 'td-count', 'topay', 'tp-sum', 'tp-head', 'payees', 'cf-plan', 'sup', 'nd-total', 'nd-list', 'cf-cash', 'mp-head', 'mp-n', 'mp-list', 'bl-list', 'st-today', 'cnt-today', 'cnt-beer', 'dot-today', 'dot-money', 'dot-sup', 'td-cash', 'c-mk', 'big-mk', 'pp-mk', 'pb-list', 'bar', 'p-od-n', 'cf-calc', 'cf-notin'].forEach((d) => { try { dash.draw(d); } catch (e) { /* блока нет */ } }); tidyOpen(); };
+    const redrawPays = () => { drawn.clear(); ['pp-list', 'todo', 'td-count', 'topay', 'tp-sum', 'tp-head', 'payees', 'cf-plan', 'sup', 'nd-total', 'nd-list', 'cf-cash', 'mp-head', 'mp-n', 'mp-list', 'bl-list', 'st-today', 'cnt-today', 'cnt-beer', 'dot-today', 'dot-money', 'dot-sup', 'td-cash', 'now-free', 'now-gap', 'now-ord', 'c-mk', 'big-mk', 'pp-mk', 'pb-list', 'bar', 'p-od-n', 'cf-calc', 'cf-notin'].forEach((d) => { try { dash.draw(d); } catch (e) { /* блока нет */ } }); tidyOpen(); };
     let sheetData = null;
     // Вернулся в приложение через 5+ минут — данные обновились: открытое окно — заново, с новыми цифрами; платёж уже внесён — окно закрыть.
     // Пока идёт отсчёт «Отменить» — не трогать.
@@ -6186,6 +6217,70 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       n.classList.toggle('is-ok', !bad && !thin);
       n.replaceChildren(document.createTextNode(nf.format(r100(bad ? s.gap : s.over))), el('small', null, '₴'));
     });
+    // 25.12 (Кент, приёмка Пульта): три карточки сверху «Сегодня». Только подача — цифры из тех же расчётов, формулы не трогаю.
+    const nowDm = (iso) => String(iso || '').slice(8, 10) + '.' + String(iso || '').slice(5, 7);
+    const nowSt = (b, st) => ['ok', 'warn', 'bad'].forEach((k) => b.classList.toggle('is-' + k, st === k));
+    const nowV = (txt, unit) => { const v = el('span', 'pb-now-v pb-num', txt); if (unit) v.append(el('small', null, unit)); return v; };
+    // (1) свободно сейчас: касса минус размен плюс ФОП; «≈» и жёлтая полоска — если ФОП по расчёту или пересчёт кассы старше вчерашнего
+    dash.draw('now-free', (b) => {
+      const c = first('cash_start'), td = document.getElementById('today');
+      b.replaceChildren();
+      if (td) td.classList.toggle('has-now', !!(c && c.cash != null));
+      if (!c || c.cash == null) { nowSt(b, null); return; }
+      const fop = c.fop_known ? c.fop_now : 0, gone = goneTxt();
+      const d1 = new Date(Date.parse(c.d0 + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+      const est = !c.fop_known || c.fop_est || !c.cash_date || c.cash_date < d1;
+      nowSt(b, est || gone ? 'warn' : 'ok');
+      b.append(el('span', 'pb-now-l', 'Свободно сейчас'),
+        nowV((est ? '≈' : '') + nf.format(Math.round(c.cash_free + fop)), '₴'),
+        el('span', 'pb-now-t', 'касса ' + rub(c.cash_free) + (c.fop_known ? ' + ФОП ' + (c.fop_est ? '≈' : '') + rub(c.fop_now) : ' · ФОП не знаю')),
+        el('span', 'pb-now-n', (c.razmen ? 'без размена ' + rub(c.razmen) + ' · ' : '') + 'касса — пересчёт ' + (c.cash_date ? nowDm(c.cash_date) : '—') + (c.cash_moves ? ' и движения' : '')
+          + ' · ФОП — ' + (c.fop_known ? (c.fop_est ? 'оценка от ' : '') + nowDm(c.fop_date) + (c.fop_time ? NB + c.fop_time : '') : 'впишите в «Деньгах»')));
+      if (gone) b.append(el('span', 'pb-now-n warn-t', 'минус отмеченное ' + gone));
+      b.append(el('i', 'pb-chev'));
+    });
+    // (2) ближайший разрыв по плану денег: день, когда план уходит в минус, или первый срок платежа, который в план не поместился
+    dash.draw('now-gap', (b) => {
+      const s = first('cash_sum');
+      b.replaceChildren();
+      if (!s) { nowSt(b, null); return; }
+      const after = rowsOf('cash_pays').filter((p) => p.plan_i == null).sort((a, z) => String(a.due || '9').localeCompare(String(z.due || '9')));
+      const thin = s.over < (s.nodate_sum || 0) || s.over < ordLeft().sum || noAskDays(rowsOf('cash_days')).some((r) => r.bal_plan < 0);
+      const bad = s.gap > 0, warn = !bad && (after.length > 0 || !!s.short_day || thin);
+      nowSt(b, bad ? 'bad' : warn ? 'warn' : 'ok');
+      const when = (iso) => (!iso ? 'до ' + nowDm(s.d_end) : iso > s.d0 ? nowDm(iso) : iso === s.d0 ? 'сегодня' : 'сейчас');
+      let big, line;
+      if (s.short_day) { big = when(s.short_day); line = 'по плану не хватит ≈' + rub(r100(s.short_gap)); }
+      else if (after.length) { const p = after[0]; big = when(p.due); line = 'по плану не хватит на ' + (p.supplier_id ? pbShort(p.supplier_id, p.label) : p.label) + ' ' + rub(p.amount) + (after.length > 1 ? ' и ещё ' + (after.length - 1) : ''); }
+      else if (bad) { big = when(s.first_red); line = 'не хватает ' + rub(r100(s.gap)) + ' к ' + nowDm(s.d_end); }
+      else { big = 'нет'; line = 'до ' + nowDm(s.d_end) + ' хватает' + (thin ? ', но впритык' : ''); }
+      b.append(el('span', 'pb-now-l', 'Разрыв'), nowV(big), el('span', 'pb-now-t', line),
+        el('span', 'pb-now-n', 'Не учтены: ' + (s.nodate ? s.nodate.replace(/ · /g, ', ') + ' и ' : '') + 'всё, чего нет в Пульте'), el('i', 'pb-chev'));
+    });
+    // (3) что заказать — только подтверждённое: список «Нужно заказать», «закінчилось»/«мало» от продавцов, последняя кега по учёту.
+    // Остаток «≈ N дн.» по расчёту сюда не беру (не гадаю); решённое «не дозаказывать» (Хмелевус и др.) список и так не берёт.
+    dash.draw('now-ord', (b) => {
+      b.replaceChildren();
+      if (dash.data('need_list').status !== 'ok') { nowSt(b, null); return; }
+      const beers = new Map(rowsOf('beer_list').map((x) => [x.id, x]));
+      const why = (x) => {
+        if (x.src !== 'beer') return pbShort(x.supplier_id, x.supplier);
+        const bb = beers.get(x.beer) || {}, t = bb.status_text || '';
+        return bb.status === 'out' ? 'закончилось ' + nowDm(bb.out_since) : /^мало/.test(t) ? 'мало — по словам продавца' : /^последняя кега/.test(t) ? 'последняя кега' : null;
+      };
+      const xs = rowsOf('need_list').filter((x) => !isOrdered(x.supplier_id)).map((x) => ({ x, w: why(x) })).filter((r) => r.w != null);
+      const urgent = xs.some((r) => r.x.urgent), beer = xs.some((r) => r.x.src === 'beer');
+      nowSt(b, urgent ? 'bad' : beer ? 'warn' : xs.length ? null : 'ok');
+      b.append(el('span', 'pb-now-l', 'Заказать'));
+      if (!xs.length) { b.append(nowV('нет'), el('span', 'pb-now-t', 'заказывать нечего'), el('span', 'pb-now-n', 'по отметкам продавцов и списку'), el('i', 'pb-chev')); return; }
+      b.append(nowV(String(xs.length), plural(xs.length, 'позиция', 'позиции', 'позиций')));
+      xs.slice(0, 2).forEach((r) => b.append(el('span', 'pb-now-t pb-now-it', r.x.item + (r.x.qty ? ' — ' + r.x.qty : '')), el('span', 'pb-now-n', r.w)));
+      if (xs.length > 2) b.append(el('span', 'pb-now-n', 'и ещё ' + (xs.length - 2)));
+      b.append(el('i', 'pb-chev'));
+    });
+    try {
+      [['now-free', 'money', 'cash'], ['now-gap', 'money', 'm-plan'], ['now-ord', 'suppliers', 'need']].forEach(([d, tab, id]) => document.querySelector('[data-draw="' + d + '"]').addEventListener('click', () => goTo(tab, id)));
+    } catch (e) { /* расчёт без страницы */ }
     dash.draw('cf-head', (n) => {
       const s = first('cash_sum');
       n.replaceChildren();
