@@ -1420,7 +1420,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     <div class="pb-today">
       <section class="pb-now" id="now" aria-label="Главное сейчас">
         <button type="button" class="pb-nowc is-wide" data-draw="now-free" data-source="cash_start obl"></button>
-        <button type="button" class="pb-nowc" data-draw="now-gap" data-source="cash_sum cash_pays cash_days obl ordered"></button>
+        <button type="button" class="pb-nowc" data-draw="now-gap" data-source="cash_sum cash_pays cash_days obl ordered need_list pay_other expense_total"></button>
         <button type="button" class="pb-nowc" data-draw="now-ord" data-source="need_list beer_list"></button>
       </section>
 
@@ -6255,7 +6255,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       else if (bad) { big = when(s.first_red); line = 'не хватает ' + rub(r100(s.gap)) + ' к ' + nowDm(s.d_end); }
       else { big = 'нет'; line = 'до ' + nowDm(s.d_end) + ' хватает' + (thin ? ', но впритык' : ''); }
       b.append(el('span', 'pb-now-l', 'Разрыв'), nowV(big), el('span', 'pb-now-t', line),
-        el('span', 'pb-now-n', 'Не учтены: ' + (s.nodate ? s.nodate.replace(/ · /g, ', ') + ' и ' : '') + 'всё, чего нет в Пульте'), el('i', 'pb-chev'));
+        el('span', 'pb-now-n', 'Не учтены: ' + ((t) => (t ? t + ' и ' : ''))(notinList().p.map((x) => x.replace(/ (?=[\d₴])/g, NB).replace(/(до\u00a0\d+) /g, '$1' + NB)).join(', ')) + 'всё, чего нет в Пульте'), el('i', 'pb-chev'));
     });
     // (3) что заказать — только подтверждённое: список «Нужно заказать», «закінчилось»/«мало» от продавцов, последняя кега по учёту.
     // Остаток «≈ N дн.» по расчёту сюда не беру (не гадаю); решённое «не дозаказывать» (Хмелевус и др.) список и так не берёт.
@@ -6298,8 +6298,9 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     });
     // Чего в плане нет: уже заказанное с отсрочкой, новые заказы, платежи без даты и привезённое без накладной. Заказ с оплатой при привозе уже в плане — второй раз не пишу
     const low1 = (s) => s.charAt(0).toLowerCase() + s.slice(1), solid = (s) => (s.length <= 16 ? s.replace(/ /g, NB) : s);   // короткое имя на две строки не рвётся
-    dash.draw('cf-notin', (n) => {
-      if (!first('cash_sum')) { n.textContent = ''; return; }
+    // 25.12 (Кент, приёмка): «Сюда не вошли» — один список для «Деньги» и карточки «Разрыв» на «Сегодня», чтобы суммы совпадали.
+    // Вызывать только когда cash_sum есть (обе отрисовки проверяют). Код списка — прежний код cf-notin без изменений.
+    const notinList = () => {
       const ob = new Map(rowsOf('obl').map((o) => [o.id, o])), p = [], sum = (a) => (a.some((x) => x.approx) ? '≈' : '') + rub(a.reduce((k, x) => k + x.amount, 0));
       const need = rowsOf('need_list'), said = need.filter((x) => isOrdered(x.supplier_id) && x.est > 0).map((x) => ({ sid: x.supplier_id, full: x.supplier, amount: x.est, approx: true }));   // «Заказал» нажато, в учёт ещё не внесено
       const s0 = first('cash_sum'), own = rowsOf('ordered').filter((x) => !(ob.get(x.id) || {}).in_plan && x.igor);   // платит Игорь сам — в деньги магазина не входит
@@ -6318,7 +6319,13 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       got.filter((x) => !(x.amount > 0)).forEach((x) => add(x.sid, pbShort(x.sid, x.full), x));
       [...rest.values()].sort((a, b) => sumOf(b.a) - sumOf(a.a)).forEach((r) => p.push(solid(r.nm) + (r.a.length ? ' ' + sum(r.a) + (r.no ? ' и накладная без суммы' : '') : ' — сумма уточняется')));
       if (own.length) p.push([...new Set(own.map((x) => pbShort(x.supplier_id, x.supplier)))].map(solid).join(', ') + ' — платит Игорь сам');
-      n.textContent = p.length ? (p.length > 1 || nw > 0 || paid.length > 1 ? 'Сюда не вошли: ' : 'Сюда не вошло: ') + p.map((x) => x.replace(/ (?=[≈\d₴])/g, NB).replace(/(до\u00a0\d+) /g, '$1' + NB)).join(', ') : '';
+      return { p, many: p.length > 1 || nw > 0 || paid.length > 1 };
+    };
+    const notinTxt = (p) => p.map((x) => x.replace(/ (?=[≈\d₴])/g, NB).replace(/(до\u00a0\d+) /g, '$1' + NB)).join(', ');
+    dash.draw('cf-notin', (n) => {
+      if (!first('cash_sum')) { n.textContent = ''; return; }
+      const { p, many } = notinList();
+      n.textContent = p.length ? (many ? 'Сюда не вошли: ' : 'Сюда не вошло: ') + notinTxt(p) : '';
     });
     // Лента денег: сколько останется после платежей каждого дня. Всё из готового расчёта cash_days (bal_plan), новых сумм нет.
     // Столбик — день, точка — в этот день платим, самый тонкий день янтарный, минус — красный; ведёшь пальцем — подпись дня
