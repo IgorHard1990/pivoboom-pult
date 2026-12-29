@@ -40,7 +40,8 @@
    "price": 89,
    "unit": "л",
    "step": 0.5,
-   "min": 1
+   "min": 1,
+   "low": true
   },
   {
    "id": "dusha",
@@ -165,7 +166,8 @@
    "price": 99,
    "unit": "л",
    "step": 0.5,
-   "min": 1
+   "min": 1,
+   "low": true
   },
   {
    "id": "cider",
