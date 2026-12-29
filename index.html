@@ -1091,7 +1091,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   [data-draw="todo"]:empty::before { margin-bottom: 14px; }
   /* 29.12: отметки, которые служба записала сама: записано / уже было / ждёт Claude / не записалось / не отправлено */
   .pb-mk:empty { display: none; }
-  .pb-mk { display: grid; gap: 4px; margin: 2px 0 12px; font-size: 13px; line-height: 1.35; }
+  .pb-mk { display: grid; gap: 4px; margin: 2px 0 12px; padding-inline: var(--pb-pad); font-size: 13px; line-height: 1.35; }
   .pb-mk p { margin: 0; }
   .pb-mk b { font-weight: 600; }
   .pb-mk .muted-t { display: block; }
@@ -6457,6 +6457,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       if (pub && pub.state === 'fail') add('bad-t', 'Не выложилось · ' + hm(pub.at_ms), 'учёт записан, обновится после выкладки', pub.text || '');
       rows.filter((r) => !r.kind).slice().reverse().forEach((r) => {
         const age = now - Number(r.done_ms || r.at_ms || 0);
+        if (r.code === 'test_auto' && age > H / 2) return;   // проверка автозаписи — видна полчаса
         if (r.state === 'error' && age < 72 * H) add('bad-t', 'Не записалось · ' + hm(r.at_ms), r.what, String(r.text || '').replace(/^не записал сам: /, '') + ' — Claude разберёт');
         else if (r.state === 'ask' && age < 72 * H) add('warn-t', 'Ждёт Claude · ' + hm(r.at_ms), r.what, r.text);
         else if (r.state === 'start' && age < 72 * H) add('warn-t', 'Записывается · ' + hm(r.at_ms), r.what, '');
