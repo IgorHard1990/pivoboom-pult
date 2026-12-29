@@ -78,7 +78,7 @@
    "name": "Хмелевус Weiss",
    "note": "пшеничне",
    "style": "wheat",
-   "price": 130,
+   "price": 135,
    "unit": "л",
    "step": 0.5,
    "min": 1
@@ -579,7 +579,8 @@
     "палички Croco солоні",
     "крекер Croco «Піца»",
     "брускети KRAMBALS вершковий сир",
-    "брускети KRAMBALS гриби"
+    "брускети KRAMBALS гриби",
+    "брускети KRAMBALS Garden Grill"
    ],
    "ids": [
     "hrinky-120-telyatyna",
@@ -590,7 +591,8 @@
     "croco-palychky-40",
     "croco-kreker",
     "krambals-syr",
-    "krambals-hryby"
+    "krambals-hryby",
+    "krambals-garden-grill"
    ],
    "imgs": [
     "img/packs/hrinky-120-telyatyna.jpg",
@@ -601,7 +603,8 @@
     "img/packs/croco-palychky-40.jpg",
     "img/packs/croco-kreker.jpg",
     "img/packs/krambals-syr.jpg",
-    "img/packs/krambals-hryby.jpg"
+    "img/packs/krambals-hryby.jpg",
+    null
    ],
    "ws": [
     "120 г",
@@ -612,7 +615,8 @@
     "40 г",
     "100 г",
     "70 г",
-    "70 г"
+    "70 г",
+    "140 г"
    ]
   },
   {
