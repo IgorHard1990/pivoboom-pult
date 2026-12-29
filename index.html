@@ -2980,7 +2980,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       }
       // v2: заказ, за который платим при привозе (Чіпстерс, Lay's), — в день привоза, наличными
       for (const x of invoices || []) {
-        if (x.state !== 'заказано' || !/при\s+(следующем\s+)?привоз/i.test(x.due_text || '') || !x.date || !(Number(x.sum) > 0)) continue;
+        if (x.state !== 'заказано' || !/при\s+(следующем\s+)?привоз/i.test(x.due_text || '') || /следующ/i.test(x.due_text || '') || !x.date || !(Number(x.sum) > 0)) continue;  // 29.12: «при следующем привозе» (Copper Head, ПД простая) — платим на привозе ПОСЛЕ этого заказа, не в день его привоза
         const i = idx(x.date);
         if (i >= N) continue;
         pays.push({ id: x.id, kind: 'supplier', cash: true, at_delivery: true, fixed: true, must: false, fix_i: null, label: pbShort(x.supplier_id, x.supplier), note: '', amount: Math.round(Number(x.sum)), exact: Math.round(Number(x.sum) * 100) / 100, approx: !!x.sum_approx, due: x.date, i: Math.max(0, i), supplier_id: x.supplier_id, number: '', inv_date: x.date, overdue: false, order: true });
@@ -3185,7 +3185,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const dt = String(x.due_text || '');
         const atDel = /при\s+(следующем\s+)?привоз/i.test(dt);
         let kind = null, owed = 0;
-        if (x.state === 'заказано' && atDel && sum > 0) { kind = 'order'; owed = sum; }
+        if (x.state === 'заказано' && atDel && !/следующ/i.test(dt) && sum > 0) { kind = 'order'; owed = sum; }  // 29.12: «при следующем привозе» — не в этот привоз
         else if (x.state === 'уточнить' && sum > 0) { kind = 'ask'; owed = sum; }
         else if (debt > 0.004) { kind = 'invoice'; owed = debt; }
         else if (x.state === 'долг' && !(sum > 0)) { kind = 'ask'; owed = null; }  // «Моя зміна»: привезли, сумму сверяю по фото
