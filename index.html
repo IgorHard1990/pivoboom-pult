@@ -4471,8 +4471,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const noYear = (t) => t.replace(/ \d{4}$/, '');
     // ближайший платёж по плану — для «платить нечего» и «дел нет»
     const nextPay = () => {
-      const p = rowsOf('cash_pays').filter((x) => x.plan && x.plan > todayISO() && !isMarked(x.id)).sort((a, b) => a.plan.localeCompare(b.plan) || b.amount - a.amount)[0];
-      return p ? 'Дальше: ' + noYear(dWords(p.plan)) + ' — ' + p.label + ', ' + (p.approx ? '≈' : '') + rub(Math.round(p.amount)) : '';
+      const ps = rowsOf('cash_pays').filter((x) => x.plan && x.plan > todayISO() && !isMarked(x.id)).sort((a, b) => a.plan.localeCompare(b.plan) || b.amount - a.amount), p = ps[0];
+      if (!p) return '';
+      const same = ps.filter((x) => x.plan === p.plan && x.label === p.label);   // 29.12: две накладные Copper Head в один привоз — одной суммой (5 000, а не 2 500)
+      return 'Дальше: ' + noYear(dWords(p.plan)) + ' — ' + p.label + ', ' + (same.some((x) => x.approx) ? '≈' : '') + rub(Math.round(same.reduce((a, x) => a + x.amount, 0)));
     };
     const isLater = (o) => ['overdue', 'today', 'soon'].includes(o.status) && !!o.plan && o.plan > weekEnd();   // срок прошёл или на неделе, но по плану отдаём позже
     const OGROUPS = [
