@@ -1089,6 +1089,12 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
   .pb-ktiles > .is-none > .pb-two-n { visibility: hidden; }
   #payees .pb-payees > li.pb-empty { grid-column: 1 / -1; padding: 0 0 4px; background: none; }
   [data-draw="todo"]:empty::before { margin-bottom: 14px; }
+  /* 29.12: отметки, которые служба записала сама: записано / уже было / ждёт Claude / не записалось / не отправлено */
+  .pb-mk:empty { display: none; }
+  .pb-mk { display: grid; gap: 4px; margin: 2px 0 12px; font-size: 13px; line-height: 1.35; }
+  .pb-mk p { margin: 0; }
+  .pb-mk b { font-weight: 600; }
+  .pb-mk .muted-t { display: block; }
   /* «Заказано» — как строки «Нужно заказать»: 16 px, стрелка вровень с именем; повтор под «Должны поставщикам» не нужен (разметка остаётся) */
   [data-draw="ord"] .pb-name, [data-draw="ord"] .pb-sum { font-size: 16px; line-height: 22px; font-weight: 600; }
   [data-draw="ord"] .pb-row > summary > .pb-chev { grid-area: auto; grid-column: 3; grid-row: 1; align-self: center; }
@@ -1426,6 +1432,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
 
       <section class="pb-card is-list" id="decide">
         <h2 class="pb-h2"><span class="pb-plaque">Сделать сегодня</span> <span class="pb-label" data-draw="td-count" data-source="todo_now"></span></h2>
+        <div class="pb-mk" data-draw="mk-status" data-source="marks" role="status" aria-live="polite"></div>
         <button type="button" class="pb-cashline" data-draw="td-cash" data-source="cash_start obl"></button>
         <ul class="pb-todo is-num" data-draw="todo" data-source="todo_now obl requisites cash_pays need_list needs ordered"></ul>
         <button type="button" class="pb-other" id="pay-other"><span>Отметить другую оплату</span><i class="pb-chev"></i></button>
@@ -4249,7 +4256,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const root = mountSheet(bg, sh, quiet, prev);
     }
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeSheet(); });
-    const redrawPays = () => { drawn.clear(); ['pp-list', 'todo', 'td-count', 'topay', 'tp-sum', 'tp-head', 'payees', 'cf-plan', 'sup', 'nd-total', 'nd-list', 'cf-cash', 'mp-head', 'mp-n', 'mp-list', 'bl-list', 'st-today', 'cnt-today', 'cnt-beer', 'dot-today', 'dot-money', 'dot-sup', 'td-cash', 'now-free', 'now-gap', 'now-ord', 'c-mk', 'big-mk', 'pp-mk', 'pb-list', 'bar', 'p-od-n', 'cf-calc', 'cf-notin'].forEach((d) => { try { dash.draw(d); } catch (e) { /* блока нет */ } }); tidyOpen(); };
+    const redrawPays = () => { drawn.clear(); ['mk-status', 'pp-list', 'todo', 'td-count', 'topay', 'tp-sum', 'tp-head', 'payees', 'cf-plan', 'sup', 'nd-total', 'nd-list', 'cf-cash', 'mp-head', 'mp-n', 'mp-list', 'bl-list', 'st-today', 'cnt-today', 'cnt-beer', 'dot-today', 'dot-money', 'dot-sup', 'td-cash', 'now-free', 'now-gap', 'now-ord', 'c-mk', 'big-mk', 'pp-mk', 'pb-list', 'bar', 'p-od-n', 'cf-calc', 'cf-notin'].forEach((d) => { try { dash.draw(d); } catch (e) { /* блока нет */ } }); tidyOpen(); };
     let sheetData = null;
     // Вернулся в приложение через 5+ минут — данные обновились: открытое окно — заново, с новыми цифрами; платёж уже внесён — окно закрыть.
     // Пока идёт отсчёт «Отменить» — не трогать.
@@ -6432,6 +6439,32 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       clampList(ul, 12);
       pbQuietIn(ul);
     });
+    // 29.12 (Кент): ФОП и уже сделанные оплаты служба записывает в учёт сама (pult_marks.py) — здесь видно, чем кончилась каждая отметка
+    dash.draw('mk-status', (box) => {
+      box.replaceChildren();
+      const now = Date.now(), H = 3600000;
+      const hm = (ms) => { try { return new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kiev' }); } catch (e) { return ''; } };
+      const add = (tone, head, what, why) => {
+        const p = el('p', tone);
+        p.append(el('b', '', head));
+        if (what) p.append(document.createTextNode(' — ' + what));
+        if (why) p.append(el('span', 'muted-t', why));
+        box.append(p);
+      };
+      const rows = rowsOf('marks'), pub = rows.find((r) => r.kind === 'publish');
+      const out = outLoad().filter((x) => now - Number(x.at || 0) > 60000);
+      if (out.length) add('warn-t', 'Не отправлено: ' + out.length, 'нет связи с сервером, отправлю сам, как появится', '');
+      if (pub && pub.state === 'fail') add('bad-t', 'Не выложилось · ' + hm(pub.at_ms), 'учёт записан, обновится после выкладки', pub.text || '');
+      rows.filter((r) => !r.kind).slice().reverse().forEach((r) => {
+        const age = now - Number(r.done_ms || r.at_ms || 0);
+        if (r.state === 'error' && age < 72 * H) add('bad-t', 'Не записалось · ' + hm(r.at_ms), r.what, String(r.text || '').replace(/^не записал сам: /, '') + ' — Claude разберёт');
+        else if (r.state === 'ask' && age < 72 * H) add('warn-t', 'Ждёт Claude · ' + hm(r.at_ms), r.what, r.text);
+        else if (r.state === 'start' && age < 72 * H) add('warn-t', 'Записывается · ' + hm(r.at_ms), r.what, '');
+        else if ((r.state === 'done' || r.state === 'resolved') && age < 12 * H) add('ok-t', 'Записано' + (r.state === 'done' ? ' само' : '') + ' · ' + hm(r.done_ms || r.at_ms), r.what, '');
+        else if (r.state === 'dup' && age < H / 2) add('ok-t', 'Уже было в учёте · ' + hm(r.at_ms), r.what, '');
+      });
+      while (box.children.length > 4) box.lastChild.remove();
+    });
     let fopSent = '';
     dash.draw('cf-fop', (box) => {
       const c = first('cash_start');
@@ -6667,7 +6700,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, ck, b64(e.ct));
     const d = JSON.parse(new TextDecoder().decode(plain));
     show('lock', false); show('loaderr', false);
-    window.__pult.setData({ days: d.days, invoices: d.invoices, suppliers: d.suppliers, todo: d.todo, expenses: d.expenses, calendar: d.calendar, requisites: d.requisites || [], people: d.people || [], events: d.events || [], balance: d.balance || [], beers: d.beers || [], needs: d.needs || [], paid_marks: [] });
+    window.__pult.setData({ days: d.days, invoices: d.invoices, suppliers: d.suppliers, todo: d.todo, expenses: d.expenses, calendar: d.calendar, requisites: d.requisites || [], people: d.people || [], events: d.events || [], balance: d.balance || [], beers: d.beers || [], needs: d.needs || [], marks: d.marks || [], paid_marks: [] });
     shownAt = e.at || d.built_at;
     builtAt = d.built_at;
   }
