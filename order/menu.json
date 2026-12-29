@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28",
+ "updated": "2026-12-29",
  "shop": {
   "name": "Пиво Бум",
   "place": "ЖК Калинова Слобода",
@@ -134,7 +134,8 @@
    "price": 210,
    "unit": "л",
    "step": 0.5,
-   "min": 1
+   "min": 1,
+   "low": true
   },
   {
    "id": "sanhushko",
