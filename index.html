@@ -2986,7 +2986,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         const i = idx(u.due);
         if (i >= N) continue;
         const atDelivery = /при следующем привозе/.test(u.due_text || '');
-        pays.push({ id: u.id, kind: 'supplier', cash: cashIds.has(u.supplier_id) || /наличными/.test(u.due_text || ''), at_delivery: atDelivery, fixed: !!u.must || !!u.pay_on || atDelivery || strictIds.has(u.supplier_id), strict: strictIds.has(u.supplier_id), must: !!u.must, fix_i: u.pay_on ? Math.min(N - 1, Math.max(0, idx(u.pay_on))) : null, label: pbShort(u.supplier_id, u.supplier), note: 'от ' + u.date.slice(8, 10) + '.' + u.date.slice(5, 7), amount: u.amount, exact: u.exact, approx: false, due: u.due, i: Math.max(0, i), supplier_id: u.supplier_id, number: u.number, inv_date: u.date, overdue: u.group === 'overdue' });
+        pays.push({ id: u.id, kind: 'supplier', cash: cashIds.has(u.supplier_id) || /наличными/.test(u.due_text || ''), at_delivery: atDelivery, fixed: !!u.must || !!u.pay_on || atDelivery || strictIds.has(u.supplier_id), strict: strictIds.has(u.supplier_id), must: !!u.must, fix_i: u.pay_on ? Math.min(N - 1, Math.max(0, idx(u.pay_on))) : null, pin_day: u.pay_on || null,label: pbShort(u.supplier_id, u.supplier), note: 'от ' + u.date.slice(8, 10) + '.' + u.date.slice(5, 7), amount: u.amount, exact: u.exact, approx: false, due: u.due, i: Math.max(0, i), supplier_id: u.supplier_id, number: u.number, inv_date: u.date, overdue: u.group === 'overdue' });
       }
       // v2: заказ, за который платим при привозе (Чіпстерс, Lay's), — в день привоза, наличными
       for (const x of invoices || []) {
@@ -3002,7 +3002,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const wkEnd = (i) => { const w = new Date(add(s.d0, i) + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; };  // банк в выходные не проводит: срок в сб/вс — платим в пятницу
       pays.filter((p) => p.fixed).forEach((p) => { let k = p.fix_i == null ? p.i : p.fix_i;
         if (p.kind === 'regular' && !p.auto && !/наличн/i.test((p.how || '') + ' ' + (p.note || ''))) while (k > 0 && wkEnd(k)) k -= 1;
-        while (p.cash && k < N - 1 && noVan(k, p.supplier_id, p.fix_i != null && k === p.fix_i)) k += 1; sched[k] += p.amount; p.plan_i = k; });  // наличными водителю — не в воскресенье и не в его выходной
+        while (p.cash && k < N - 1 && noVan(k, p.supplier_id, !!p.pin_day && p.pin_day === add(s.d0, k))) k += 1; sched[k] += p.amount; p.plan_i = k; });  // наличными водителю — не в воскресенье и не в его выходной
       const fits = (i, amt) => { let cum = 0; for (let j = 0; j < N; j++) { cum += sched[j] + (j === i ? amt : 0); if (j >= i && avail[j] - cum < 0) return false; } return true; };
       pays.filter((p) => !p.fixed).sort((a, b) => a.due.localeCompare(b.due) || b.amount - a.amount).forEach((p) => {
         p.plan_i = null;
