@@ -2726,7 +2726,8 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
           spare_open: !!(on && spares.length && stock != null && stock < spareL()), stock: on && stock != null && lpd ? Math.round(stock) : null, days_left: left, seen,
           decision: b.decision || '', note: b.note || '', on_tap: status === 'on' || status === 'low', out_since: on === false ? out : null,
           supplier_id: b.supplier_id || null, keg_l: b.keg_l == null ? null : Number(b.keg_l), keg_price: b.keg_price == null ? null : Number(b.keg_price),
-          order_name: b.order_name || '', ordered: oLive && (days(td, oLive) <= 5 || hold) ? oLive : null, ordered_late: oLive && days(td, oLive) > 5 && !hold ? oLive : null, eta: oLive ? eta : null, hold_until: b.hold_until || null };
+          order_name: b.order_name || '', ordered: oLive && (days(td, oLive) <= 5 || hold) ? oLive : null, ordered_late: oLive && days(td, oLive) > 5 && !hold ? oLive : null, eta: oLive ? eta : null, hold_until: b.hold_until || null,
+          order_kegs: Number(b.order_kegs) > 1 && (!b.order_kegs_until || b.order_kegs_until >= td) ? Number(b.order_kegs) : null };  // 30.12: решили взять больше кег, чем по правилу (праздники), — до order_kegs_until
       }).sort((a, b) => (Number(b.on_tap) - Number(a.on_tap))
         || (a.on_tap ? 0 : Number(!!a.decision) - Number(!!b.decision))
         || (b.lpd == null ? -1 : b.lpd) - (a.lpd == null ? -1 : a.lpd));
@@ -2761,7 +2762,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
         if (b.hold_until && b.hold_until >= td) continue;  // решили взять позже (по спросу или поставщик сказал ждать) — до этой даты не предлагать
         const lastSpare = b.fast && b.status === 'out' && b.spare_n === 1;  // ходовое кончилось, ставят последнюю запасную
         if (b.decision || b.ordered || !b.supplier_id || !(b.status === 'low' || b.status === 'out') || (b.status === 'out' && b.spare_n && !lastSpare)) continue;
-        const kegs = b.fast && b.status === 'out' && !b.spare_n ? 2 : 1;  // ходового нет совсем — на кран и про запас
+        const kegs = b.order_kegs || (b.fast && b.status === 'out' && !b.spare_n ? 2 : 1);  // ходового нет совсем — на кран и про запас; order_kegs — решили иначе (beers.json)
         const why = lastSpare ? 'закончилось ' + dm(b.out_since) + ', поставили последнюю запасную' : b.status_text.replace(' — заказать запасную', '').replace(' — заказать', '');
         out.push({ id: 'beer-' + b.id, beer: b.id, supplier_id: b.supplier_id, item: b.name, order_name: b.order_name || b.name,
           qty: (kegs > 1 ? kegs + ' кеги' : 'кега') + (b.keg_l ? (kegs > 1 ? ' по ' : ' ') + b.keg_l + ' л' : ''),
