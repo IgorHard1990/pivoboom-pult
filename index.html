@@ -6256,13 +6256,16 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       b.replaceChildren();
       if (!s) { nowSt(b, null); return; }
       const after = rowsOf('cash_pays').filter((p) => p.plan_i == null).sort((a, z) => String(a.due || '9').localeCompare(String(z.due || '9')));
-      const thin = s.over < (s.nodate_sum || 0) || s.over < ordLeft().sum || noAskDays(rowsOf('cash_days')).some((r) => r.bal_plan < 0);
-      const bad = s.gap > 0, warn = !bad && (after.length > 0 || !!s.short_day || thin);
+      // 30.12: день нехватки — как в «Оплатить до …» (cashLines): платёж «при привозе», а привоза всё нет (сыр деда, status ask), в него не входит.
+      // Было: тут «31 декабря нужно ещё ≈12 200» (с сыром сегодня), там «31 декабря не хватит ≈9 700» — две цифры на один вопрос
+      const sd = noAskDays(rowsOf('cash_days')).find((r) => r.bal_plan < 0) || null;
+      const thin = s.over < (s.nodate_sum || 0) || s.over < ordLeft().sum || !!sd;
+      const bad = s.gap > 0, warn = !bad && (after.length > 0 || !!sd || thin);
       nowSt(b, bad ? 'bad' : warn ? 'warn' : 'ok');
       const words = (iso) => noYear(dWords(iso)), dm = (iso) => words(iso).split(NB);
       const when = (iso) => (!iso ? ((d) => ['до ' + d[0], d[1]])(dm(s.d_end)) : iso > s.d0 ? dm(iso) : [iso === s.d0 ? 'сегодня' : 'сейчас', '']);
       let lab = 'Не хватит', big, line;
-      if (s.short_day) { big = when(s.short_day); line = 'нужно ещё ≈' + rub(r100(s.short_gap)); }
+      if (sd) { big = when(sd.date); line = 'нужно ещё ≈' + rub(r100(-sd.bal_plan)); }
       else if (after.length) { const p = after[0], more = after.length - 1; big = when(p.due); line = 'на ' + (p.supplier_id ? pbShort(p.supplier_id, p.label) : p.label) + ' ' + rub(p.amount) + (more ? ' и ещё ' + more + NB + plural(more, 'накладную', 'накладные', 'накладных') : ''); }
       else if (bad) { big = when(s.first_red); line = 'нужно ещё ' + rub(r100(s.gap)); }
       else { lab = 'Деньги'; big = ['хватает', '']; line = 'до ' + words(s.d_end) + (thin ? ', но впритык' : ''); }
