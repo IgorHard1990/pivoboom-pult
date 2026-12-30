@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29",
+ "updated": "2026-12-30",
  "shop": {
   "name": "Пиво Бум",
   "place": "ЖК Калинова Слобода",
@@ -40,8 +40,7 @@
    "price": 89,
    "unit": "л",
    "step": 0.5,
-   "min": 1,
-   "low": true
+   "min": 1
   },
   {
    "id": "dusha",
@@ -166,8 +165,7 @@
    "price": 99,
    "unit": "л",
    "step": 0.5,
-   "min": 1,
-   "low": true
+   "min": 1
   },
   {
    "id": "cider",
