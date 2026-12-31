@@ -6252,7 +6252,10 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const fop = c.fop_known ? c.fop_now : 0, gone = goneTxt();
       const d1 = new Date(Date.parse(c.d0 + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
       const est = !c.fop_known || c.fop_est || !c.cash_date || c.cash_date < d1;
-      const ago = (iso) => (!iso ? '—' : iso === c.d0 ? 'сегодня' : iso === d1 ? 'вчера' : nowDm(iso));
+      const nw = new Date(), t0 = nw.getFullYear() + '-' + String(nw.getMonth() + 1).padStart(2, '0') + '-' + String(nw.getDate()).padStart(2, '0'),
+        y0 = new Date(Date.parse(t0 + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+      // 31.12: по настоящей дате — пересчёт сегодня вечером писался «вчера», когда план уже начинается с завтра
+      const ago = (iso) => (!iso ? '—' : iso === t0 ? 'сегодня' : iso === y0 ? 'вчера' : nowDm(iso));
       nowSt(b, est || gone ? 'warn' : 'ok');
       b.append(el('span', 'pb-now-l', 'Свободно сейчас'),
         nowV((est ? '≈' : '') + nf.format(Math.round(c.cash_free + fop)), '₴'),
