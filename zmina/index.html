@@ -1669,8 +1669,10 @@ dl[data-mode="eos"]>dt:first-child+dd{grid-column:1/-1;justify-content:flex-star
       const [py, pm] = pre.split('-').map(Number), end = new Date(Date.UTC(py, pm, 0)).toISOString().slice(0, 10);
       const days = Object.entries(sh).filter(([d]) => d.startsWith(pre));
       const sec = el('div', { className: 'gm' }), head = el('h2', {}, MONN[pm - 1] + (py !== y ? ' ' + py : ''));
-      if (me) { const k = days.filter(([, v]) => v.s === me).length; head.append(el('small', { textContent: k ? `у тебе ${k} ${plural(k)}` : 'твоїх змін нема' })); }
-      else { const by = {}; days.forEach(([, v]) => { by[v.s] = (by[v.s] || 0) + 1; }); head.append(el('small', { textContent: Object.entries(by).map(([s, k]) => `${nameOf(s)} ${k}`).join(' · ') })); }
+      // цей місяць — скільки ще попереду (від сьогодні), наступний — увесь
+      const ahead = days.filter(([d]) => pre !== cur || d >= today), now_ = pre === cur;
+      if (me) { const k = ahead.filter(([, v]) => v.s === me).length; head.append(el('small', { textContent: k ? `${now_ ? 'ще' : 'у тебе'} ${k} ${plural(k)}` : (now_ ? 'більше змін нема' : 'твоїх змін нема') })); }
+      else { const by = {}; ahead.forEach(([, v]) => { by[v.s] = (by[v.s] || 0) + 1; }); head.append(el('small', { textContent: (now_ && Object.keys(by).length ? 'ще: ' : '') + Object.entries(by).map(([s, k]) => `${nameOf(s)} ${k}`).join(' · ') })); }
       sec.append(head);
       if (!days.length) { sec.append(el('p', { className: 'note', textContent: `Графік на ${MONN[pm - 1].toLowerCase()} ще не\u00a0складено.` })); mm.append(sec); continue; }
       const grid = el('div', { className: 'gw' });
