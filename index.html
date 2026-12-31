@@ -2435,6 +2435,16 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const offDates = (sid) => { const o = (contact[sid] || {}).off; return Array.isArray(o) ? o.map(String) : []; };
       const isOn = (sid, k) => { const w = wdOf(sid); return (!w || w.includes((dow + k) % 7)) && !offDates(sid).includes(add(t, k)); };
       const offNow = (sid) => !isOn(sid, 0);
+      // 31.12 (Игорь: «Почему в пульте до сих пор стоит … Сангушко»): час заказа на сегодня прошёл («в будни до 11:50»; короткий день —
+      // из off_note «31.12 заказ — до 11:00»), а завтра у поставщика выходной — заказ не дело на сегодня: строкой «ждёт» с ближайшим
+      // рабочим днём. В обычный вечер заказ остаётся: Віктор просит заказывать с вечера
+      const cutMin = (sid) => {
+        const c0 = contact[sid] || {}, dm = t.slice(8, 10) + '\\.' + t.slice(5, 7);
+        const m = new RegExp(dm + '[^,;]*?до (\\d{1,2}):(\\d{2})').exec(String(c0.off_note || ''))
+          || (dow === 0 ? null : String(c0.how || '').match(dow === 6 ? /в субботу до (\d{1,2}):(\d{2})/ : /в будни до (\d{1,2}):(\d{2})/));
+        return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+      };
+      const closedToday = (sid) => { const m = cutMin(sid); return m != null && n.getHours() * 60 + n.getMinutes() >= m && !isOn(sid, 1); };
       const nextOn = (sid) => { for (let k = 1; k <= 14; k++) if (isOn(sid, k)) return k === 1 ? 'завтра' : k < 7 ? DACC[(dow + k) % 7] : dw(add(t, k)); return ''; };
       const soonOff = (sid) => { const ofn = (contact[sid] || {}).off_note; return ofn && [1, 2, 3].some((k) => offDates(sid).includes(add(t, k))) ? ofn : ''; };
       const workTxt = (sid) => {
@@ -2449,7 +2459,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const whom = (sid) => { const c0 = contact[sid] || {}; return c0.dat || c0.name || sid; };
       for (let k = orders.length - 1; k >= 0; k--) {
         const o = orders[k], sid = o.supplier_id, ask = (contact[sid] || {}).ask;
-        if (!ask && !offNow(sid)) { const so = soonOff(sid); if (so) o.note = [so].concat(o.note || []); continue; }
+        if (!ask && !offNow(sid) && !closedToday(sid)) { const so = soonOff(sid); if (so) o.note = [so].concat(o.note || []); continue; }
         orders.splice(k, 1);
         const what = o.text.split(': ').slice(1).join(': ');
         waits.unshift({ id: 'later-' + sid, kind: 'wait', supplier_id: sid, level: '',
@@ -3054,7 +3064,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const now = new Date();
       const f = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
       const from = f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0');
-      return (bal || []).filter((b) => (b.kind === 'fop_move' || (b.kind === 'cash_move' && b.payee)) && b.label && Number(b.amount) < 0 && b.date && b.date >= from)
+      return (bal || []).filter((b) => (b.kind === 'fop_move' || b.kind === 'own_pay' || (b.kind === 'cash_move' && b.payee)) && b.label && Number(b.amount) < 0 && b.date && b.date >= from)
         .map((b) => ({ date: b.date, time: b.time || '', label: String(b.label).slice(0, 80), amount: Math.round(-Number(b.amount) * 100) / 100, payee: b.payee || null, how: b.how || (b.kind === 'cash_move' ? 'наличными из кассы' : 'с ФОП') }))
         .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
     },
@@ -3065,7 +3075,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
     title: 'Все оплаты по получателям',
     description: 'Строки fop_move и cash_move с минусом, названием (label) и получателем (payee), от новых к старым.',
     inputs: ['balance'],
-    fn: (bal) => (bal || []).filter((b) => (b.kind === 'fop_move' || b.kind === 'cash_move') && b.payee && b.label && Number(b.amount) < 0 && b.date)
+    fn: (bal) => (bal || []).filter((b) => (b.kind === 'fop_move' || b.kind === 'cash_move' || b.kind === 'own_pay') && b.payee && b.label && Number(b.amount) < 0 && b.date)
       .map((b) => ({ date: b.date, time: b.time || '', label: String(b.label).slice(0, 80), amount: Math.round(-Number(b.amount) * 100) / 100, payee: b.payee, how: b.how || (b.kind === 'cash_move' ? 'наличными из кассы' : 'с ФОП') }))
       .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)),
   });
@@ -3259,7 +3269,7 @@ body { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area
       const req = Object.fromEntries((requisites || []).map((q) => [q.supplier_id, q]));
       const out = [];
       for (const b of bal || []) {
-        if (!(b.kind === 'fop_move' || b.kind === 'cash_move') || !b.payee || !b.label || !(Number(b.amount) < 0) || !b.date) continue;
+        if (!(b.kind === 'fop_move' || b.kind === 'cash_move' || b.kind === 'own_pay') || !b.payee || !b.label || !(Number(b.amount) < 0) || !b.date) continue;  // own_pay — Игорь заплатил своими (31.12: аренда $300), в деньги магазина не входит
         out.push({ date: b.date, time: b.time || '', payee: b.payee, name: pbShort(b.payee), raw: String(b.label), label: String(b.label).slice(0, 80), amount: Math.round(-Number(b.amount) * 100) / 100,
           how: b.how || (b.kind === 'cash_move' ? 'из кассы' : 'с ФОП'), inv: null });
       }
