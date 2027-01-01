@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30",
+ "updated": "2027-01-01",
  "shop": {
   "name": "Пиво Бум",
   "place": "ЖК Калинова Слобода",
@@ -98,9 +98,6 @@
    "name": "Kronenbourg 1664 Blanc",
    "note": "пшеничне, з цитрусом",
    "style": "wheat",
-   "tag": "2-й літр −50%",
-   "promo": "second_half",
-   "promo_until": "2026-12-31",
    "price": 135,
    "unit": "л",
    "step": 0.5,
